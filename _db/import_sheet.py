@@ -62,6 +62,11 @@ HEADER_SYNONYMS = {
     "amount_due":     ["amount due", "amount", "due", "price"],
     "paid":           ["paid", "has paid", "betalt"],
     "payment_amount": ["payment amount", "amount paid", "paid amount", "betaling"],
+    # Under-30 documentation (sheet columns M-P since 23 Oct 2026).
+    "dob":            ["date of birth", "dob", "birthday", "foedselsdato"],
+    "street":         ["street", "address", "adresse", "vej"],
+    "postcode":       ["postcode", "postal code", "zip", "postnummer"],
+    "city":           ["city", "town", "by"],
 }
 HEADER_LOOKUP = {}
 for _canon, _spellings in HEADER_SYNONYMS.items():
@@ -449,6 +454,10 @@ def parse_row(raw, cols, order):
         # gets "Drop-in" written into it rather than Yes.
         "paid_note": norm_text(get("paid")) or None,
         "payment_amount": parse_money(get("payment_amount")),
+        "dob": norm_text(get("dob")) or None,
+        "street": norm_text(get("street")) or None,
+        "postcode": norm_text(get("postcode")) or None,
+        "city": norm_text(get("city")) or None,
     }
 
 
@@ -511,6 +520,16 @@ def import_file(imp, path, source_label):
 
         seen_on = rec["registered_at"][:10]
         person_id = imp.resolve_person(rec["name"], rec["email"], seen_on)
+        # Same rule as the backend (_backend/src/registrations.js): only an
+        # under-30 row with a real ISO date documents the VAT exemption.
+        if rec["young"] and rec["dob"] and re.fullmatch(r"\d{4}-\d{2}-\d{2}", rec["dob"]):
+            cur.execute("UPDATE person_identity SET date_of_birth = ?,"
+                        " street = COALESCE(?, street) WHERE person_id = ?",
+                        (rec["dob"], rec["street"], person_id))
+            cur.execute("UPDATE person SET birth_year = ?, postcode = COALESCE(?, postcode),"
+                        " city = COALESCE(?, city), country = COALESCE(country, 'DK'),"
+                        " address_recorded_on = ?, updated_at = datetime('now') WHERE person_id = ?",
+                        (int(rec["dob"][:4]), rec["postcode"], rec["city"], seen_on, person_id))
         course_ids = imp.resolve_courses(rec["class_label"], rec["registered_at"]) or [None]
         pair_id = imp.resolve_pair(rec["pair_ref"], rec["discount"],
                                    rec["amount_due"], rec["registered_at"])
