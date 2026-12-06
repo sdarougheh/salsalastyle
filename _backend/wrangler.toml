@@ -13,9 +13,9 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "salsalastyle"
-# Filled in by `npx wrangler d1 create salsalastyle --jurisdiction=eu`.
+# Created 6 Dec 2026 with `npx wrangler d1 create salsalastyle --jurisdiction=eu`.
 # Local development (`npm run dev`) does not need a real id.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "58c556a6-98d9-4774-a421-c6a9e25b45ff"
 migrations_dir = "migrations"
 
 [triggers]
@@ -35,7 +35,7 @@ PAYMENT_OPENS_TEXT = "1 January"
 PAY_BY_TEXT = "5 January"
 MOBILEPAY_BOX = "9629ZT"
 MOBILEPAY_URL = "https://qr.mobilepay.dk/box/8d2d6b24-d6ef-4f9d-b34f-3e7262adde95/pay-in"
-MAIL_FROM = "Salsa LA-Style <hej@salsalastyle.dk>"
+MAIL_FROM = "Salsa LA-Style <info@salsalastyle.dk>"
 SITE_URL = "https://www.salsalastyle.dk"
 RECAPTCHA_MIN_SCORE = "0.3"
 # Discounts, mirroring _data/pricing.yml and friend_discount in _config.yml.
