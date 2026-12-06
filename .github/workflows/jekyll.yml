@@ -26,7 +26,9 @@ jobs:
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.2.3"
+          # "3.2", not an exact patch: newer runner images (ubuntu-26.04) only
+          # ship the latest patch of each series, so a pinned 3.2.3 404s there.
+          ruby-version: "3.2"
           bundler-cache: true   # runs `bundle install` and caches gems
 
       - name: Setup Node
