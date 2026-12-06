@@ -1013,13 +1013,17 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 .sc {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 32px;
-  align-items: start;
+  column-gap: 32px;
+  row-gap: 12px;
 }
+/* Each day spans one grid row for its heading plus one per class (set inline
+   from the JSX), and shares the parent's rows through subgrid, so the n-th
+   class on Wednesday lines up with the n-th class on Thursday even when the
+   blurbs differ in length. */
 .sc-day {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 12px;
 }
 .sc-day-head {
   font-family: var(--font-display);
@@ -1030,11 +1034,7 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   border-bottom: 1px solid var(--line);
   padding-bottom: 8px;
 }
-.sc-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
+.sc-cards { display: contents; }
 .sc-cards > .sc-card { min-width: 0; }
 
 /* ---------- KIND color utility classes ---------- */
