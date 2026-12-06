@@ -12,7 +12,7 @@ lede: "Sign up for our Copenhagen beginners salsa class together with a friend a
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydCteT3pBhhTvomKF-GKod2stQnLnzxjRr00_KREKHfwNtuSKdePey6UItp_navUTp/exec';
+    const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
 
     // Both people are registered in a single submission, so the two rows in the
     // sheet always share one pair id and one payment.
@@ -131,7 +131,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         } catch (e) { /* analytics push must not block redirect */ }
                         // The pair id (from the sheet) doubles as the payment
                         // reference, so pass it along to the success page.
-                        const params = new URLSearchParams({ amount: String(PAIR_AMOUNT) });
+                        // The new backend returns the amount it computed; trust that over the page's own sum.
+                        const params = new URLSearchParams({ amount: String(data.amount || PAIR_AMOUNT) });
                         if (data.pairId) params.set('ref', data.pairId);
                         window.location.href = 'success_friend.html?' + params.toString();
                     } else {
