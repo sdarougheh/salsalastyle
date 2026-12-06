@@ -5,7 +5,7 @@
 // the real D1 database through the Cloudflare login on that Mac. So there is
 // no admin password: anything that can reach it is already on this computer.
 
-import { HttpError, json, clean, nowIso } from "./util.js";
+import { HttpError, json, clean, copenhagenToday } from "./util.js";
 // Wrangler bundles .html files as text modules by default.
 import ADMIN_PAGE from "./admin_page.html";
 
@@ -136,7 +136,7 @@ async function markPaid(env, body) {
   const payment = await db
     .prepare(`INSERT INTO payment (paid_by_person_id, paid_on, amount_dkk, method, reference, note)
               VALUES (?, ?, ?, ?, ?, ?) RETURNING payment_id`)
-    .bind(rows[0].person_id, clean(body.paid_on, 10) || nowIso().slice(0, 10), total, method, clean(body.reference, 100) || null, clean(body.note, 300) || null)
+    .bind(rows[0].person_id, clean(body.paid_on, 10) || copenhagenToday(), total, method, clean(body.reference, 100) || null, clean(body.note, 300) || null)
     .first();
   await db.batch(
     allocations.map((a) =>
@@ -152,10 +152,15 @@ async function unmarkPaid(env, body) {
   const id = Number(body.registration_id);
   const payments = (await db.prepare(`SELECT DISTINCT payment_id FROM payment_allocation WHERE registration_id = ?`).bind(id).all()).results;
   await db.prepare(`DELETE FROM payment_allocation WHERE registration_id = ?`).bind(id).run();
-  // A payment left with no allocations is removed too.
+  // A payment left with no allocations is removed; one that still covers
+  // other registrations shrinks to what it still covers.
   for (const p of payments) {
-    await db.prepare(`DELETE FROM payment WHERE payment_id = ? AND NOT EXISTS (SELECT 1 FROM payment_allocation WHERE payment_id = ?)`)
-      .bind(p.payment_id, p.payment_id).run();
+    await db.batch([
+      db.prepare(`DELETE FROM payment WHERE payment_id = ? AND NOT EXISTS (SELECT 1 FROM payment_allocation WHERE payment_id = ?)`)
+        .bind(p.payment_id, p.payment_id),
+      db.prepare(`UPDATE payment SET amount_dkk = (SELECT SUM(amount_dkk) FROM payment_allocation WHERE payment_id = ?) WHERE payment_id = ?`)
+        .bind(p.payment_id, p.payment_id),
+    ]);
   }
   await audit(db, "unmark_paid", { registration_id: id, payments: payments.map((p) => p.payment_id) });
   return { ok: true };
@@ -170,6 +175,16 @@ async function setStatus(env, body) {
   return { ok: true };
 }
 
+// Puts failed or expired mail back in the queue.
+async function retryMail(env) {
+  const r = await env.DB.prepare(
+    `UPDATE email_outbox SET attempts = 0, last_attempt_at = NULL, last_error = NULL, created_at = datetime('now')
+     WHERE sent_at IS NULL AND attempts > 0`
+  ).run();
+  await audit(env.DB, "retry_mail", { count: r.meta.changes });
+  return { ok: true, count: r.meta.changes };
+}
+
 async function setRole(env, body) {
   const role = ["lead", "follow", "either"].includes(body.role) ? body.role : null;
   const id = Number(body.registration_id);
@@ -179,7 +194,9 @@ async function setRole(env, body) {
 }
 
 function csvCell(v) {
-  const s = v === null || v === undefined ? "" : String(v);
+  let s = v === null || v === undefined ? "" : String(v);
+  // A cell starting with = + - @ would run as a formula in Excel/Sheets.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
@@ -209,6 +226,7 @@ export async function handleAdminApi(request, env, url) {
     if (path === "/unmark-paid") return json(await unmarkPaid(env, body));
     if (path === "/status") return json(await setStatus(env, body));
     if (path === "/role") return json(await setRole(env, body));
+    if (path === "/retry-mail") return json(await retryMail(env));
   }
   throw new HttpError(404, "Not found");
 }

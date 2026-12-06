@@ -24,6 +24,7 @@ export function json(body, status = 200, extra = {}) {
 // request "simple" and avoids a CORS preflight. So the body is read as text.
 export async function readJson(request) {
   const text = await request.text();
+  if (text.length > 20000) throw new HttpError(413, "Request too large");
   if (!text) return {};
   try {
     return JSON.parse(text);

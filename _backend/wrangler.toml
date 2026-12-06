@@ -26,6 +26,12 @@ migrations_dir = "migrations"
 # "payment is open" reminders when the payment window has started.
 crons = ["*/5 * * * *"]
 
+[dev]
+# Keep request URLs on localhost in `wrangler dev` (otherwise they carry the
+# route's host, api.salsalastyle.dk). The local-only reCAPTCHA bypass and the
+# rate-limit exemption depend on it.
+host = "localhost"
+
 [vars]
 # The season the forms currently sell; class names are matched against its
 # aliases first. Must match a code in _db/seed.sql.
@@ -44,3 +50,13 @@ RECAPTCHA_MIN_SCORE = "0.3"
 # Discounts, mirroring _data/pricing.yml and friend_discount in _config.yml.
 MULTI_CLASS_DISCOUNT_PCT = "10"
 PAIR_DISCOUNT_PCT = "20"
+# With a Friend is accepted only for these course codes (empty = switched off).
+# Keep in step with friend_discount in _config.yml.
+PAIR_COURSES = "newyear-2027-beginners"
+
+# Per-IP limit on POST /v1/registrations (spam / mail abuse). A family on one
+# connection signing up one by one stays far below it.
+[[ratelimits]]
+name = "SIGNUP_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

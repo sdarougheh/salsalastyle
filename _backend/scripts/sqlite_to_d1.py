@@ -17,6 +17,14 @@ This is the one-time cutover from the Google Sheet:
 Row ids are kept, so every reference between tables survives unchanged. That is
 also why the target must be empty: the script refuses nothing itself, but
 loading into a database that already has rows would collide on ids.
+Two tables stay behind, on purpose (data minimisation): raw_sheet_row (the
+verbatim sheet rows, DOB and street included) and invite (the /details links).
+They remain in the local archive; registration.raw_row_id is loaded as NULL.
+
+Before loading, check the target really is empty:
+    npx wrangler d1 execute salsalastyle --remote --command "SELECT COUNT(*) FROM person"
+and afterwards compare the per-table counts this script prints with D1's.
+
 The output contains personal data. Keep it out of the repository and delete it
 after loading.
 """
@@ -26,11 +34,13 @@ import sys
 # Parents before children, so foreign keys hold while loading.
 TABLES = [
     "season", "course", "course_alias",
-    "person", "person_identity", "person_email", "consent", "invite",
-    "pair", "import_batch", "raw_sheet_row",
+    "person", "person_identity", "person_email", "consent",
+    "pair", "import_batch",
     "registration", "payment", "payment_allocation",
     "class_session", "attendance",
 ]
+# Not uploaded (see above). Columns that point at them are written as NULL.
+NULLED = {("registration", "raw_row_id")}
 
 
 def lit(v):
@@ -57,7 +67,8 @@ def main(path):
         cols = [r[1] for r in db.execute("PRAGMA table_info(%s)" % table)]
         n = 0
         for row in db.execute("SELECT %s FROM %s" % (", ".join(cols), table)):
-            out.write("INSERT INTO %s (%s) VALUES (%s);\n" % (table, ", ".join(cols), ", ".join(lit(v) for v in row)))
+            vals = [None if (table, c) in NULLED else v for c, v in zip(cols, row)]
+            out.write("INSERT INTO %s (%s) VALUES (%s);\n" % (table, ", ".join(cols), ", ".join(lit(v) for v in vals)))
             n += 1
         counts[table] = n
     sys.stderr.write("rows: " + ", ".join("%s %d" % kv for kv in counts.items()) + "\n")

@@ -2,7 +2,7 @@
 //
 //   npm run db:local          # once: local D1 with schema + seed
 //   npm run dev               # in another terminal (needs .dev.vars, see README)
-//   npm run admin:test        # in a third, once dev is up: the admin on :8788, same local DB
+//   npm run admin:test        # in a third, once dev is up: the admin on :8789, same local DB
 //   npm test
 //
 // Every run uses fresh email addresses, so the tests can be re-run against
@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 
 const BASE = process.env.TEST_BASE || "http://localhost:8787";
 const BYPASS = process.env.TEST_RECAPTCHA || "local-test-token";
-const ADMIN_BASE = process.env.TEST_ADMIN_BASE || "http://127.0.0.1:8788";
+const ADMIN_BASE = process.env.TEST_ADMIN_BASE || "http://127.0.0.1:8789";
 const RUN = Date.now().toString(36);
 const mail = (who) => `${who}.${RUN}@example.invalid`;
 
@@ -113,6 +113,46 @@ test("With a Friend: one under 30 + one 30+, 20% off each own price, one pair re
   assert.equal(regsFor(ov, a)[0].amount_due_dkk, 480);
   assert.equal(regsFor(ov, b)[0].amount_due_dkk, 600);
   assert.equal(regsFor(ov, a)[0].pair_ref, r.body.pairId);
+});
+
+test("the same class twice is one class, no multi-class discount", async () => {
+  const r = await post({ name: "Twice Same", email: mail("twice"), young: "No", classes: ["Improver New Year 2027", "Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  assert.equal(r.body.amount, 750);
+});
+
+test("under 30 needs a date of birth; a 30+ birth date gets the 30+ price", async () => {
+  const noDob = await post({ name: "No Dob", email: mail("nodob"), young: "Yes", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  assert.equal(noDob.status, 400);
+  const old = await post({ name: "Not Young", email: mail("notyoung"), young: "Yes", dob: "1980-01-01", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  assert.equal(old.body.amount, 750);
+});
+
+test("With a Friend is refused outside the allowed class", async () => {
+  const r = await post({ type: "pair", classes: ["Improver New Year 2027"], people: [
+    { name: "P One", email: mail("p1"), young: "No" }, { name: "P Two", email: mail("p2"), young: "No" }] });
+  assert.equal(r.status, 400);
+});
+
+test("resubmitting the same pair keeps one pair reference", async () => {
+  const body = { type: "pair", classes: ["Beginners New Year 2027"], people: [
+    { name: "Again A", email: mail("again.a"), young: "No" }, { name: "Again B", email: mail("again.b"), young: "No" }] };
+  const a = await post(body);
+  const b = await post(body);
+  assert.equal(a.body.pairId, b.body.pairId);
+});
+
+test("a class name from an older season is not filed under that season", async () => {
+  const email = mail("oldseason");
+  const r = await post({ name: "Old Season", email, young: "No", classes: ["Improver Winter"], role: "Lead" });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.amount, null);
+  const regs = regsFor((await admin("/overview?season=newyear-2027")).body, email);
+  assert.ok(regs.length === 0 || regs[0].course_code === null);
+});
+
+test("names with links are refused", async () => {
+  const r = await post({ name: "Win at http://spam.example", email: mail("spamname"), young: "No", classes: ["Improver New Year 2027"] });
+  assert.equal(r.status, 400);
 });
 
 test("pair with the same email twice is refused", async () => {

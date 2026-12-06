@@ -8,7 +8,7 @@
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
 import { handleRegistration } from "./registrations.js";
-import { queueEmail, paymentOpenEmail, sendQueued } from "./email.js";
+import { paymentOpenEmail, sendQueued } from "./email.js";
 
 export default {
   async fetch(request, env) {
@@ -21,6 +21,14 @@ export default {
       if (url.pathname === "/health") return json({ ok: true }, 200, cors);
 
       if (url.pathname === "/v1/registrations" && request.method === "POST") {
+        // Per-IP rate limit (wrangler.toml [[ratelimits]]); not for local tests.
+        if (env.SIGNUP_LIMITER && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+          const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+          const { success } = await env.SIGNUP_LIMITER.limit({ key: ip });
+          if (!success) throw new HttpError(429, "Too many sign-ups from this connection. Please wait a minute and try again.");
+        }
+        const len = Number(request.headers.get("Content-Length") || 0);
+        if (len > 20000) throw new HttpError(413, "Request too large");
         const data = await readJson(request);
         return json(await handleRegistration(request, env, data), 200, cors);
       }
@@ -45,11 +53,18 @@ export async function runCron(env) {
   return { queued, ...sent };
 }
 
-// From PAYMENT_OPENS on, everyone in the current season who still owes money
-// gets one "payment is open" email. The dedupe key makes this safe to re-run
+// From PAYMENT_OPENS on (and not before 09:00 Copenhagen time), everyone in
+// the current season who registered BEFORE payment opened and still owes
+// money gets one "payment is open" email. Later sign-ups already got payment
+// instructions in their confirmation. The dedupe key makes this safe to re-run
 // every five minutes: each person is queued once per season.
-export async function queuePaymentOpenReminders(env) {
-  if (!env.PAYMENT_OPENS || copenhagenToday() < env.PAYMENT_OPENS) return 0;
+//
+// Season change: set PAYMENT_OPENS for the new season together with
+// CURRENT_SEASON, or every unpaid person of the new season is mailed at once.
+export async function queuePaymentOpenReminders(env, now = new Date()) {
+  if (!env.PAYMENT_OPENS || copenhagenToday(now) < env.PAYMENT_OPENS) return 0;
+  const hour = Number(now.toLocaleString("en-GB", { timeZone: "Europe/Copenhagen", hour: "2-digit", hour12: false }));
+  if (copenhagenToday(now) === env.PAYMENT_OPENS && hour < 9) return 0;
   const { results } = await env.DB.prepare(
     `SELECT r.person_id, i.full_name, e.email, c.label, r.amount_due_dkk,
             COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) AS paid
@@ -58,10 +73,10 @@ export async function queuePaymentOpenReminders(env) {
      JOIN season s ON s.season_id = c.season_id
      JOIN person_identity i ON i.person_id = r.person_id
      JOIN person_email e ON e.person_id = r.person_id AND e.is_primary = 1
-     WHERE s.code = ? AND r.status = 'registered'
+     WHERE s.code = ? AND r.status = 'registered' AND r.registered_at < ?
        AND NOT EXISTS (SELECT 1 FROM email_outbox o WHERE o.dedupe_key = 'payment_open:' || s.code || ':' || r.person_id)`
   )
-    .bind(env.CURRENT_SEASON)
+    .bind(env.CURRENT_SEASON, env.PAYMENT_OPENS)
     .all();
 
   const people = new Map();
@@ -73,12 +88,17 @@ export async function queuePaymentOpenReminders(env) {
     else p.total += r.amount_due_dkk - r.paid;
     people.set(r.person_id, p);
   }
+  // One batch per 40 people, to stay well inside D1's per-invocation limits.
+  const stmts = [];
   for (const [personId, p] of people) {
     const mail = paymentOpenEmail(env, { name: p.name, lines: p.lines, totalDue: p.unknown ? null : p.total });
-    await queueEmail(env.DB, {
-      kind: "payment_open", to: p.email, subject: mail.subject, body: mail.body, personId,
-      dedupeKey: `payment_open:${env.CURRENT_SEASON}:${personId}`,
-    });
+    stmts.push(
+      env.DB.prepare(
+        `INSERT INTO email_outbox (kind, to_address, subject, body_text, person_id, dedupe_key)
+         VALUES ('payment_open', ?, ?, ?, ?, ?) ON CONFLICT(dedupe_key) DO NOTHING`
+      ).bind(p.email, mail.subject, mail.body, personId, `payment_open:${env.CURRENT_SEASON}:${personId}`)
+    );
   }
+  for (let i = 0; i < stmts.length; i += 40) await env.DB.batch(stmts.slice(i, i + 40));
   return people.size;
 }

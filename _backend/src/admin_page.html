@@ -180,10 +180,13 @@
       d.recentMail.map(function (m) {
         return "<tr><td>" + m.email_id + "</td><td>" + esc(m.kind) + "</td><td>" + esc(m.to_address) + "</td><td>" + esc(m.subject) +
           "</td><td>" + esc(m.created_at) + "</td><td>" + (m.sent_at ? esc(m.sent_at) : m.last_error ? '<span class="error">' + esc(m.last_error) + "</span>" : "queued") + "</td></tr>";
-      }).join("") + "</table>";
+      }).join("") + "</table>" +
+      (d.recentMail.some(function (m) { return !m.sent_at && m.last_error; })
+        ? '<p><button id="retryMail">Retry failed / expired mail</button></p>' : "");
   }
 
   document.addEventListener("click", function (e) {
+    if (e.target.id === "retryMail") { api("/retry-mail", {}).then(load); return; }
     var t = e.target;
     if (t.dataset.pay) {
       var ids = t.dataset.pay.split(",").map(Number);

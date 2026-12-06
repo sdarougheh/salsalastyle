@@ -25,17 +25,29 @@ const ROLE = { lead: "lead", leader: "lead", follow: "follow", follower: "follow
 const FORMS = ["season", "beginner", "friend", "workshop", "dropin", "manual"];
 
 function normRole(v) {
-  return ROLE[clean(v).toLowerCase()] || null;
+  const k = clean(v).toLowerCase();
+  return Object.hasOwn(ROLE, k) ? ROLE[k] : null;
+}
+
+// Age in whole years on `onDate` (both YYYY-MM-DD).
+function ageOn(dob, onDate) {
+  const [y, m, d] = dob.split("-").map(Number);
+  const [ty, tm, td] = onDate.split("-").map(Number);
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 }
 
 function isYoung(v) {
   return v === true || /^(yes|ja|true|1)$/i.test(clean(v));
 }
 
-export async function verifyRecaptcha(env, token) {
+const RECAPTCHA_HOSTS = ["salsalastyle.dk", "www.salsalastyle.dk", "localhost", "127.0.0.1"];
+
+export async function verifyRecaptcha(env, token, request) {
   // Local development only: .dev.vars can set a bypass token, because
-  // reCAPTCHA keys are domain-locked. Never set this as a production secret.
-  if (env.RECAPTCHA_BYPASS_TOKEN && token === env.RECAPTCHA_BYPASS_TOKEN) return true;
+  // reCAPTCHA keys are domain-locked. It is honoured only when the request
+  // itself is to localhost, so even a leaked token is useless in production.
+  const host = request ? new URL(request.url).hostname : "";
+  if (env.RECAPTCHA_BYPASS_TOKEN && token === env.RECAPTCHA_BYPASS_TOKEN && (host === "localhost" || host === "127.0.0.1")) return true;
   if (!env.RECAPTCHA_SECRET) throw new HttpError(500, "Server misconfigured: RECAPTCHA_SECRET is not set");
   if (!token) return false;
   const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
@@ -43,18 +55,22 @@ export async function verifyRecaptcha(env, token) {
     body: new URLSearchParams({ secret: env.RECAPTCHA_SECRET, response: token }),
   });
   const out = await res.json();
+  // The token must have been issued on our own site.
+  if (out.hostname && !RECAPTCHA_HOSTS.includes(out.hostname)) return false;
   return !!out.success && Number(out.score) >= Number(env.RECAPTCHA_MIN_SCORE || 0.3);
 }
 
+// Only the season currently on sale. A label that matches a course of an
+// older season (say a workshop name used again) is saved unmatched, visible on
+// the admin page, instead of being filed under the old season.
 async function resolveCourse(db, env, label) {
   return db
     .prepare(
       `SELECT c.course_id, c.code, c.label, c.kind, c.price_regular, c.price_student, s.code AS season_code
        FROM course_alias a
        JOIN course c ON c.course_id = a.course_id
-       LEFT JOIN season s ON s.season_id = c.season_id
-       WHERE a.alias = ?
-       ORDER BY (s.code = ?) DESC, s.starts_on DESC
+       JOIN season s ON s.season_id = c.season_id
+       WHERE a.alias = ? AND s.code = ?
        LIMIT 1`
     )
     .bind(normAlias(label), env.CURRENT_SEASON || "")
@@ -140,7 +156,7 @@ async function insertRegistration(db, r) {
 
 function readPerson(raw) {
   const p = {
-    name: clean(raw.name, 200),
+    name: clean(raw.name, 80),
     email: clean(raw.email, 254).toLowerCase(),
     young: isYoung(raw.young),
     dob: clean(raw.dob, 10),
@@ -149,16 +165,26 @@ function readPerson(raw) {
     city: clean(raw.city, 100),
   };
   if (!p.name) throw new HttpError(400, "Name is required");
+  // Names go into emails: no links, so the form cannot be used to send spam.
+  if (/https?:|www\.|[<>]/i.test(p.name)) throw new HttpError(400, "Please give just your name");
   if (!isEmail(p.email)) throw new HttpError(400, "A valid email address is required");
+  if (p.young) {
+    // The under-30 price is VAT-free only with a date of birth on file.
+    if (!isIsoDate(p.dob)) throw new HttpError(400, "Please give your date of birth for the under-30 price");
+    // Not under 30 after all: the 30+ price (incl. VAT) applies.
+    if (ageOn(p.dob, copenhagenToday()) >= 30) p.young = false;
+  }
   return p;
 }
 
 export async function handleRegistration(request, env, data) {
-  if (!(await verifyRecaptcha(env, data.recaptchaToken))) throw new HttpError(403, "Spam detected");
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "Bad request");
+  if (!(await verifyRecaptcha(env, data.recaptchaToken, request))) throw new HttpError(403, "Spam detected");
 
   const db = env.DB;
   const isPair = data.type === "pair";
-  const labels = (Array.isArray(data.classes) ? data.classes : []).map((c) => clean(c, 200)).filter(Boolean);
+  // Each class once: ["X","X"] must not count as two classes for the discount.
+  const labels = [...new Set((Array.isArray(data.classes) ? data.classes : []).map((c) => clean(c, 200)).filter(Boolean))];
   if (labels.length === 0) throw new HttpError(400, "Please select at least one class");
   if (labels.length > 10) throw new HttpError(400, "Too many classes");
 
@@ -166,7 +192,10 @@ export async function handleRegistration(request, env, data) {
   const referral = clean(data.referral, 100);
   const form = isPair ? "friend" : FORMS.includes(data.form) ? data.form : "season";
 
-  const people = isPair ? (data.people || []).map(readPerson) : [readPerson(data)];
+  if (isPair && (!Array.isArray(data.people) || data.people.some((x) => !x || typeof x !== "object"))) {
+    throw new HttpError(400, "A pair registration needs exactly two people");
+  }
+  const people = isPair ? data.people.map(readPerson) : [readPerson(data)];
   if (isPair) {
     if (people.length !== 2) throw new HttpError(400, "A pair registration needs exactly two people");
     if (people[0].email === people[1].email) throw new HttpError(400, "Please give each person their own email address");
@@ -174,10 +203,39 @@ export async function handleRegistration(request, env, data) {
 
   const courses = [];
   for (const label of labels) courses.push(await resolveCourse(db, env, label));
+  // Two labels that are aliases of the same course count once.
+  for (let k = courses.length - 1; k >= 0; k--) {
+    if (courses[k] && courses.findIndex((c) => c && c.course_id === courses[k].course_id) < k) {
+      courses.splice(k, 1);
+      labels.splice(k, 1);
+    }
+  }
+
+  // With a Friend only where the site offers it (wrangler.toml PAIR_COURSES).
+  if (isPair) {
+    const allowed = clean(env.PAIR_COURSES).split(",").map((x) => x.trim()).filter(Boolean);
+    if (courses.length !== 1 || !courses[0] || !allowed.includes(courses[0].code)) {
+      throw new HttpError(400, "With a Friend is not available for this class");
+    }
+  }
 
   let pairId = null;
   let pairRef = null;
   if (isPair) {
+    // A resubmit of the same pair reuses its pair (and its P-reference).
+    const again = await db
+      .prepare(
+        `SELECT p.pair_id, p.external_ref FROM pair p
+         JOIN registration r ON r.pair_id = p.pair_id AND r.status <> 'cancelled' AND r.course_id = ?
+         JOIN person_email e ON e.person_id = r.person_id
+         WHERE e.email IN (?, ?)
+         GROUP BY p.pair_id HAVING COUNT(DISTINCT e.email) = 2 LIMIT 1`
+      )
+      .bind(courses[0].course_id, people[0].email, people[1].email)
+      .first();
+    if (again) { pairId = again.pair_id; pairRef = again.external_ref; }
+  }
+  if (isPair && !pairId) {
     pairRef = randomRef("P-");
     const row = await db
       .prepare(`INSERT INTO pair (external_ref, discount_label, created_at) VALUES (?, ?, ?) RETURNING pair_id`)
@@ -186,6 +244,7 @@ export async function handleRegistration(request, env, data) {
     pairId = row.pair_id;
   }
 
+  let newRegistrations = 0;
   const ownerLines = [];
   let grandTotal = 0;
   let anyUnpriced = false;
@@ -198,6 +257,7 @@ export async function handleRegistration(request, env, data) {
 
     const lines = [];
     let total = 0;
+    let inserted = 0;
     for (let k = 0; k < labels.length; k++) {
       const label = labels[k];
       const course = courses[k];
@@ -207,6 +267,7 @@ export async function handleRegistration(request, env, data) {
       const existing = await existingRegistration(db, personId, course ? course.course_id : null, label);
       const amount = existing ? existing.amount_due_dkk : price.amount;
       if (!existing) {
+        inserted++;
         await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
           pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
@@ -228,14 +289,25 @@ export async function handleRegistration(request, env, data) {
       pairRef,
       partnerName: isPair ? people[1 - i].name : null,
     });
-    await queueEmail(db, { kind: "confirmation", to: p.email, subject: mail.subject, body: mail.body, personId });
+    // A resubmit of something already registered sends nothing again, and no
+    // address gets more than a few mails a day through the form.
+    if (inserted > 0) {
+      const recent = await db
+        .prepare(`SELECT COUNT(*) AS n FROM email_outbox WHERE to_address = ? AND created_at > datetime('now', '-1 day')`)
+        .bind(p.email)
+        .first();
+      if (!recent || recent.n < 3) {
+        await queueEmail(db, { kind: "confirmation", to: p.email, subject: mail.subject, body: mail.body, personId });
+      }
+    }
+    newRegistrations += inserted;
   }
 
   if (isPair) {
     await db.prepare(`UPDATE pair SET total_amount_dkk = ? WHERE pair_id = ?`).bind(anyUnpriced ? null : grandTotal, pairId).run();
   }
 
-  if (env.NOTIFY_EMAIL) {
+  if (env.NOTIFY_EMAIL && newRegistrations > 0) {
     const copy = ownerCopyEmail({
       form, people, lines: ownerLines, totalDue: anyUnpriced ? null : grandTotal, comments, referral,
     });

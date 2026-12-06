@@ -92,12 +92,32 @@ function parseFrom(from) {
   return m ? { name: m[1].trim(), email: m[2].trim() } : { email: (from || "").trim() };
 }
 
+const MAX_ATTEMPTS = 8; // backoff 5 min × 2^n: retries spread over ~10 hours
+const MAX_AGE_DAYS = { confirmation: 14, payment_open: 21, owner_copy: 3 };
+
 // Sends up to `limit` queued messages through Brevo's transactional API.
 export async function sendQueued(env, limit = 20) {
+  const db = env.DB;
+  // Mail that waited too long is no longer true ("don't pay yet" in January):
+  // mark it expired instead of sending it late.
+  for (const [kind, days] of Object.entries(MAX_AGE_DAYS)) {
+    await db.prepare(
+      `UPDATE email_outbox SET attempts = ${MAX_ATTEMPTS}, last_error = 'expired: not sent within ${days} days'
+       WHERE sent_at IS NULL AND attempts < ${MAX_ATTEMPTS} AND kind = ? AND created_at < datetime('now', ?)`
+    ).bind(kind, `-${days} days`).run();
+  }
+  // Data minimisation: the text of sent mail is not kept beyond 90 days.
+  await db.prepare(
+    `UPDATE email_outbox SET body_text = '' WHERE sent_at IS NOT NULL AND body_text <> '' AND sent_at < datetime('now', '-90 days')`
+  ).run();
+
   if (!env.BREVO_API_KEY) return { sent: 0, skipped: "no BREVO_API_KEY" };
-  const { results } = await env.DB.prepare(
+  const { results } = await db.prepare(
     `SELECT email_id, to_address, subject, body_text FROM email_outbox
-     WHERE sent_at IS NULL AND attempts < 5 ORDER BY email_id LIMIT ?`
+     WHERE sent_at IS NULL AND attempts < ${MAX_ATTEMPTS}
+       AND (last_attempt_at IS NULL
+            OR last_attempt_at < datetime('now', '-' || (5 * (1 << attempts)) || ' minutes'))
+     ORDER BY email_id LIMIT ?`
   )
     .bind(limit)
     .all();
@@ -115,12 +135,12 @@ export async function sendQueued(env, limit = 20) {
         }),
       });
       if (!res.ok) throw new Error(`Brevo ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      await env.DB.prepare(`UPDATE email_outbox SET sent_at = datetime('now'), attempts = attempts + 1 WHERE email_id = ?`)
+      await db.prepare(`UPDATE email_outbox SET sent_at = datetime('now'), last_attempt_at = datetime('now'), attempts = attempts + 1, last_error = NULL WHERE email_id = ?`)
         .bind(m.email_id)
         .run();
       sent++;
     } catch (err) {
-      await env.DB.prepare(`UPDATE email_outbox SET attempts = attempts + 1, last_error = ? WHERE email_id = ?`)
+      await db.prepare(`UPDATE email_outbox SET attempts = attempts + 1, last_attempt_at = datetime('now'), last_error = ? WHERE email_id = ?`)
         .bind(String(err.message || err).slice(0, 500), m.email_id)
         .run();
     }

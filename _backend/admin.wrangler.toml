@@ -1,6 +1,6 @@
 # The admin page, for `wrangler dev` on Saman's Mac ONLY. Never deploy this.
 #   npm run admin        → http://127.0.0.1:8788, the REAL database (--env live)
-#   npm run admin:test   → the LOCAL test database (start it after npm run dev;
+#   npm run admin:test   → :8789, the LOCAL test database (start it after npm run dev;
 #                          npm test uses both)
 name = "salsalastyle-admin-local"
 main = "src/admin_local.js"

@@ -7,9 +7,10 @@
     "seed": "python3 -I scripts/seed_for_d1.py > .wrangler/seed.d1.sql",
     "db:local": "mkdir -p .wrangler && npm run seed && wrangler d1 migrations apply salsalastyle --local && wrangler d1 execute salsalastyle --local --file=.wrangler/seed.d1.sql",
     "dev": "wrangler dev --local --port 8787",
-    "admin": "wrangler dev -c admin.wrangler.toml --env live",
+    "admin": "wrangler dev -c admin.wrangler.toml --env live --ip 127.0.0.1 --port 8788",
     "test": "node --test test/*.test.mjs",
-    "admin:test": "wrangler dev -c admin.wrangler.toml --local"
+    "admin:test": "wrangler dev -c admin.wrangler.toml --local --ip 127.0.0.1 --port 8789",
+    "backup": "mkdir -p ../../data/d1-backups && wrangler d1 export salsalastyle --remote --output=../../data/d1-backups/salsalastyle-$(date +%Y-%m-%d-%H%M).sql"
   },
   "devDependencies": {
     "wrangler": "^4"
