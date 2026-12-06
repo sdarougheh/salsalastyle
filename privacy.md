@@ -3,7 +3,7 @@ layout: page
 title: Privacy Policy
 ---
 
-**Last updated: October 23, 2026**
+**Last updated: December 6, 2026**
 
 ## 1. Data Controller
 
@@ -107,8 +107,11 @@ You can manage your cookie preferences at any time through the cookie settings a
 
 We use the following third-party services that may process your data:
 
-- **Payment processors** - To facilitate class payment transactions
-- **Email services** - To send class-related communications
+- **Cloudflare** (Cloudflare, Inc.) - Receives registration forms and stores the registration database. The database is kept in Cloudflare's EU data location.
+- **Google reCAPTCHA** (Google) - Checks that a registration form was sent by a person, not a spam program
+- **Brevo** (Sendinblue SAS, France) - Sends registration confirmations and payment reminders by email
+- **Gmail** (Google) - Our email inbox, for replies and questions you send us
+- **MobilePay** - Class payments
 - **Analytics providers** (Google Analytics) - To understand website usage
 - **Social media platforms** (Facebook) - For website analytics and performance measurement
 
@@ -136,7 +139,7 @@ We take appropriate technical and organizational measures to protect your person
 
 ## 10. International Data Transfers
 
-Some of our service providers (such as Google Analytics and Facebook) may transfer and store your data outside the European Economic Area (EEA). When this occurs, we ensure that appropriate safeguards are in place, such as:
+Registration data is stored in the EU (Cloudflare's EU data location). Some of our service providers (such as Google, including reCAPTCHA and Analytics, Cloudflare, Inc. and Facebook) may transfer and store your data outside the European Economic Area (EEA). When this occurs, we ensure that appropriate safeguards are in place, such as:
 
 - Standard Contractual Clauses approved by the European Commission
 - Service providers that are certified under recognized data protection frameworks
