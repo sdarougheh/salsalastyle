@@ -167,7 +167,9 @@ function doPost(e) {
         data.young,
         data.email,
         className,
-        data.role,
+        // Lead/follow is chosen per class since Winter 2027 (`roles`, keyed by
+        // class); `role` is the single-role fallback older forms send.
+        (data.roles && data.roles[className]) || data.role,
         data.comments,
         data.referral || '',         // ← postcard/campaign referral
         '', '', '', '',              // I-L — the pair columns, empty here

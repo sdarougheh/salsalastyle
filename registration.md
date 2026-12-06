@@ -39,6 +39,44 @@ document.addEventListener('DOMContentLoaded', function() {
     youngBox.addEventListener('change', syncYoungDetails);
     syncYoungDetails();
 
+    // Lead or follow is chosen per class: ticking a class reveals its own
+    // role picker, which is required while the class is ticked and cleared
+    // when it is unticked (a hidden field is never `required`, which browsers
+    // refuse to validate because they cannot focus it).
+    document.querySelectorAll('.class-option').forEach(function(option) {
+        const box = option.querySelector('input[name="class"]');
+        const role = option.querySelector('.class-role');
+        function sync() {
+            role.hidden = !box.checked;
+            role.required = box.checked;
+            if (!box.checked) role.value = '';
+        }
+        box.addEventListener('change', sync);
+        sync();
+    });
+
+    function selectedRoles() {
+        const roles = {};
+        document.querySelectorAll('.class-option').forEach(function(option) {
+            const box = option.querySelector('input[name="class"]');
+            if (box.checked) roles[box.value] = option.querySelector('.class-role').value;
+        });
+        return roles;
+    }
+
+    // `role` is still sent as one string for the backend version that only
+    // knows a single role per registration: the role itself when every class
+    // has the same one, otherwise "Lead (Intermediate 1), Follow (Beginners)".
+    // The current backend reads `roles` per class instead.
+    function combinedRole(roles) {
+        const values = Object.keys(roles).map(function(c) { return roles[c]; });
+        if (values.every(function(v) { return v === values[0]; })) return values[0] || '';
+        return Object.keys(roles).map(function(c) {
+            const option = document.querySelector('input[name="class"][value="' + c + '"]').closest('.class-option');
+            return roles[c] + ' (' + option.dataset.short + ')';
+        }).join(', ');
+    }
+
     document.getElementById('registrationForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -74,7 +112,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     young: document.getElementById('young').checked ? 'Yes' : 'No',
                     email: document.getElementById('email').value,
                     classes: selectedClasses,
-                    role: document.getElementById('role').value,
+                    roles: selectedRoles(),
+                    role: combinedRole(selectedRoles()),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     dob: document.getElementById('dob').value,
@@ -104,7 +143,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             window.dataLayer.push({
                                 event: 'registration_submit',
                                 classes: selectedClasses,
-                                role: document.getElementById('role').value,
+                                role: combinedRole(selectedRoles()),
                                 young_student: document.getElementById('young').checked,
                                 referral: window.SLSReferral || ''
                             });
@@ -203,24 +242,42 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
         
         <div class="form-group">
-            <label>Which classes? (you can select multiple, but don't need to register again for classes you already registered for earlier.) *</label>
+            <label>Which classes, and do you lead or follow in each? (you can select multiple, but don't need to register again for classes you already registered for earlier.) *</label>
             <div class="checkbox-list">
-                <label><input type="checkbox" name="class" value="Intermediate 1 Winter 2027"> Intermediate 1 - Wednesday 19:00</label>
-                <label><input type="checkbox" name="class" value="Intermediate 2 Winter 2027"> Intermediate 2 - Wednesday 20:00</label>
-                <label><input type="checkbox" name="class" value="Beginners Winter 2027"> Beginners - Thursday 19:00</label>
-                <label><input type="checkbox" name="class" value="Improver Winter 2027"> Improver - Thursday 20:00</label>
+                <div class="class-option" data-short="Intermediate 1">
+                    <label><input type="checkbox" name="class" value="Intermediate 1 Winter 2027"> Intermediate 1 - Wednesday 19:00</label>
+                    <select class="class-role" aria-label="Lead or follow in Intermediate 1" hidden>
+                        <option value="">Lead or follow?</option>
+                        <option value="Lead">Lead</option>
+                        <option value="Follow">Follow</option>
+                    </select>
+                </div>
+                <div class="class-option" data-short="Intermediate 2">
+                    <label><input type="checkbox" name="class" value="Intermediate 2 Winter 2027"> Intermediate 2 - Wednesday 20:00</label>
+                    <select class="class-role" aria-label="Lead or follow in Intermediate 2" hidden>
+                        <option value="">Lead or follow?</option>
+                        <option value="Lead">Lead</option>
+                        <option value="Follow">Follow</option>
+                    </select>
+                </div>
+                <div class="class-option" data-short="Beginners">
+                    <label><input type="checkbox" name="class" value="Beginners Winter 2027"> Beginners - Thursday 19:00</label>
+                    <select class="class-role" aria-label="Lead or follow in Beginners" hidden>
+                        <option value="">Lead or follow?</option>
+                        <option value="Lead">Lead</option>
+                        <option value="Follow">Follow</option>
+                    </select>
+                </div>
+                <div class="class-option" data-short="Improver">
+                    <label><input type="checkbox" name="class" value="Improver Winter 2027"> Improver - Thursday 20:00</label>
+                    <select class="class-role" aria-label="Lead or follow in Improver" hidden>
+                        <option value="">Lead or follow?</option>
+                        <option value="Lead">Lead</option>
+                        <option value="Follow">Follow</option>
+                    </select>
+                </div>
             </div>
             <div id="classError" class="field-error">Please select at least one class</div>
-        </div>
-        
-        <div class="form-group">
-            <label for="role">Dancing role * (If you want to dance different roles in different classes, please sign up separately for both.)</label>
-            <select id="role" name="role" required>
-                <option value="">-- Select a role --</option>
-                <option value="Lead">Lead</option>
-                <option value="Follow">Follow</option>
-                <option value="Either">Either role</option>
-            </select>
         </div>
         
         <div class="form-group">

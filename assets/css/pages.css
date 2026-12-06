@@ -645,3 +645,35 @@ button[type="submit"]:disabled,
 .payment-window [hidden],
 .young-details[hidden] { display: none !important; }
 .payment-later { padding: 0.9rem 1rem; border-left: 4px solid #E05A2B; background: #FFF4EC; }
+
+/* Registration: one row per class, with its Lead/Follow picker on the right
+   once the class is ticked. */
+.class-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+.class-option .class-role {
+  flex: 0 0 160px;
+  width: 160px;
+  margin: 0;
+}
+.class-option .class-role[hidden] { display: none !important; }
+
+/* Under-30 details: when "I am under 30" is ticked the fields slide open,
+   so it is obvious that the form just grew. Keyed on the `hidden` attribute
+   coming off, so it works on every form that uses .young-details. */
+.young-details:not([hidden]) {
+  overflow: hidden;
+  animation: young-details-open 0.4s ease-out;
+}
+@keyframes young-details-open {
+  from { max-height: 0; opacity: 0; transform: translateY(-8px); }
+  70%  { opacity: 1; }
+  to   { max-height: 700px; opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .young-details:not([hidden]) { animation: none; }
+}
