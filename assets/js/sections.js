@@ -1,29 +1,6 @@
 // Body sections — content comes from window.COPY / window.WORKSHOPS / etc.,
 // populated by assets/js/data.js (rendered server-side from _data/*.yml).
 
-// ---------- Calendar icon button (shared) ----------
-function CalendarIcon() {
-  return /*#__PURE__*/React.createElement("span", {
-    className: "cal-emoji",
-    role: "img",
-    "aria-hidden": "true"
-  }, "\uD83D\uDCC5");
-}
-function CalendarButton({
-  onClick,
-  className
-}) {
-  const label = "Add to calendar";
-  return /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    className: "cal-btn " + (className || ""),
-    onClick: onClick,
-    "aria-label": label
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "cal-btn-label"
-  }, label), /*#__PURE__*/React.createElement(CalendarIcon, null));
-}
-
 // ---------- Events (workshops + socials, combined via _data + data.js) ----------
 
 function EventsPlaceholder({
@@ -139,12 +116,7 @@ function ScheduleCards({
     className: "sc-card-blurb"
   }, s.blurb), s.note && /*#__PURE__*/React.createElement("div", {
     className: "sc-card-note"
-  }, s.note), s.kind !== "social" && window.SEASON && window.SEASON.first_class && /*#__PURE__*/React.createElement(CalendarButton, {
-    className: "cal-btn-block",
-    onClick: () => window.SLSCalendar && window.SLSCalendar.downloadClass(Object.assign({
-      day: day.day
-    }, s))
-  })))))));
+  }, s.note)))))));
 }
 function ScheduleGrid() {
   // Kept for backwards compat; new layout uses WednesdayClasses + FridaySocials below.

@@ -1,26 +1,6 @@
 // Body sections — content comes from window.COPY / window.WORKSHOPS / etc.,
 // populated by assets/js/data.js (rendered server-side from _data/*.yml).
 
-// ---------- Calendar icon button (shared) ----------
-function CalendarIcon() {
-  return <span className="cal-emoji" role="img" aria-hidden="true">📅</span>;
-}
-
-function CalendarButton({ onClick, className }) {
-  const label = "Add to calendar";
-  return (
-    <button
-      type="button"
-      className={"cal-btn " + (className || "")}
-      onClick={onClick}
-      aria-label={label}
-    >
-      <span className="cal-btn-label">{label}</span>
-      <CalendarIcon />
-    </button>
-  );
-}
-
 // ---------- Events (workshops + socials, combined via _data + data.js) ----------
 
 function EventsPlaceholder({ c }) {
@@ -124,12 +104,6 @@ function ScheduleCards({ days }) {
                 </div>
                 {s.blurb && <p className="sc-card-blurb">{s.blurb}</p>}
                 {s.note && <div className="sc-card-note">{s.note}</div>}
-                {s.kind !== "social" && (window.SEASON && window.SEASON.first_class) && (
-                  <CalendarButton
-                    className="cal-btn-block"
-                    onClick={() => window.SLSCalendar && window.SLSCalendar.downloadClass(Object.assign({ day: day.day }, s))}
-                  />
-                )}
               </div>
             ))}
           </div>
