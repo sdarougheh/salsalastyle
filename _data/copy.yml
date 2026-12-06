@@ -19,7 +19,7 @@ hero:
 wednesday_classes:
   eyebrow: "Schedule"
   title: "Wednesday & Thursday classes"
-  subtitle: "Winter 2027 runs 6 weeks: Wednesdays January 6 – February 10 and Thursdays January 7 – February 11."
+  subtitle: "New Year 2027 runs 6 weeks: Wednesdays January 6 – February 10 and Thursdays January 7 – February 11."
 
 # Header for the combined Events section (workshops + socials).
 # When there are no events in _data/workshops.yml or _data/socials.yml,
@@ -52,7 +52,7 @@ classes_intro:
     <a href="/contact">Reach out to us</a> — we'll help you pick.
 
 pricing:
-  title: "Winter 2027 pricing."
+  title: "New Year 2027 pricing."
   dropin_callout: >
     Drop in for a single class — 100 DKK under 30 / 125 DKK for 30+ (incl. VAT).
 

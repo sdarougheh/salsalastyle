@@ -22,7 +22,7 @@
  * What the pair form posts:
  *
  *   { type: "pair",
- *     classes: ["Beginners Winter 2027"],
+ *     classes: ["Beginners New Year 2027"],
  *     discount: "20%",
  *     amount: 1080, currency: "DKK",          // total for both, one payment
  *     people: [ {name, email, role, young, amount, dob, street, postcode, city}, ... ],
@@ -36,7 +36,7 @@
  *   K  Discount      "20%"
  *   L  Amount Due    that person's own price: 480 under 30, 600 for 30+
  *
- * Since Winter 2027 the pair price depends on age (30+ prices include VAT), so
+ * Since New Year 2027 the pair price depends on age (30+ prices include VAT), so
  * the pair form asks "under 30" per person and, when ticked, the same date of
  * birth and address as the normal form; they land in C and M-P as there.
  * (Before that, C was left blank and L was the total split evenly.)
@@ -167,7 +167,7 @@ function doPost(e) {
         data.young,
         data.email,
         className,
-        // Lead/follow is chosen per class since Winter 2027 (`roles`, keyed by
+        // Lead/follow is chosen per class since New Year 2027 (`roles`, keyed by
         // class); `role` is the single-role fallback older forms send.
         (data.roles && data.roles[className]) || data.role,
         data.comments,
@@ -229,7 +229,7 @@ function handlePairRegistration_(data, sheet, timestamp) {
 
   var pairId = 'P-' + Utilities.getUuid().replace(/-/g, '').substring(0, 6).toUpperCase();
   var className = (data.classes || []).join(', ');
-  // From Winter 2027 each person's price depends on age (30+ includes VAT), so
+  // From New Year 2027 each person's price depends on age (30+ includes VAT), so
   // the form sends a per-person amount. Older payloads without one fall back to
   // splitting the total evenly.
   var evenSplit = data.amount ? (Number(data.amount) / 2) : '';
@@ -241,7 +241,7 @@ function handlePairRegistration_(data, sheet, timestamp) {
     sheet.appendRow([
       timestamp,
       person.name,
-      person.young || '',          // C — under-30, asked per person since Winter 2027
+      person.young || '',          // C — under-30, asked per person since New Year 2027
       person.email,
       className,
       person.role,

@@ -20,7 +20,7 @@ INSERT INTO season (code, label, starts_on, ends_on, n_weeks) VALUES
   -- Six weeks, no break: Wednesdays 6 Jan - 10 Feb and Thursdays 7 Jan -
   -- 11 Feb. A course's starts_on is copied from the season, so the Thursday
   -- courses carry 6 Jan here although they start on the 7th.
-  ('winter-2027', 'Winter 2027', '2027-01-06', '2027-02-11', 6)
+  ('newyear-2027', 'New Year 2027', '2027-01-06', '2027-02-11', 6)
 ON CONFLICT(code) DO UPDATE SET
   label = excluded.label, starts_on = excluded.starts_on,
   ends_on = excluded.ends_on, n_weeks = excluded.n_weeks;
@@ -60,10 +60,10 @@ JOIN (
   UNION ALL SELECT 'winter-2026', 'winter-2026-inter1',   'Intermediate 1 Winter', 'class', 'inter1',   'Wednesday', '20:00', 'Inflow Studio', 600, 510
   -- From 2027 the two prices split by age, not student status: price_regular
   -- is the 30+ price incl. 25% VAT, price_student the VAT-free under-30 price.
-  UNION ALL SELECT 'winter-2027', 'winter-2027-inter1',    'Intermediate 1 Winter 2027', 'class', 'inter1',   'Wednesday', '19:00', 'Inflow Studio', 750, 600
-  UNION ALL SELECT 'winter-2027', 'winter-2027-inter2',    'Intermediate 2 Winter 2027', 'class', 'inter2',   'Wednesday', '20:00', 'Inflow Studio', 750, 600
-  UNION ALL SELECT 'winter-2027', 'winter-2027-beginners', 'Beginners Winter 2027',      'class', 'beginner', 'Thursday',  '19:00', 'Inflow Studio', 750, 600
-  UNION ALL SELECT 'winter-2027', 'winter-2027-improver',  'Improver Winter 2027',       'class', 'improver', 'Thursday',  '20:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'newyear-2027', 'newyear-2027-inter1',    'Intermediate 1 New Year 2027', 'class', 'inter1',   'Wednesday', '19:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'newyear-2027', 'newyear-2027-inter2',    'Intermediate 2 New Year 2027', 'class', 'inter2',   'Wednesday', '20:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'newyear-2027', 'newyear-2027-beginners', 'Beginners New Year 2027',      'class', 'beginner', 'Thursday',  '19:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'newyear-2027', 'newyear-2027-improver',  'Improver New Year 2027',       'class', 'improver', 'Thursday',  '20:00', 'Inflow Studio', 750, 600
 ) v ON v.season_code = s.code
 ON CONFLICT(code) DO UPDATE SET
   season_id = excluded.season_id, label = excluded.label, kind = excluded.kind,
@@ -111,13 +111,13 @@ JOIN (
   UNION ALL SELECT 'intermediate 1 winter',                'winter-2026-inter1'
   UNION ALL SELECT 'intermediate 1 - wednesday 20:00',     'winter-2026-inter1'
 
-  UNION ALL SELECT 'intermediate 1 winter 2027',           'winter-2027-inter1'
-  UNION ALL SELECT 'intermediate 1 - wednesday 19:00',     'winter-2027-inter1'
-  UNION ALL SELECT 'intermediate 2 winter 2027',           'winter-2027-inter2'
-  UNION ALL SELECT 'intermediate 2 - wednesday 20:00',     'winter-2027-inter2'
-  UNION ALL SELECT 'beginners winter 2027',                'winter-2027-beginners'
-  UNION ALL SELECT 'beginners - thursday 19:00',           'winter-2027-beginners'
-  UNION ALL SELECT 'improver winter 2027',                 'winter-2027-improver'
-  UNION ALL SELECT 'improver - thursday 20:00',            'winter-2027-improver'
+  UNION ALL SELECT 'intermediate 1 new year 2027',           'newyear-2027-inter1'
+  UNION ALL SELECT 'intermediate 1 - wednesday 19:00',     'newyear-2027-inter1'
+  UNION ALL SELECT 'intermediate 2 new year 2027',           'newyear-2027-inter2'
+  UNION ALL SELECT 'intermediate 2 - wednesday 20:00',     'newyear-2027-inter2'
+  UNION ALL SELECT 'beginners new year 2027',                'newyear-2027-beginners'
+  UNION ALL SELECT 'beginners - thursday 19:00',           'newyear-2027-beginners'
+  UNION ALL SELECT 'improver new year 2027',                 'newyear-2027-improver'
+  UNION ALL SELECT 'improver - thursday 20:00',            'newyear-2027-improver'
 ) v ON v.code = c.code
 ON CONFLICT(alias, course_id) DO NOTHING;
