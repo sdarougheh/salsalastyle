@@ -179,8 +179,22 @@ ROLE_MAP = {
 }
 
 
-def parse_role(v):
-    return ROLE_MAP.get(norm_text(v).lower())
+def parse_role(v, class_label=None):
+    """Map the sheet's role cell to lead/follow/either.
+
+    From New Year 2027 the form asks the role per class. Until the Apps Script
+    that writes one role per row is deployed, a row can instead carry every
+    class's role in one cell, e.g. "Lead (Intermediate 1), Either (Beginners)";
+    then the entry whose class name starts this row's class label is used.
+    """
+    text = norm_text(v)
+    if "(" in text and class_label:
+        for part in text.split(","):
+            m = re.match(r"\s*([^()]+?)\s*\(([^()]+)\)\s*$", part)
+            if m and norm_text(class_label).lower().startswith(m.group(2).strip().lower()):
+                return ROLE_MAP.get(m.group(1).strip().lower())
+        return None
+    return ROLE_MAP.get(text.lower())
 
 
 def _daydiff(a, b):
@@ -424,7 +438,7 @@ def parse_row(raw, cols, order):
         "email": norm_text(get("email")).lower(),
         "young": parse_bool(get("young")) if cols.get("young") else None,
         "class_label": norm_text(get("class_label")),
-        "role": parse_role(get("role")),
+        "role": parse_role(get("role"), get("class_label")),
         "comments": norm_text(get("comments")) or None,
         "referral": norm_text(get("referral")) or None,
         "pair_ref": norm_text(get("pair_ref")) or None,
