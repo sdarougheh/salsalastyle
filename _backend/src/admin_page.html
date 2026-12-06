@@ -36,6 +36,11 @@
   .tag.cancelled { background:#eee; color:#888; text-decoration:line-through; } .tag.waitlist { background:#e8e4f7; color:#4b3c9a; }
   .tag.unmatched { background:#fde2e2; color:#b00020; }
   button, select { font:inherit; font-size:13px; padding:5px 9px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .editbox, #addBox form { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px; margin:4px 0 8px; background:#f7f7f7; border-radius:8px; font-size:13px; }
+  .editbox input, #addBox input, #addBox select { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line); border-radius:7px; }
+  .editbox input[type=number], #addBox input[type=number] { width:90px; }
+  .editbox[hidden] { display:none; }
+  #addBox { margin:8px 0 12px; }
   button.primary { background:var(--ok); color:#fff; border-color:var(--ok); }
   .actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
   .comment { font-size:13px; color:var(--muted); margin-top:4px; white-space:pre-wrap; }
@@ -61,6 +66,24 @@
       <label><input type="checkbox" id="unpaidOnly"> Unpaid only</label>
       <label><input type="checkbox" id="showCancelled"> Show cancelled</label>
     </div>
+    <details id="addBox">
+      <summary>Add a sign-up by hand</summary>
+      <form id="addForm">
+        <input name="name" placeholder="Name" required>
+        <input name="email" type="email" placeholder="Email" required>
+        <select name="course_code" id="addCourse" required></select>
+        <select name="role"><option value="">no role</option><option value="lead">lead</option><option value="follow">follow</option><option value="either">either</option></select>
+        <label><input type="checkbox" name="young"> under 30</label>
+        <input name="dob" type="date" title="Date of birth (needed for under 30)">
+        <input name="street" placeholder="Street (under 30)">
+        <input name="postcode" placeholder="Postcode" style="width:90px">
+        <input name="city" placeholder="City" style="width:120px">
+        <input name="amount" type="number" min="0" placeholder="Price" title="Leave empty for the list price">
+        <input name="comments" placeholder="Note">
+        <button class="primary" type="submit">Add</button>
+        <span id="addMsg" class="muted"></span>
+      </form>
+    </details>
     <section id="people"></section>
     <details>
       <summary>Email outbox</summary>
@@ -94,6 +117,9 @@
     $("status").textContent = "Loading…";
     return api("/overview" + (season ? "?season=" + encodeURIComponent(season) : "")).then(function (d) {
       state.data = d;
+      $("addCourse").innerHTML = d.courses.map(function (c) {
+        return '<option value="' + esc(c.code) + '">' + esc(c.label) + "</option>";
+      }).join("");
       if (!$("season").options.length) {
         $("season").innerHTML = d.seasons.map(function (s) {
           return '<option value="' + esc(s.code) + '"' + (s.code === d.season ? " selected" : "") + ">" + esc(s.label) + "</option>";
@@ -160,7 +186,15 @@
         var roleSel = '<select data-role="' + r.registration_id + '">' + ["", "lead", "follow", "either"].map(function (v) {
           return '<option value="' + v + '"' + ((r.role || "") === v ? " selected" : "") + ">" + (v || "no role") + "</option>";
         }).join("") + "</select>";
-        var acts = (r.paid_dkk > 0 ? '<button data-unpay="' + r.registration_id + '">Undo paid</button>' :
+        var courseOpts = (state.data.courses || []).map(function (c) {
+          return '<option value="' + esc(c.code) + '"' + (c.code === r.course_code ? " selected" : "") + ">" + esc(c.label) + "</option>";
+        }).join("");
+        var editBox = '<div class="editbox" id="edit-' + r.registration_id + '" hidden>' +
+          'Price <input type="number" min="0" data-f="amount" value="' + (r.amount_due_dkk == null ? "" : r.amount_due_dkk) + '">' +
+          '<label><input type="checkbox" data-f="young"' + (r.is_young ? " checked" : "") + "> under 30</label>" +
+          'Class <select data-f="course">' + (r.course_code ? "" : '<option value="">(unmatched)</option>') + courseOpts + "</select>" +
+          '<button class="primary" data-save="' + r.registration_id + '">Save</button></div>';
+        var acts = '<button data-edit="' + r.registration_id + '">Edit</button>' + (r.paid_dkk > 0 ? '<button data-unpay="' + r.registration_id + '">Undo paid</button>' :
                     r.amount_due_dkk == null ? '<button data-payamount="' + r.registration_id + '">Paid…</button>' : "") +
           '<select data-status="' + r.registration_id + '">' + ["registered", "waitlist", "cancelled", "noshow"].map(function (v) {
             return '<option value="' + v + '"' + (r.status === v ? " selected" : "") + ">" + v + "</option>";
@@ -168,7 +202,7 @@
         return '<div class="reg"><div>' + esc(r.course_label || r.posted_label) + " " + tags +
           '<div class="muted" style="font-size:12px">' + esc((r.registered_at || "").slice(0, 16).replace("T", " ")) +
           (r.referral ? " · ref " + esc(r.referral) : "") + "</div>" +
-          (r.comments ? '<div class="comment">' + esc(r.comments) + "</div>" : "") + "</div><div>" + roleSel + '</div><div class="actions">' + acts + "</div></div>";
+          (r.comments ? '<div class="comment">' + esc(r.comments) + "</div>" : "") + "</div><div>" + roleSel + '</div><div class="actions">' + acts + "</div></div>" + editBox;
       }).join("");
       var payBtn = unpaidIds.length ? '<button class="primary" data-pay="' + unpaidIds.join(",") + '">Mark paid · ' + money(owed) + "</button>" : "";
       return '<div class="card person"><div class="person-head"><div><strong>' + esc(p.name) + '</strong> <span class="muted">' + esc(p.email) + "</span>" +
@@ -195,6 +229,17 @@
     } else if (t.dataset.payamount) {
       var amount = prompt("Amount paid (DKK)?");
       if (amount) api("/mark-paid", { registration_ids: [Number(t.dataset.payamount)], amount: Number(amount), method: "mobilepay" }).then(load);
+    } else if (t.dataset.edit) {
+      var box = $("edit-" + t.dataset.edit); box.hidden = !box.hidden;
+    } else if (t.dataset.save) {
+      var b = $("edit-" + t.dataset.save);
+      var body = { registration_id: Number(t.dataset.save),
+        amount: b.querySelector('[data-f="amount"]').value,
+        young: b.querySelector('[data-f="young"]').checked };
+      var cc = b.querySelector('[data-f="course"]').value;
+      if (cc) body.course_code = cc;
+      t.disabled = true;
+      api("/edit", body).then(load).catch(function (err) { t.disabled = false; alert(err.message); });
     } else if (t.dataset.unpay) {
       if (confirm("Remove the payment for this class?")) api("/unmark-paid", { registration_id: Number(t.dataset.unpay) }).then(load);
     }
@@ -203,6 +248,15 @@
     var t = e.target;
     if (t.dataset.status) api("/status", { registration_id: Number(t.dataset.status), status: t.value }).then(load);
     if (t.dataset.role) api("/role", { registration_id: Number(t.dataset.role), role: t.value }).then(load);
+  });
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, body = {};
+    ["name", "email", "course_code", "role", "dob", "street", "postcode", "city", "amount", "comments"].forEach(function (k) { body[k] = f[k].value; });
+    body.young = f.young.checked;
+    $("addMsg").textContent = "Adding…";
+    api("/add", body).then(function () { f.reset(); $("addMsg").textContent = "Added."; load(); })
+      .catch(function (err) { $("addMsg").textContent = "Error: " + err.message; });
   });
   ["q", "unpaidOnly", "showCancelled"].forEach(function (id) { $(id).addEventListener("input", render); });
   $("season").addEventListener("change", load);

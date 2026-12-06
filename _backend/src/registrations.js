@@ -79,7 +79,7 @@ async function resolveCourse(db, env, label) {
 
 // Finds a person by email, or creates one. Stores the under-30 details when
 // given. Returns person_id.
-async function upsertPerson(db, p) {
+export async function upsertPerson(db, p) {
   const today = copenhagenToday();
   let row = await db.prepare(`SELECT person_id FROM person_email WHERE email = ?`).bind(p.email).first();
   let personId = row ? row.person_id : null;
@@ -133,7 +133,7 @@ async function existingRegistration(db, personId, courseId, postedLabel) {
     .first();
 }
 
-async function insertRegistration(db, r) {
+export async function insertRegistration(db, r) {
   const row = await db
     .prepare(
       `INSERT INTO registration (person_id, course_id, registered_at, role, is_young, form, referral,

@@ -20,7 +20,8 @@ cd _backend && npm run admin   # → http://127.0.0.1:8788
 ```
 
 Balance per class (leads / follows / either), who has paid, mark paid, change a
-role, cancel, CSV export. It is **not** on the internet: `wrangler dev` runs it on
+role, edit the price / under-30 flag / class, add a sign-up by hand (no mail),
+cancel, CSV export. It is **not** on the internet: `wrangler dev` runs it on
 this Mac, listening on 127.0.0.1 only, and reaches the real database through the
 Cloudflare login on this computer (`npx wrangler login` if it has expired). So
 there is no admin password. The public Worker has no admin routes at all.

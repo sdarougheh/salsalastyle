@@ -214,6 +214,24 @@ test("admin: change a role and cancel a registration", async () => {
   assert.equal(after.status, "cancelled");
 });
 
+test("admin: edit amount, under-30 flag and class; add a sign-up by hand", async () => {
+  const email = mail("edit.me");
+  await post({ name: "Edit Me", email, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  let [reg] = regsFor((await admin("/overview")).body, email);
+  assert.equal((await admin("/edit", { registration_id: reg.registration_id, amount: 675, young: false, course_code: "newyear-2027-inter2" })).status, 200);
+  [reg] = regsFor((await admin("/overview")).body, email);
+  assert.equal(reg.amount_due_dkk, 675);
+  assert.equal(reg.course_code, "newyear-2027-inter2");
+
+  const hand = mail("by.hand");
+  const add = await admin("/add", { name: "By Hand", email: hand, course_code: "newyear-2027-beginners", role: "follow", young: true, dob: "2002-03-04", amount: "" });
+  assert.equal(add.status, 200);
+  const [h] = regsFor((await admin("/overview")).body, hand);
+  assert.equal(h.amount_due_dkk, 600); // under-30 list price
+  assert.equal(h.form, "manual");
+  assert.equal((await admin("/add", { name: "No Dob", email: mail("nodob2"), course_code: "newyear-2027-beginners", young: true })).status, 400);
+});
+
 test("confirmations and an owner copy are queued, not sent, without a mail key", async () => {
   const ov = (await admin("/overview")).body;
   assert.equal(ov.emailEnabled, false);

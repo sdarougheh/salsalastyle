@@ -5,7 +5,8 @@
 // the real D1 database through the Cloudflare login on that Mac. So there is
 // no admin password: anything that can reach it is already on this computer.
 
-import { HttpError, json, clean, copenhagenToday } from "./util.js";
+import { HttpError, json, clean, cleanMultiline, copenhagenToday, isEmail, isIsoDate } from "./util.js";
+import { upsertPerson, insertRegistration } from "./registrations.js";
 // Wrangler bundles .html files as text modules by default.
 import ADMIN_PAGE from "./admin_page.html";
 
@@ -61,7 +62,7 @@ async function overview(env, url) {
   const courses = (
     await db
       .prepare(
-        `SELECT c.code, c.label, c.weekday, c.start_time,
+        `SELECT c.code, c.label, c.weekday, c.start_time, c.price_regular, c.price_student,
                 SUM(r.status <> 'cancelled')                         AS registrations,
                 SUM(r.status <> 'cancelled' AND r.role = 'lead')     AS leads,
                 SUM(r.status <> 'cancelled' AND r.role = 'follow')   AS follows,
@@ -175,6 +176,59 @@ async function setStatus(env, body) {
   return { ok: true };
 }
 
+async function courseByCode(db, code) {
+  const c = await db.prepare(`SELECT course_id, code, label, price_regular, price_student FROM course WHERE code = ?`).bind(clean(code)).first();
+  if (!c) throw new HttpError(400, "Unknown class");
+  return c;
+}
+
+function amountOrNull(v) {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new HttpError(400, "Bad amount");
+  return n;
+}
+
+// Fix a registration by hand: amount due, under-30 flag, class.
+async function editRegistration(env, body) {
+  const db = env.DB;
+  const id = Number(body.registration_id);
+  const before = await db.prepare(`SELECT registration_id, course_id, amount_due_dkk, is_young FROM registration WHERE registration_id = ?`).bind(id).first();
+  if (!before) throw new HttpError(404, "Unknown registration");
+  const after = { ...before };
+  if ("amount" in body) after.amount_due_dkk = amountOrNull(body.amount);
+  if ("young" in body) after.is_young = body.young ? 1 : 0;
+  if (body.course_code) after.course_id = (await courseByCode(db, body.course_code)).course_id;
+  await db.prepare(`UPDATE registration SET amount_due_dkk = ?, is_young = ?, course_id = ? WHERE registration_id = ?`)
+    .bind(after.amount_due_dkk, after.is_young, after.course_id, id).run();
+  await audit(db, "edit", { registration_id: id, before, after });
+  return { ok: true };
+}
+
+// Add a sign-up by hand (cash at the door, a message, a friend's friend).
+// No confirmation mail is sent.
+async function addRegistration(env, body) {
+  const db = env.DB;
+  const name = clean(body.name, 80);
+  const email = clean(body.email, 254).toLowerCase();
+  if (!name || !isEmail(email)) throw new HttpError(400, "Name and a valid email are needed");
+  const young = !!body.young;
+  const dob = clean(body.dob, 10);
+  if (young && !isIsoDate(dob)) throw new HttpError(400, "Under 30 needs a date of birth");
+  const course = await courseByCode(db, body.course_code);
+  const personId = await upsertPerson(db, { name, email, young, dob, street: clean(body.street, 200), postcode: clean(body.postcode, 10), city: clean(body.city, 100) });
+  const listPrice = young ? course.price_student : course.price_regular;
+  const amount = body.amount !== undefined && body.amount !== "" ? amountOrNull(body.amount) : listPrice ?? null;
+  const role = ["lead", "follow", "either"].includes(body.role) ? body.role : null;
+  const regId = await insertRegistration(db, {
+    personId, courseId: course.course_id, role, young, form: "manual", referral: null, pairId: null,
+    discountLabel: null, amount, rule: "manual", inputs: { by: "admin", list_price: listPrice }, comments: cleanMultiline(body.comments) || null,
+    postedLabel: course.label,
+  });
+  await audit(db, "add", { registration_id: regId, person_id: personId, course: course.code, amount });
+  return { ok: true, registration_id: regId };
+}
+
 // Puts failed or expired mail back in the queue.
 async function retryMail(env) {
   const r = await env.DB.prepare(
@@ -227,6 +281,8 @@ export async function handleAdminApi(request, env, url) {
     if (path === "/status") return json(await setStatus(env, body));
     if (path === "/role") return json(await setRole(env, body));
     if (path === "/retry-mail") return json(await retryMail(env));
+    if (path === "/edit") return json(await editRegistration(env, body));
+    if (path === "/add") return json(await addRegistration(env, body));
   }
   throw new HttpError(404, "Not found");
 }
