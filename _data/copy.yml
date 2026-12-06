@@ -7,7 +7,7 @@ hero:
     Salsa is a fun and fast couple dance wildly popular in Copenhagen.
     LA-Style Salsa (on1) is a style of salsa known for its energy and elegance.
     Learn salsa with us — no experience or partner needed, and you can
-    start this week!
+    start in January!
   photo: "assets/images/photo-class-1.png"
   cta_primary:
     label: "See the classes"
@@ -18,8 +18,8 @@ hero:
 
 wednesday_classes:
   eyebrow: "Schedule"
-  title: "Wednesday classes"
-  subtitle: "Winter season runs 6 Wednesdays, November 4 – December 16, with a break on December 2."
+  title: "Wednesday & Thursday classes"
+  subtitle: "Winter 2027 runs 6 weeks: Wednesdays January 6 – February 10 and Thursdays January 7 – February 11. Sign up now, pay from 1 January."
 
 # Header for the combined Events section (workshops + socials).
 # When there are no events in _data/workshops.yml or _data/socials.yml,
@@ -52,15 +52,15 @@ classes_intro:
     <a href="/contact">Reach out to us</a> — we'll help you pick.
 
 pricing:
-  title: "Winter 2026 pricing."
+  title: "Winter 2027 pricing."
   dropin_callout: >
-    Drop in for a single class — 100 DKK student / 110 DKK regular.
+    Drop in for a single class — 100 DKK under 30 / 125 DKK for 30+ (incl. VAT).
 
 register:
   kicker: "Ready when you are"
   title_line_1: "Come"
   title_line_2: "dance with us."
-  lede: "Pick a class, and we'll see you on Wednesday."
+  lede: "Pick a class, and we'll see you in January."
   photo: "assets/images/photo-class-1.png"
   cta_primary:
     label: "Register now"

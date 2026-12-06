@@ -141,6 +141,19 @@
     try { if (window.gtag) window.gtag("event", name, params || {}); } catch (e) {}
   }
 
+  // The season's first_class is one date, but classes run on more than one
+  // weekday. Move it forward to the first `dayName` on or after it, so a
+  // Thursday class starts on the Thursday of the first week.
+  var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function firstOnWeekday(iso, dayName) {
+    var want = DAY_NAMES.indexOf(dayName);
+    if (!iso || want === -1) return iso;
+    var p = String(iso).split("-").map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    d.setUTCDate(d.getUTCDate() + ((want - d.getUTCDay() + 7) % 7));
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  }
+
   // Public API.
   window.SLSCalendar = {
     // Download a one-off event (workshop / social).
@@ -153,6 +166,7 @@
     // info from window.SEASON and the class location from window.COPY.
     downloadClass: function (slot) {
       var season = window.SEASON || {};
+      var firstDate = firstOnWeekday(season.first_class, slot && slot.day);
       track("add_to_calendar", { method: "download", event_name: (slot && slot.name) || "class" });
       var loc = ((window.COPY || {}).location || {}).address || slot.where || "";
       if (!season.first_class) return;
@@ -161,12 +175,14 @@
         start: slot.time,
         end: slot.end,
         location: loc,
-        firstDate: season.first_class,
+        firstDate: firstDate,
         count: season.weeks || 1,
-        exdates: season.exdates || [],
+        // Only the breaks that fall on this class's weekday.
+        exdates: (season.exdates || []).filter(function (d) {
+          return firstOnWeekday(d, slot && slot.day) === d;
+        }),
         url: window.SITE_URL || "",
-        description: (slot.blurb || "") +
-          ((season.exdates && season.exdates.length) ? "\n\nNo class in week 42 (autumn holidays)." : "")
+        description: slot.blurb || ""
       }));
       download(slug(slot.name) + ".ics", text);
     }

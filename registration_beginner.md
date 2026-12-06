@@ -8,7 +8,7 @@ lede: "Register for our Copenhagen beginners salsa class — no experience and n
 {%- assign fd = site.friend_discount -%}
 {%- assign keep = 100 | minus: fd.percent -%}
 {%- assign per_person = fd.base | times: keep | divided_by: 100 -%}
-{%- assign total = per_person | times: 2 -%}
+{%- assign per_person_young = fd.base_young | times: keep | divided_by: 100 -%}
 {%- assign taught = site.season.weeks | minus: site.season.exdates.size -%}
 {%- assign single = site.data.pricing | where_exp: "p", "p.pkg contains 'Single'" | first -%}
 
@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="form-group">
         <label>Class</label>
         <div class="pair-class">
-            Beginners — Wednesdays 19:00–20:00 ({{ site.season.name }}, {{ site.season.dates }})
+            Beginners — Thursdays 19:00–20:00 ({{ site.season.name }}, {{ site.season.dates }})
         </div>
     </div>
 
@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="pair-total">
             <span>Price for the {{ taught }}-week course</span>
-            <strong>{{ single.regular }}<span class="pair-total-alt">{{ single.student }} for students</span></strong>
+            <strong>{{ single.student }} under 30<span class="pair-total-alt">{{ single.regular }} for 30+ (incl. VAT)</span></strong>
         </div>
 
         <p>By registering, you accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>
@@ -224,8 +224,9 @@ document.addEventListener('DOMContentLoaded', function() {
     {% if fd.enabled %}
     <p class="pair-intro">
         Coming with someone? Sign up together on the
-        <a href="/registration_friend">with-a-friend form</a> and you both pay
-        {{ per_person }} DKK instead of {{ fd.base }}.
+        <a href="/registration_friend">with-a-friend form</a> and you each get
+        {{ fd.percent }}% off: {{ per_person_young }} DKK instead of {{ fd.base_young }} under 30,
+        {{ per_person }} DKK instead of {{ fd.base }} for 30+.
     </p>
     {% endif %}
 

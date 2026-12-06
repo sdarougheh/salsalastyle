@@ -54,7 +54,8 @@ function BeginnerLanding() {
   const single = (window.PRICING || []).filter(function (p) {
     return /single/i.test(p.pkg);
   })[0];
-  const priceText = single ? single.regular + " (" + single.student + " students)" : "";
+  const labels = window.PRICE_LABELS || {};
+  const priceText = single ? single.student + " " + (labels.student || "under 30").toLowerCase() + " · " + single.regular + " " + (labels.regular || "30+") + (labels.regular_note ? " (" + labels.regular_note + ")" : "") : "";
   const instagram = (((window.COPY || {}).footer || {}).social || {}).instagram || "https://instagram.com/salsalastyle";
   // Direct-message deep link derived from the profile handle (ig.me/m/<handle>).
   const igHandle = instagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/.*$/, "");
@@ -74,14 +75,24 @@ function BeginnerLanding() {
       month: "long"
     });
   };
-  const datesText = [taught && season.first_class ? taught + " weeks from " + prettyDate(season.first_class) : season.dates, exdates.length ? "no class on " + exdates.map(prettyDate).join(" and ") : null].filter(Boolean).join(" — ");
+  // The beginners class is on Thursdays, which can be a day after the season's
+  // first class day (a Wednesday), so start from the first Thursday on or after it.
+  const firstThursday = function (iso) {
+    const d = new Date(iso + "T00:00:00");
+    if (isNaN(d.getTime())) return iso;
+    d.setDate(d.getDate() + (4 - d.getDay() + 7) % 7);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
+  const datesText = [taught && season.first_class ? taught + " weeks from " + prettyDate(firstThursday(season.first_class)) : season.dates, exdates.length ? "no class on " + exdates.map(prettyDate).join(" and ") : null].filter(Boolean).join(" — ");
 
   // Bring-a-friend discount — Beginners class only, so it is offered here and
   // nowhere else. Config lives in _config.yml (friend_discount).
   const fd = window.FRIEND_DISCOUNT || {};
   const friendOn = !!(fd.enabled && fd.base && fd.percent);
+  // The discount comes off each person's own price, which depends on age
+  // (30+ prices include VAT), so there are two per-person figures.
   const friendEach = friendOn ? Math.round(fd.base * (100 - fd.percent) / 100) : 0;
-  const friendTotal = friendEach * 2;
+  const friendEachYoung = friendOn ? Math.round((fd.base_young || fd.base) * (100 - fd.percent) / 100) : 0;
   return /*#__PURE__*/React.createElement("div", {
     className: "app"
   }, /*#__PURE__*/React.createElement("header", {
@@ -108,7 +119,7 @@ function BeginnerLanding() {
     className: "hero-facts"
   }, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
-  }, "When"), /*#__PURE__*/React.createElement("span", null, "Wednesdays, 19:00\u201320:00")), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+  }, "When"), /*#__PURE__*/React.createElement("span", null, "Thursdays, 19:00\u201320:00")), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
   }, "Where"), /*#__PURE__*/React.createElement("span", null, location)), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
@@ -116,7 +127,7 @@ function BeginnerLanding() {
     className: "hero-facts-label"
   }, "Price"), /*#__PURE__*/React.createElement("span", null, priceText)), friendOn && /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
-  }, "With a friend"), /*#__PURE__*/React.createElement("span", null, friendEach, " DKK each \u2014 ", fd.percent, "% off when two of you sign up together"))), /*#__PURE__*/React.createElement("div", {
+  }, "With a friend"), /*#__PURE__*/React.createElement("span", null, friendEachYoung, " DKK each under 30 \xB7 ", friendEach, " DKK each 30+ \u2014 ", fd.percent, "% off when two of you sign up together"))), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, friendOn && /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
@@ -184,7 +195,7 @@ function BeginnerLanding() {
     className: "beginner-friend-body"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "beginner-friend-title"
-  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together for ", /*#__PURE__*/React.createElement("strong", null, friendEach, " DKK each"), " instead of ", fd.base, " DKK \u2014 cheaper than the student price, whatever your age. Beginners class only."), /*#__PURE__*/React.createElement("div", {
+  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together and you each pay ", fd.percent, "% less:", " ", /*#__PURE__*/React.createElement("strong", null, friendEachYoung, " DKK"), " instead of ", fd.base_young, " if you are under 30,", " ", /*#__PURE__*/React.createElement("strong", null, friendEach, " DKK"), " instead of ", fd.base, " if you are 30+. Beginners class only."), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",

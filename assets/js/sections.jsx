@@ -127,7 +127,7 @@ function ScheduleCards({ days }) {
                 {s.kind !== "social" && (window.SEASON && window.SEASON.first_class) && (
                   <CalendarButton
                     className="cal-btn-block"
-                    onClick={() => window.SLSCalendar && window.SLSCalendar.downloadClass(s)}
+                    onClick={() => window.SLSCalendar && window.SLSCalendar.downloadClass(Object.assign({ day: day.day }, s))}
                   />
                 )}
               </div>
@@ -158,7 +158,7 @@ function WednesdayClasses() {
         )}
       </div>
       <div className="schedule-body schedule-merged">
-        <ScheduleCards days={["Wednesday"]} />
+        <ScheduleCards days={["Monday", "Tuesday", "Wednesday", "Thursday"]} />
       </div>
     </section>
   );
@@ -282,12 +282,17 @@ function Pricing() {
               ) : (
                 <>
                   <div className="price-row">
-                    <span className="price-row-label">Regular</span>
+                    <span className="price-row-label">
+                      {(window.PRICE_LABELS || {}).regular || "Regular"}
+                      {(window.PRICE_LABELS || {}).regular_note && (
+                        <span className="price-row-sub">{window.PRICE_LABELS.regular_note}</span>
+                      )}
+                    </span>
                     <span className="price-row-value">{p.regular}</span>
                     <span className="price-row-save">{p.saveR ? `You save ${p.saveR.replace(/^Save\s*/,"")}` : ""}</span>
                   </div>
                   <div className="price-row">
-                    <span className="price-row-label">Student</span>
+                    <span className="price-row-label">{(window.PRICE_LABELS || {}).student || "Student"}</span>
                     <span className="price-row-value">{p.student}</span>
                     <span className="price-row-save">{p.saveS ? `You save ${p.saveS.replace(/^Save\s*/,"")}` : ""}</span>
                   </div>

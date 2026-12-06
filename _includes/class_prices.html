@@ -15,8 +15,8 @@ Reach out to us if you want to sign up for all three classes.</p>
     <thead>
       <tr>
         <th>Package</th>
-        <th>Regular Price</th>
-        <th>Student Price</th>
+        <th>{{ site.data.price_labels.regular }}{% if site.data.price_labels.regular_note %} <small>({{ site.data.price_labels.regular_note }})</small>{% endif %}</th>
+        <th>{{ site.data.price_labels.student }}</th>
       </tr>
     </thead>
     <tbody>
