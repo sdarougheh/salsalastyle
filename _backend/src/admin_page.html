@@ -38,8 +38,6 @@
   button, select { font:inherit; font-size:13px; padding:5px 9px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
   button.primary { background:var(--ok); color:#fff; border-color:var(--ok); }
   .actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
-  #login { max-width:360px; margin:12vh auto; }
-  #login input { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; margin:8px 0; }
   .comment { font-size:13px; color:var(--muted); margin-top:4px; white-space:pre-wrap; }
   details summary { cursor:pointer; color:var(--muted); margin:16px 0 8px; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
@@ -49,20 +47,11 @@
 </style>
 </head>
 <body>
-<div id="login" class="card" hidden>
-  <h2 style="margin-top:0">Registrations</h2>
-  <p class="muted">Enter the admin token. It is kept in this browser only.</p>
-  <input id="token" type="password" autocomplete="current-password" placeholder="Admin token">
-  <button class="primary" id="loginBtn">Open</button>
-  <p id="loginError" class="error"></p>
-</div>
-
-<div id="app" hidden>
+<div id="app">
   <header>
     <h1>Salsa LA-Style · registrations</h1>
     <select id="season" aria-label="Season"></select>
     <button id="csv">CSV</button>
-    <button id="logout">Log out</button>
   </header>
   <main>
     <p id="status" class="muted"></p>
@@ -82,7 +71,6 @@
 
 <script>
 (function () {
-  var TOKEN_KEY = "sls_admin_token";
   var state = { data: null };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -91,26 +79,21 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
 
   function api(path, body) {
-    var opts = { headers: { Authorization: "Bearer " + token() } };
+    var opts = { headers: {} };
     if (body) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
     return fetch("/admin/api" + path, opts).then(function (res) {
-      if (res.status === 401) { localStorage.removeItem(TOKEN_KEY); showLogin("Wrong token."); throw new Error("401"); }
       if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || res.status); });
       return res.json();
     });
   }
-
-  function showLogin(msg) { $("app").hidden = true; $("login").hidden = false; $("loginError").textContent = msg || ""; }
 
   function load() {
     var season = $("season").value || "";
     $("status").textContent = "Loading…";
     return api("/overview" + (season ? "?season=" + encodeURIComponent(season) : "")).then(function (d) {
       state.data = d;
-      $("login").hidden = true; $("app").hidden = false;
       if (!$("season").options.length) {
         $("season").innerHTML = d.seasons.map(function (s) {
           return '<option value="' + esc(s.code) + '"' + (s.code === d.season ? " selected" : "") + ">" + esc(s.label) + "</option>";
@@ -220,16 +203,13 @@
   });
   ["q", "unpaidOnly", "showCancelled"].forEach(function (id) { $(id).addEventListener("input", render); });
   $("season").addEventListener("change", load);
-  $("logout").addEventListener("click", function () { localStorage.removeItem(TOKEN_KEY); showLogin(); });
   $("csv").addEventListener("click", function () {
-    fetch("/admin/api/export.csv?season=" + encodeURIComponent($("season").value), { headers: { Authorization: "Bearer " + token() } })
+    fetch("/admin/api/export.csv?season=" + encodeURIComponent($("season").value))
       .then(function (r) { return r.blob(); })
       .then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "registrations-" + $("season").value + ".csv"; a.click(); });
   });
-  $("loginBtn").addEventListener("click", function () { localStorage.setItem(TOKEN_KEY, $("token").value.trim()); load(); });
-  $("token").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
 
-  if (token()) load(); else showLogin();
+  load();
 })();
 </script>
 </body>

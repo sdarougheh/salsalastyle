@@ -2,6 +2,7 @@
 //
 //   npm run db:local          # once: local D1 with schema + seed
 //   npm run dev               # in another terminal (needs .dev.vars, see README)
+//   npm run admin:test        # in a third, once dev is up: the admin on :8788, same local DB
 //   npm test
 //
 // Every run uses fresh email addresses, so the tests can be re-run against
@@ -12,7 +13,7 @@ import assert from "node:assert/strict";
 
 const BASE = process.env.TEST_BASE || "http://localhost:8787";
 const BYPASS = process.env.TEST_RECAPTCHA || "local-test-token";
-const ADMIN = process.env.TEST_ADMIN_TOKEN || "local-admin-token-0123456789abcdef";
+const ADMIN_BASE = process.env.TEST_ADMIN_BASE || "http://127.0.0.1:8788";
 const RUN = Date.now().toString(36);
 const mail = (who) => `${who}.${RUN}@example.invalid`;
 
@@ -25,10 +26,10 @@ async function post(body, token = BYPASS) {
   return { status: res.status, body: await res.json() };
 }
 
-async function admin(path, body, token = ADMIN) {
-  const res = await fetch(`${BASE}/admin/api${path}`, {
+async function admin(path, body, headers = {}) {
+  const res = await fetch(`${ADMIN_BASE}/admin/api${path}`, {
     method: body ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: res.status, body: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
@@ -131,8 +132,17 @@ test("an unknown class name is still kept, unpriced and flagged", async () => {
   assert.equal(regs[0].posted_label, "Some Workshop Nobody Seeded");
 });
 
-test("admin: wrong token refused; balance counts leads, follows and either separately", async () => {
-  assert.equal((await admin("/overview", undefined, "wrong-token")).status, 401);
+test("the public Worker has no admin page or admin API", async () => {
+  assert.equal((await fetch(`${BASE}/admin`)).status, 404);
+  assert.equal((await fetch(`${BASE}/admin/api/overview`)).status, 404);
+});
+
+test("local admin refuses writes from another website", async () => {
+  const r = await admin("/status", { registration_id: 1, status: "cancelled" }, { Origin: "https://evil.example" });
+  assert.equal(r.status, 403);
+});
+
+test("admin: balance counts leads, follows and either separately", async () => {
   const ov = (await admin("/overview")).body;
   const beg = ov.courses.find((c) => c.code === "newyear-2027-beginners");
   assert.ok(beg.either >= 1, "the Either from the season-form test is counted as either");

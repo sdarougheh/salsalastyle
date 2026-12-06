@@ -1,15 +1,13 @@
 // salsalastyle.dk registration backend — Cloudflare Worker + D1.
 //
 //   POST /v1/registrations     every registration form posts here
-//   GET  /admin                the admin page (token asked in the page)
-//   *    /admin/api/*          its JSON API (Authorization: Bearer <token>)
+//   (the admin page is NOT here: it runs only on Saman's Mac, src/admin_local.js)
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
 import { handleRegistration } from "./registrations.js";
-import { adminPage, handleAdminApi } from "./admin.js";
 import { queueEmail, paymentOpenEmail, sendQueued } from "./email.js";
 
 export default {
@@ -26,9 +24,6 @@ export default {
         const data = await readJson(request);
         return json(await handleRegistration(request, env, data), 200, cors);
       }
-
-      if (url.pathname === "/admin" || url.pathname === "/admin/") return adminPage();
-      if (url.pathname.startsWith("/admin/api/")) return await handleAdminApi(request, env, url);
 
       throw new HttpError(404, "Not found");
     } catch (err) {

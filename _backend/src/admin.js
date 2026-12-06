@@ -1,10 +1,11 @@
-// The admin side: one HTML page plus a small JSON API behind a token.
+// The admin side: one HTML page plus a small JSON API.
 //
-// The page itself (GET /admin) holds no data; it asks for the token, keeps it
-// in the browser's localStorage, and calls /admin/api/* with it in an
-// Authorization header — so the token never sits in a URL or a server log.
+// It is NOT part of the public Worker. It runs only on Saman's Mac
+// (`npm run admin`, see src/admin_local.js), bound to 127.0.0.1 and talking to
+// the real D1 database through the Cloudflare login on that Mac. So there is
+// no admin password: anything that can reach it is already on this computer.
 
-import { HttpError, json, safeEqual, clean, nowIso } from "./util.js";
+import { HttpError, json, clean, nowIso } from "./util.js";
 // Wrangler bundles .html files as text modules by default.
 import ADMIN_PAGE from "./admin_page.html";
 
@@ -19,11 +20,17 @@ export function adminPage() {
   });
 }
 
-function requireAdmin(request, env) {
-  const header = request.headers.get("Authorization") || "";
-  const token = header.replace(/^Bearer\s+/i, "");
-  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 12) throw new HttpError(500, "ADMIN_TOKEN is not set (or too short)");
-  if (!token || !safeEqual(token, env.ADMIN_TOKEN)) throw new HttpError(401, "Wrong admin token");
+// Defence in depth for a server that only listens on 127.0.0.1:
+// - the Host must be localhost, which defeats DNS-rebinding tricks;
+// - a write must come from this page itself (same Origin), so another website
+//   open in the browser cannot post to it.
+function requireLocal(request, url) {
+  const host = url.hostname;
+  if (host !== "127.0.0.1" && host !== "localhost") throw new HttpError(403, "Admin is local only");
+  if (request.method !== "GET") {
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== url.origin) throw new HttpError(403, "Cross-site request refused");
+  }
 }
 
 async function audit(db, action, detail) {
@@ -47,8 +54,9 @@ const REG_SELECT = `
 
 async function overview(env, url) {
   const db = env.DB;
-  const season = url.searchParams.get("season") || env.CURRENT_SEASON;
   const seasons = (await db.prepare(`SELECT code, label FROM season ORDER BY starts_on DESC`).all()).results;
+  // The local admin has no CURRENT_SEASON: default to the newest season.
+  const season = url.searchParams.get("season") || env.CURRENT_SEASON || (seasons[0] && seasons[0].code) || "";
 
   const courses = (
     await db
@@ -92,7 +100,9 @@ async function overview(env, url) {
       .all()
   ).results;
 
-  return { season, seasons, courses, registrations, outbox, recentMail, emailEnabled: !!env.BREVO_API_KEY };
+  return { season, seasons, courses, registrations, outbox, recentMail, // The local admin cannot see the public Worker's secrets, so it only knows
+    // whether mail has ever gone out.
+    emailEnabled: env.BREVO_API_KEY !== undefined ? true : recentMail.some((m) => m.sent_at) ? true : false };
 }
 
 async function markPaid(env, body) {
@@ -174,7 +184,8 @@ function csvCell(v) {
 }
 
 async function exportCsv(env, url) {
-  const season = url.searchParams.get("season") || env.CURRENT_SEASON;
+  const newest = await env.DB.prepare(`SELECT code FROM season ORDER BY starts_on DESC LIMIT 1`).first();
+  const season = url.searchParams.get("season") || env.CURRENT_SEASON || (newest && newest.code) || "";
   const rows = (await env.DB.prepare(`${REG_SELECT} WHERE s.code = ? ORDER BY c.label, r.registered_at`).bind(season).all()).results;
   const cols = ["registered_at", "full_name", "email", "course_label", "role", "is_young", "status", "amount_due_dkk", "paid_dkk", "pair_ref", "referral", "comments"];
   const text = [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\n");
@@ -188,7 +199,7 @@ async function exportCsv(env, url) {
 }
 
 export async function handleAdminApi(request, env, url) {
-  requireAdmin(request, env);
+  requireLocal(request, url);
   const path = url.pathname.replace(/^\/admin\/api/, "");
   if (request.method === "GET" && path === "/overview") return json(await overview(env, url));
   if (request.method === "GET" && path === "/export.csv") return exportCsv(env, url);

@@ -1,0 +1,24 @@
+# The admin page, for `wrangler dev` on Saman's Mac ONLY. Never deploy this.
+#   npm run admin        → http://127.0.0.1:8788, the REAL database (--env live)
+#   npm run admin:test   → the LOCAL test database (start it after npm run dev;
+#                          npm test uses both)
+name = "salsalastyle-admin-local"
+main = "src/admin_local.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[dev]
+ip = "127.0.0.1"
+port = 8788
+
+[[d1_databases]]
+binding = "DB"
+database_name = "salsalastyle"
+database_id = "58c556a6-98d9-4774-a421-c6a9e25b45ff"
+
+[env.live]
+[[env.live.d1_databases]]
+binding = "DB"
+database_name = "salsalastyle"
+database_id = "58c556a6-98d9-4774-a421-c6a9e25b45ff"
+remote = true

@@ -2,7 +2,6 @@
 # publishes it. The repository is public: nothing secret goes in this file.
 # Secrets are set with `npx wrangler secret put <NAME>`:
 #   RECAPTCHA_SECRET   reCAPTCHA v3 secret (same as the Apps Script's)
-#   ADMIN_TOKEN        at least 12 characters; the admin page asks for it
 #   NOTIFY_EMAIL       optional; if set, a copy of every registration goes there
 #                      (deliberately not set: the admin page has everything)
 #   BREVO_API_KEY      transactional email (optional until the domain is verified;
@@ -11,6 +10,8 @@ name = "salsalastyle-api"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 routes = [{ pattern = "api.salsalastyle.dk", custom_domain = true }]
+# Only api.salsalastyle.dk, no *.workers.dev address.
+workers_dev = false
 
 [[d1_databases]]
 binding = "DB"
