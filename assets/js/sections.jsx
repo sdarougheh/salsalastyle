@@ -110,7 +110,7 @@ function ScheduleCards({ days }) {
   return (
     <div className="sc sc-with-blurbs">
       {activeDays.map((day) => (
-        <div key={day.day} className="sc-day">
+        <div key={day.day} className="sc-day" style={{ gridRow: "span " + (day.slots.length + 1) }}>
           <div className="sc-day-head">{day.day}</div>
           <div className="sc-cards">
             {day.slots.map((s, i) => (

@@ -116,7 +116,10 @@ function ScheduleCards({
     className: "sc sc-with-blurbs"
   }, activeDays.map(day => /*#__PURE__*/React.createElement("div", {
     key: day.day,
-    className: "sc-day"
+    className: "sc-day",
+    style: {
+      gridRow: "span " + (day.slots.length + 1)
+    }
   }, /*#__PURE__*/React.createElement("div", {
     className: "sc-day-head"
   }, day.day), /*#__PURE__*/React.createElement("div", {

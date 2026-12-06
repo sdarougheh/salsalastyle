@@ -19,7 +19,7 @@ hero:
 wednesday_classes:
   eyebrow: "Schedule"
   title: "Wednesday & Thursday classes"
-  subtitle: "Winter 2027 runs 6 weeks: Wednesdays January 6 – February 10 and Thursdays January 7 – February 11. Sign up now, pay from 1 January."
+  subtitle: "Winter 2027 runs 6 weeks: Wednesdays January 6 – February 10 and Thursdays January 7 – February 11."
 
 # Header for the combined Events section (workshops + socials).
 # When there are no events in _data/workshops.yml or _data/socials.yml,
