@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <label>Which classes, and do you lead or follow in each? (you can select multiple, but don't need to register again for classes you already registered for earlier.) *</label>
             <div class="checkbox-list">
                 <div class="class-option" data-short="Intermediate 1">
-                    <label><input type="checkbox" name="class" value="Intermediate 1 Winter 2027"> Intermediate 1 - Wednesday 19:00</label>
+                    <label><input type="checkbox" name="class" value="Intermediate 1 New Year 2027"> Intermediate 1 - Wednesday 19:00</label>
                     <select class="class-role" aria-label="Lead or follow in Intermediate 1" hidden>
                         <option value="">Lead or follow?</option>
                         <option value="Lead">Lead</option>
@@ -253,7 +253,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </select>
                 </div>
                 <div class="class-option" data-short="Intermediate 2">
-                    <label><input type="checkbox" name="class" value="Intermediate 2 Winter 2027"> Intermediate 2 - Wednesday 20:00</label>
+                    <label><input type="checkbox" name="class" value="Intermediate 2 New Year 2027"> Intermediate 2 - Wednesday 20:00</label>
                     <select class="class-role" aria-label="Lead or follow in Intermediate 2" hidden>
                         <option value="">Lead or follow?</option>
                         <option value="Lead">Lead</option>
@@ -261,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </select>
                 </div>
                 <div class="class-option" data-short="Beginners">
-                    <label><input type="checkbox" name="class" value="Beginners Winter 2027"> Beginners - Thursday 19:00</label>
+                    <label><input type="checkbox" name="class" value="Beginners New Year 2027"> Beginners - Thursday 19:00</label>
                     <select class="class-role" aria-label="Lead or follow in Beginners" hidden>
                         <option value="">Lead or follow?</option>
                         <option value="Lead">Lead</option>
@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </select>
                 </div>
                 <div class="class-option" data-short="Improver">
-                    <label><input type="checkbox" name="class" value="Improver Winter 2027"> Improver - Thursday 20:00</label>
+                    <label><input type="checkbox" name="class" value="Improver New Year 2027"> Improver - Thursday 20:00</label>
                     <select class="class-role" aria-label="Lead or follow in Improver" hidden>
                         <option value="">Lead or follow?</option>
                         <option value="Lead">Lead</option>

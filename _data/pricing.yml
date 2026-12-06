@@ -1,6 +1,6 @@
 # Pricing table for the season. `save_regular` / `save_student` optional.
 #
-# From Winter 2027 the two price columns are split by AGE, not student status:
+# From New Year 2027 the two price columns are split by AGE, not student status:
 # Danish VAT applies to dance teaching for participants aged 30 and over, so
 #   `regular` = 30+ price, VAT included (the under-30 price + 25%)
 #   `student` = under-30 price, VAT-exempt (needs date of birth on file)
