@@ -8,6 +8,9 @@
 # labels shown to visitors come from `price_labels` below.
 - pkg: "Drop-in"
   meta: "One hour"
+  # Not a card in the homepage price grid: the drop-in callout above the grid
+  # already says it. Still listed in the table on /payments and success pages.
+  hide_on_home: true
   regular: "125 DKK"
   student: "100 DKK"
 - pkg: "Single Class"

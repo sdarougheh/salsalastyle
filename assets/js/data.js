@@ -18,6 +18,7 @@ const PRICING = ({{ site.data.pricing | jsonify }}).filter(function (p) {
   // it, friend_discount.enabled is false and the row is dropped here, so the
   // homepage price table matches _includes/class_prices.html without either
   // of them needing the row edited out of _data/pricing.yml by hand.
+  if (p.hide_on_home) return false;
   return !p.pair || {{ site.friend_discount.enabled | jsonify }};
 }).map(function (p) {
   return {
