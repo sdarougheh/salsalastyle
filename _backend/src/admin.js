@@ -22,7 +22,7 @@ export function adminPage() {
 function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const token = header.replace(/^Bearer\s+/i, "");
-  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) throw new HttpError(500, "ADMIN_TOKEN is not set (or too short)");
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 12) throw new HttpError(500, "ADMIN_TOKEN is not set (or too short)");
   if (!token || !safeEqual(token, env.ADMIN_TOKEN)) throw new HttpError(401, "Wrong admin token");
 }
 

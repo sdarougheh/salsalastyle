@@ -54,7 +54,7 @@ Needs the domain active on Cloudflare. In order:
    `database_id` into `wrangler.toml`.
 2. `npx wrangler d1 migrations apply salsalastyle --remote`
 3. Secrets: `npx wrangler secret put RECAPTCHA_SECRET` (the same secret as the
-   Apps Script's Script property), `ADMIN_TOKEN` (long and random), `NOTIFY_EMAIL`,
+   Apps Script's Script property), `ADMIN_TOKEN` (at least 12 characters), `NOTIFY_EMAIL`,
    and `BREVO_API_KEY` once the sending domain is verified.
 4. Load the history and the current sheet — `scripts/sqlite_to_d1.py` explains
    the steps. Load into the freshly migrated database, before anything else
