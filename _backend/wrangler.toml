@@ -46,6 +46,10 @@ MOBILEPAY_BOX = "9629ZT"
 MOBILEPAY_URL = "https://qr.mobilepay.dk/box/8d2d6b24-d6ef-4f9d-b34f-3e7262adde95/pay-in"
 MAIL_FROM = "Salsa LA-Style <info@salsalastyle.dk>"
 SITE_URL = "https://www.salsalastyle.dk"
+# Public address of this Worker, for the "add to calendar" links in mail.
+API_URL = "https://api.salsalastyle.dk"
+# Weeks without class (YYYY-MM-DD, comma-separated); mirror exdates in _config.yml.
+CLASS_EXDATES = ""
 RECAPTCHA_MIN_SCORE = "0.3"
 # Discounts, mirroring _data/pricing.yml and friend_discount in _config.yml.
 MULTI_CLASS_DISCOUNT_PCT = "10"

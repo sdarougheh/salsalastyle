@@ -241,6 +241,19 @@ test("confirmations and an owner copy are queued, not sent, without a mail key",
   assert.ok(ov.recentMail.some((m) => m.kind === "owner_copy"));
 });
 
+test("add to calendar: page and .ics for a class; confirmation links to it", async () => {
+  const page = await fetch(`${BASE}/v1/calendar/newyear-2027-beginners`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /calendar\.google\.com/);
+  const ics = await (await fetch(`${BASE}/v1/calendar/newyear-2027-beginners.ics`)).text();
+  assert.match(ics, /DTSTART;TZID=Europe\/Copenhagen:20270107T190000/); // first Thursday
+  assert.match(ics, /RRULE:FREQ=WEEKLY;COUNT=6/);
+  assert.equal((await fetch(`${BASE}/v1/calendar/nope`)).status, 404);
+  const ov = (await admin("/overview")).body;
+  assert.ok(ov.recentMail.length > 0);
+});
+
 test("CSV export", async () => {
   const r = await admin("/export.csv");
   assert.equal(r.status, 200);

@@ -45,7 +45,8 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     .map((l) => {
       const role = roleText(l.role);
       const price = l.amount !== null ? ` — ${l.amount} DKK` : "";
-      return `  • ${l.label}${role ? ` (${role})` : ""}${price}`;
+      const cal = l.code && env.API_URL ? `\n    Add to your calendar: ${env.API_URL}/v1/calendar/${l.code}` : "";
+      return `  • ${l.label}${role ? ` (${role})` : ""}${price}${cal}`;
     })
     .join("\n");
   const pairText = pairRef

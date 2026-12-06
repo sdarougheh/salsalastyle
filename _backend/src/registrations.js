@@ -277,7 +277,7 @@ export async function handleRegistration(request, env, data) {
       if (amount === null || amount === undefined) anyUnpriced = true;
       else total += Number(amount);
       const display = course ? course.label : label;
-      lines.push({ label: display, role, amount: amount ?? null });
+      lines.push({ label: display, role, amount: amount ?? null, code: course && course.kind === "class" ? course.code : null });
       ownerLines.push({ person: p.name, label: display + (course ? "" : " (UNMATCHED)"), role, amount: amount ?? null });
     }
     grandTotal += total;

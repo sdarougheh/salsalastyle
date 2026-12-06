@@ -2,12 +2,14 @@
 //
 //   POST /v1/registrations     every registration form posts here
 //   (the admin page is NOT here: it runs only on Saman's Mac, src/admin_local.js)
+//   GET  /v1/calendar/<course>[.ics]  "add to calendar", linked from the confirmation
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
 import { handleRegistration } from "./registrations.js";
+import { handleCalendar } from "./calendar.js";
 import { paymentOpenEmail, sendQueued } from "./email.js";
 
 export default {
@@ -19,6 +21,7 @@ export default {
 
     try {
       if (url.pathname === "/health") return json({ ok: true }, 200, cors);
+      if (url.pathname.startsWith("/v1/calendar/") && request.method === "GET") return await handleCalendar(env, url);
 
       if (url.pathname === "/v1/registrations" && request.method === "POST") {
         // Per-IP rate limit (wrangler.toml [[ratelimits]]); not for local tests.
