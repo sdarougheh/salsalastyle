@@ -13,11 +13,11 @@ title: Terms and Conditions
 
 <h2>1. Class Registration and Payment</h2>
 
-<p>Registration for classes is confirmed upon receipt of full payment. Prices are listed on our website and may vary based on student status and age for VAT purposes.</p>
+<p>Registration for classes is confirmed upon receipt of full payment. Prices are listed on our website and depend on age: prices for participants aged 30 and over include 25% Danish VAT, while dance teaching for participants under 30 is VAT-exempt.</p>
 
 <h2>2. Refunds and Transfers</h2>
 
-<p><strong>All class payments are non-refundable.</strong> You may transfer your class registration to another person that has the same student status and age status (younger/older than 30 years). This transferal has to occur before the first date of the class. Please inform us by email at <a href="mailto:salsalastyledk@gmail.com">salsalastyledk@gmail.com</a> if that happens.</p>
+<p><strong>All class payments are non-refundable.</strong> You may transfer your class registration to another person that has the same age status (younger/older than 30 years). This transferal has to occur before the first date of the class. Please inform us by email at <a href="mailto:salsalastyledk@gmail.com">salsalastyledk@gmail.com</a> if that happens.</p>
 
 <h2>3. Liability and Assumption of Risk</h2>
 

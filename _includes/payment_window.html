@@ -1,0 +1,40 @@
+{%- comment -%}
+Shows how to pay, but only once payment has opened.
+
+Sign-ups for a season can open before New Year while payment must land in the
+new year (a prepayment is taxable when it is received). So before
+site.season.payment_opens this shows "payment opens on …" and keeps the
+MobilePay box out of sight; from that date it shows `include.pay`, the HTML
+with the box. The date is checked in the visitor's browser against Copenhagen
+time, so nothing has to be rebuilt or pushed on the day. Without JavaScript the
+"not yet" text stays, which is the safe side to fail on.
+
+Usage:
+  {% capture pay %}…MobilePay instructions…{% endcapture %}
+  {% include payment_window.html pay=pay %}
+{%- endcomment -%}
+{%- if site.season.payment_opens -%}
+<div class="payment-window" data-opens="{{ site.season.payment_opens }}">
+  <p class="payment-later">
+    <strong>Please don't pay yet.</strong> Payment for {{ site.season.name }} opens on
+    <strong>{{ site.season.payment_opens_text }}</strong>. Please pay between
+    {{ site.season.payment_opens_text }} and {{ site.season.pay_by_text }} to keep your place —
+    the payment details will be on this page from {{ site.season.payment_opens_text }},
+    and we'll send you a reminder.
+  </p>
+  <div class="payment-now" hidden>{{ include.pay }}</div>
+</div>
+<script>
+(function () {
+  var box = document.currentScript.previousElementSibling;
+  // YYYY-MM-DD in Copenhagen, whatever the visitor's own time zone.
+  var today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+  if (today >= box.getAttribute('data-opens')) {
+    box.querySelector('.payment-later').hidden = true;
+    box.querySelector('.payment-now').hidden = false;
+  }
+})();
+</script>
+{%- else -%}
+{{ include.pay }}
+{%- endif -%}

@@ -45,25 +45,38 @@ defaults:
 
 # Season info (edit in one place)
 season:
-  name: "Winter 2026"
-  dates: "November 4 – December 16"
+  name: "Winter 2027"
+  dates: "January 6 – February 11"
   # early_bird_until: "April 19th"   # uncomment to show early bird banner
   # --- used to generate the recurring "Add to calendar" invites for classes ---
-  first_class: "2026-11-04"          # date of the first Wednesday (ISO)
-  weeks: 7                           # total occurrences including any holiday
-  exdates:                           # dates to skip (no class)
-    - "2026-12-02"                   # break week
+  # first_class is the season's first class day. Each class's own first date is
+  # the first occurrence of its weekday on or after it (so Thursday classes
+  # start 2027-01-07). `weeks` counts occurrences per weekday, breaks included.
+  first_class: "2027-01-06"
+  weeks: 6
+  exdates: []                        # dates to skip (no class), e.g. "2027-02-17"
+  # Sign-ups open before New Year, but payment is only taken from this date, so
+  # the money lands in the 2027 accounts (a prepayment is taxable when it is
+  # received). Before it, the success and payment pages hide the MobilePay box
+  # and say when to pay; from it, they show the box. Checked in the visitor's
+  # browser, so no rebuild is needed on the day.
+  payment_opens: "2027-01-01"
+  payment_opens_text: "1 January"
+  pay_by_text: "5 January"
 
 # "Bring a friend" discount — Beginners class only.
 # Shown as an option on /beginner and used by /registration_friend.html.
-# `base` is the regular Single Class price from _data/pricing.yml — keep the
-# two in sync if pricing changes. Set `enabled: false` to hide the option
-# everywhere (the page keeps working for anyone holding a direct link).
+# The discount comes off each person's own Single Class price, which depends
+# on age because 30+ prices include VAT: `base` is the 30+ price, `base_young`
+# the under-30 price, both from _data/pricing.yml — keep them in sync.
+# Set `enabled: false` to hide the option everywhere (the page keeps working
+# for anyone holding a direct link).
 friend_discount:
-  enabled: false               # not offered in Winter 2026
+  enabled: true
   percent: 20
-  base: 600                    # DKK per person, before the discount
-  class: "Beginners Winter"    # value written to the registrations sheet
+  base: 750                    # DKK, 30+ (incl. VAT), before the discount
+  base_young: 600              # DKK, under 30, before the discount
+  class: "Beginners Winter 2027"   # value written to the registrations sheet
 
 # MobilePay payment boxes. Edit here whenever the box changes.
 # `classes` is used by /payments and the class success page;

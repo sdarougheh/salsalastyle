@@ -42,7 +42,11 @@ function BeginnerLanding() {
   const photo = "/assets/images/photo-class-1.png";
   const location = ((window.COPY || {}).location || {}).address || "";
   const single = (window.PRICING || []).filter(function (p) { return /single/i.test(p.pkg); })[0];
-  const priceText = single ? (single.regular + " (" + single.student + " students)") : "";
+  const labels = window.PRICE_LABELS || {};
+  const priceText = single
+    ? (single.student + " " + (labels.student || "under 30").toLowerCase() + " · " +
+       single.regular + " " + (labels.regular || "30+") + (labels.regular_note ? " (" + labels.regular_note + ")" : ""))
+    : "";
 
   const instagram =
     (((window.COPY || {}).footer || {}).social || {}).instagram ||
@@ -64,9 +68,17 @@ function BeginnerLanding() {
       ? iso
       : d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   };
+  // The beginners class is on Thursdays, which can be a day after the season's
+  // first class day (a Wednesday), so start from the first Thursday on or after it.
+  const firstThursday = function (iso) {
+    const d = new Date(iso + "T00:00:00");
+    if (isNaN(d.getTime())) return iso;
+    d.setDate(d.getDate() + ((4 - d.getDay() + 7) % 7));
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  };
   const datesText = [
     taught && season.first_class
-      ? taught + " weeks from " + prettyDate(season.first_class)
+      ? taught + " weeks from " + prettyDate(firstThursday(season.first_class))
       : season.dates,
     exdates.length ? "no class on " + exdates.map(prettyDate).join(" and ") : null,
   ].filter(Boolean).join(" — ");
@@ -75,8 +87,10 @@ function BeginnerLanding() {
   // nowhere else. Config lives in _config.yml (friend_discount).
   const fd = window.FRIEND_DISCOUNT || {};
   const friendOn = !!(fd.enabled && fd.base && fd.percent);
+  // The discount comes off each person's own price, which depends on age
+  // (30+ prices include VAT), so there are two per-person figures.
   const friendEach = friendOn ? Math.round((fd.base * (100 - fd.percent)) / 100) : 0;
-  const friendTotal = friendEach * 2;
+  const friendEachYoung = friendOn ? Math.round(((fd.base_young || fd.base) * (100 - fd.percent)) / 100) : 0;
 
   return (
     <div className="app">
@@ -100,7 +114,7 @@ function BeginnerLanding() {
           <ul className="hero-facts">
             <li>
               <span className="hero-facts-label">When</span>
-              <span>Wednesdays, 19:00–20:00</span>
+              <span>Thursdays, 19:00–20:00</span>
             </li>
             <li>
               <span className="hero-facts-label">Where</span>
@@ -118,7 +132,7 @@ function BeginnerLanding() {
               <li>
                 <span className="hero-facts-label">With a friend</span>
                 <span>
-                  {friendEach} DKK each — {fd.percent}% off when two of you sign up together
+                  {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together
                 </span>
               </li>
             )}
@@ -155,8 +169,9 @@ function BeginnerLanding() {
             <div className="beginner-friend-body">
               <h2 className="beginner-friend-title">Bring a friend, both save {fd.percent}%</h2>
               <p>
-                Sign up together for <strong>{friendEach} DKK each</strong> instead of {fd.base} DKK —
-                cheaper than the student price, whatever your age. Beginners class only.
+                Sign up together and you each pay {fd.percent}% less:{" "}
+                <strong>{friendEachYoung} DKK</strong> instead of {fd.base_young} if you are under 30,{" "}
+                <strong>{friendEach} DKK</strong> instead of {fd.base} if you are 30+. Beginners class only.
               </p>
               <div className="hero-cta-row">
                 <Button href="/registration_friend" variant="primary">

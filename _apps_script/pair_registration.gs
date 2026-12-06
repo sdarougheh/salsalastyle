@@ -22,10 +22,10 @@
  * What the pair form posts:
  *
  *   { type: "pair",
- *     classes: ["Beginners Autumn"],
+ *     classes: ["Beginners Winter 2027"],
  *     discount: "20%",
- *     amount: 1280, currency: "DKK",
- *     people: [ {name, email, role}, {name, email, role} ],
+ *     amount: 1080, currency: "DKK",          // total for both, one payment
+ *     people: [ {name, email, role, young, amount, dob, street, postcode, city}, ... ],
  *     comments, referral, recaptchaToken }
  *
  * It writes ONE ROW PER PERSON to 'Registrations' — the same 8 columns as a
@@ -34,10 +34,12 @@
  *   I  Pair ID       shared id — this is the column that links the two rows
  *   J  Pair Partner  the other person's name, for reading the sheet by eye
  *   K  Discount      "20%"
- *   L  Amount Due    640 on each row (they pay 1280 together, in one payment)
+ *   L  Amount Due    that person's own price: 480 under 30, 600 for 30+
  *
- * Column C ("young"/under-30) is left blank: the pair form doesn't ask, because
- * the pair price is the same for everyone and already beats the student price.
+ * Since Winter 2027 the pair price depends on age (30+ prices include VAT), so
+ * the pair form asks "under 30" per person and, when ticked, the same date of
+ * birth and address as the normal form; they land in C and M-P as there.
+ * (Before that, C was left blank and L was the total split evenly.)
  *
  * The Pair ID is returned to the browser and shown on the success page as the
  * MobilePay reference, so one incoming payment can be matched to both rows.
@@ -140,7 +142,7 @@ function doPost(e) {
             classes: data.classes,
             role: person.role,
             comments: data.comments,
-            young: '',
+            young: person.young || '',
             // Extra context in case you want a pair-specific email later.
             pairId: pairId,
             pairPartner: data.people[1 - i].name,
@@ -225,16 +227,19 @@ function handlePairRegistration_(data, sheet, timestamp) {
 
   var pairId = 'P-' + Utilities.getUuid().replace(/-/g, '').substring(0, 6).toUpperCase();
   var className = (data.classes || []).join(', ');
-  // One payment covers both, so the total is split evenly across the two rows.
-  var perPerson = data.amount ? (Number(data.amount) / 2) : '';
+  // From Winter 2027 each person's price depends on age (30+ includes VAT), so
+  // the form sends a per-person amount. Older payloads without one fall back to
+  // splitting the total evenly.
+  var evenSplit = data.amount ? (Number(data.amount) / 2) : '';
 
   ensurePairHeaders_(sheet);
+  ensureDetailsHeaders_(sheet);
 
   people.forEach(function(person, idx) {
     sheet.appendRow([
       timestamp,
       person.name,
-      '',                          // under-30 — not asked on the pair form
+      person.young || '',          // C — under-30, asked per person since Winter 2027
       person.email,
       className,
       person.role,
@@ -243,8 +248,13 @@ function handlePairRegistration_(data, sheet, timestamp) {
       pairId,                      // I — links the two rows
       people[1 - idx].name,        // J
       data.discount || '',         // K
-      perPerson                    // L
+      person.amount ? Number(person.amount) : evenSplit,   // L
+      person.dob || '',            // M — under-30 details, blank otherwise
+      person.street || '',         // N
+      person.postcode || '',       // O
+      person.city || ''            // P
     ]);
+    sheet.getRange(sheet.getLastRow(), 13).setNumberFormat('yyyy-mm-dd');
   });
 
   return pairId;

@@ -8,7 +8,7 @@ lede: "Sign up for our Copenhagen beginners salsa class together with a friend a
 {%- assign fd = site.friend_discount -%}
 {%- assign keep = 100 | minus: fd.percent -%}
 {%- assign per_person = fd.base | times: keep | divided_by: 100 -%}
-{%- assign total = per_person | times: 2 -%}
+{%- assign per_person_young = fd.base_young | times: keep | divided_by: 100 -%}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -17,7 +17,36 @@ document.addEventListener('DOMContentLoaded', function() {
     // Both people are registered in a single submission, so the two rows in the
     // sheet always share one pair id and one payment.
     const PAIR_CLASS  = {{ fd.class | jsonify }};
-    const PAIR_AMOUNT = {{ total }};
+
+    // Each person pays their own discounted price, which depends on age: 30+
+    // prices include VAT, under-30 prices do not. Ticking "under 30" is both a
+    // price claim and a tax-documentation trigger (see registration.md), so it
+    // reveals that person's date-of-birth and address fields.
+    const PRICE_30PLUS = {{ per_person }};
+    const PRICE_YOUNG  = {{ per_person_young }};
+    const DETAIL_FIELDS = ['dob', 'street', 'postcode', 'city'];
+    const today = new Date().toISOString().slice(0, 10);
+
+    function isYoung(n) { return document.getElementById('young' + n).checked; }
+    function priceFor(n) { return isYoung(n) ? PRICE_YOUNG : PRICE_30PLUS; }
+    function pairAmount() { return priceFor(1) + priceFor(2); }
+
+    function syncPerson(n) {
+        const wanted = isYoung(n);
+        document.getElementById('youngDetails' + n).hidden = !wanted;
+        DETAIL_FIELDS.forEach(function(id) {
+            const field = document.getElementById(id + n);
+            field.required = wanted;
+            if (!wanted) field.value = '';
+        });
+        document.getElementById('pairTotal').textContent = pairAmount() + ' DKK';
+    }
+
+    [1, 2].forEach(function(n) {
+        document.getElementById('dob' + n).max = today;
+        document.getElementById('young' + n).addEventListener('change', function() { syncPerson(n); });
+        syncPerson(n);
+    });
 
     document.getElementById('registrationForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -34,11 +63,18 @@ document.addEventListener('DOMContentLoaded', function() {
         // so the payload shape matches the other registration forms.
         const people = [1, 2].map(function (n) {
             return {
-                name:  document.getElementById('name' + n).value.trim(),
-                email: document.getElementById('email' + n).value.trim(),
-                role:  ''
+                name:     document.getElementById('name' + n).value.trim(),
+                email:    document.getElementById('email' + n).value.trim(),
+                role:     '',
+                young:    isYoung(n) ? 'Yes' : 'No',
+                amount:   priceFor(n),
+                dob:      document.getElementById('dob' + n).value,
+                street:   document.getElementById('street' + n).value,
+                postcode: document.getElementById('postcode' + n).value,
+                city:     document.getElementById('city' + n).value
             };
         });
+        const PAIR_AMOUNT = pairAmount();
 
         // Two different people, so two different email addresses — otherwise
         // one of them never gets the confirmation.
@@ -95,8 +131,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         } catch (e) { /* analytics push must not block redirect */ }
                         // The pair id (from the sheet) doubles as the payment
                         // reference, so pass it along to the success page.
-                        const ref = data.pairId ? ('?ref=' + encodeURIComponent(data.pairId)) : '';
-                        window.location.href = 'success_friend.html' + ref;
+                        const params = new URLSearchParams({ amount: String(PAIR_AMOUNT) });
+                        if (data.pairId) params.set('ref', data.pairId);
+                        window.location.href = 'success_friend.html?' + params.toString();
                     } else {
                         throw new Error(data.error || 'Submission failed');
                     }
@@ -128,16 +165,16 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="pair-banner-badge">−{{ fd.percent }}%</div>
         <div>
             <strong>Beginners class only.</strong>
-            Sign up together with a friend and you both get {{ fd.percent }}% off —
-            <strong>{{ per_person }} DKK each, {{ total }} DKK for the two of you</strong>
-            for the full {{ site.season.name }} course (Wednesdays 19:00, {{ site.season.dates }}).
-            That's cheaper than the student price, whatever your age.
+            Sign up together with a friend and you each get {{ fd.percent }}% off the
+            {{ site.season.name }} course (Thursdays 19:00, {{ site.season.dates }}):
+            <strong>{{ per_person_young }} DKK</strong> instead of {{ fd.base_young }} if you are under 30,
+            <strong>{{ per_person }} DKK</strong> instead of {{ fd.base }} if you are 30+ (incl. VAT).
         </div>
     </div>
 
     <p class="pair-intro">
         Fill in both of you below — this one form registers you both, and one
-        person pays {{ total }} DKK for the pair.
+        person pays for the pair. Payment opens on {{ site.season.payment_opens_text }}.
         Signing up on your own instead? Use the <a href="/registration">normal registration form</a>.
     </p>
 
@@ -158,6 +195,40 @@ document.addEventListener('DOMContentLoaded', function() {
                 <label for="email1">Email *</label>
                 <input type="email" id="email1" name="email1" required>
             </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="young1" name="young1">
+                    Under 30 years old.
+                </label>
+            </div>
+
+            <!-- Under-30 details, as on registration.md: SKAT needs date of
+                 birth and address to evidence the VAT exemption. -->
+            <div id="youngDetails1" class="young-details" hidden>
+                <p class="role-notice">
+                    Danish VAT rules exempt dance teaching for participants under 30. To apply that
+                    exemption we need to document the birthday and current living address.
+                </p>
+                <div class="form-group">
+                    <label for="dob1">Date of birth *</label>
+                    <input type="date" id="dob1" name="dob1" min="1900-01-01">
+                </div>
+                <div class="form-group">
+                    <label for="street1">Street and number *</label>
+                    <input type="text" id="street1" name="street1">
+                </div>
+                <div class="form-group field-row">
+                    <div>
+                        <label for="postcode1">Postcode *</label>
+                        <input type="text" id="postcode1" name="postcode1" inputmode="numeric">
+                    </div>
+                    <div>
+                        <label for="city1">City *</label>
+                        <input type="text" id="city1" name="city1">
+                    </div>
+                </div>
+            </div>
         </fieldset>
 
         <fieldset class="pair-person">
@@ -173,11 +244,45 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="email" id="email2" name="email2" required>
                 <div id="emailError" class="field-error">Please give each person their own email address</div>
             </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="young2" name="young2">
+                    Under 30 years old.
+                </label>
+            </div>
+
+            <!-- Under-30 details, as on registration.md: SKAT needs date of
+                 birth and address to evidence the VAT exemption. -->
+            <div id="youngDetails2" class="young-details" hidden>
+                <p class="role-notice">
+                    Danish VAT rules exempt dance teaching for participants under 30. To apply that
+                    exemption we need to document the birthday and current living address.
+                </p>
+                <div class="form-group">
+                    <label for="dob2">Date of birth *</label>
+                    <input type="date" id="dob2" name="dob2" min="1900-01-01">
+                </div>
+                <div class="form-group">
+                    <label for="street2">Street and number *</label>
+                    <input type="text" id="street2" name="street2">
+                </div>
+                <div class="form-group field-row">
+                    <div>
+                        <label for="postcode2">Postcode *</label>
+                        <input type="text" id="postcode2" name="postcode2" inputmode="numeric">
+                    </div>
+                    <div>
+                        <label for="city2">City *</label>
+                        <input type="text" id="city2" name="city2">
+                    </div>
+                </div>
+            </div>
         </fieldset>
 
         <div class="form-group">
             <label>Class</label>
-            <div class="pair-class">Beginners — Wednesday 19:00 ({{ site.season.name }})</div>
+            <div class="pair-class">Beginners — Thursday 19:00 ({{ site.season.name }})</div>
         </div>
 
         <div class="form-group">
@@ -187,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="pair-total">
             <span>Total for both of you</span>
-            <strong>{{ total }} DKK</strong>
+            <strong id="pairTotal">{{ per_person | times: 2 }} DKK</strong>
         </div>
 
         <p>By registering, you both accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>

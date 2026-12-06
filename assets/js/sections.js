@@ -138,7 +138,9 @@ function ScheduleCards({
     className: "sc-card-note"
   }, s.note), s.kind !== "social" && window.SEASON && window.SEASON.first_class && /*#__PURE__*/React.createElement(CalendarButton, {
     className: "cal-btn-block",
-    onClick: () => window.SLSCalendar && window.SLSCalendar.downloadClass(s)
+    onClick: () => window.SLSCalendar && window.SLSCalendar.downloadClass(Object.assign({
+      day: day.day
+    }, s))
   })))))));
 }
 function ScheduleGrid() {
@@ -161,7 +163,7 @@ function WednesdayClasses() {
   }, c.subtitle)), /*#__PURE__*/React.createElement("div", {
     className: "schedule-body schedule-merged"
   }, /*#__PURE__*/React.createElement(ScheduleCards, {
-    days: ["Wednesday"]
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday"]
   })));
 }
 function FridaySocials() {
@@ -306,7 +308,9 @@ function Pricing() {
     className: "price-row"
   }, /*#__PURE__*/React.createElement("span", {
     className: "price-row-label"
-  }, "Regular"), /*#__PURE__*/React.createElement("span", {
+  }, (window.PRICE_LABELS || {}).regular || "Regular", (window.PRICE_LABELS || {}).regular_note && /*#__PURE__*/React.createElement("span", {
+    className: "price-row-sub"
+  }, window.PRICE_LABELS.regular_note)), /*#__PURE__*/React.createElement("span", {
     className: "price-row-value"
   }, p.regular), /*#__PURE__*/React.createElement("span", {
     className: "price-row-save"
@@ -314,7 +318,7 @@ function Pricing() {
     className: "price-row"
   }, /*#__PURE__*/React.createElement("span", {
     className: "price-row-label"
-  }, "Student"), /*#__PURE__*/React.createElement("span", {
+  }, (window.PRICE_LABELS || {}).student || "Student"), /*#__PURE__*/React.createElement("span", {
     className: "price-row-value"
   }, p.student), /*#__PURE__*/React.createElement("span", {
     className: "price-row-save"

@@ -638,3 +638,10 @@ button[type="submit"]:disabled,
   font-size: 15px;
 }
 .ws-empty a { text-decoration: underline; }
+
+/* Elements toggled with the `hidden` attribute must stay hidden even when a
+   class gives them a display value (e.g. .pair-total is a flex row). */
+.pair-total[hidden],
+.payment-window [hidden],
+.young-details[hidden] { display: none !important; }
+.payment-later { padding: 0.9rem 1rem; border-left: 4px solid #E05A2B; background: #FFF4EC; }

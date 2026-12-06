@@ -7,26 +7,31 @@ noindex: true
 {%- assign fd = site.friend_discount -%}
 {%- assign keep = 100 | minus: fd.percent -%}
 {%- assign per_person = fd.base | times: keep | divided_by: 100 -%}
-{%- assign total = per_person | times: 2 -%}
+{%- assign per_person_young = fd.base_young | times: keep | divided_by: 100 -%}
 
 <h3>Success — you're both signed up</h3>
 
 <p>
 We've registered both of you for the Beginners class ({{ site.season.name }}), with
-{{ fd.percent }}% off each — <strong>{{ per_person }} DKK per person</strong>.
+{{ fd.percent }}% off each — <strong>{{ per_person_young }} DKK</strong> per person under 30,
+<strong>{{ per_person }} DKK</strong> per person 30+ (incl. VAT).
 </p>
 
-<div class="pair-total">
+<div class="pair-total" id="pairTotalBox" hidden>
   <span>One payment for both of you</span>
-  <strong>{{ total }} DKK</strong>
+  <strong id="pairTotalValue"></strong>
 </div>
 
+<p>Your registration is only valid after payment.</p>
+
+{% capture pay %}
 <p>
-Your registration is only valid after payment. Mobile pay <strong>{{ total }} DKK</strong> —
-the total for both of you, in <strong>one</strong> payment — to
+Mobile pay the total for both of you, in <strong>one</strong> payment, to
 Box {{ site.mobilepay.classes.box }} (<a href="{{ site.mobilepay.classes.url }}" target="_blank">link</a>).
 Please don't pay separately: the pair price only applies when the two of you are paid for together.
 </p>
+{% endcapture %}
+{% include payment_window.html pay=pay %}
 
 <p id="pairRef" class="pair-ref" style="display:none">
   Please write this reference in the MobilePay comment: <strong id="pairRefValue"></strong>
@@ -36,9 +41,16 @@ Please don't pay separately: the pair price only applies when the two of you are
 // The pair id comes back from the registration form as ?ref= — it lets us match
 // your payment to the two of you in one go.
 (function () {
-  var m = /[?&]ref=([^&]+)/.exec(window.location.search);
-  if (!m) return;
-  document.getElementById('pairRefValue').textContent = decodeURIComponent(m[1]);
+  var q = new URLSearchParams(window.location.search);
+  // The total depends on both people's ages, so the form passes it along.
+  var amount = parseInt(q.get('amount'), 10);
+  if (amount > 0) {
+    document.getElementById('pairTotalValue').textContent = amount + ' DKK';
+    document.getElementById('pairTotalBox').hidden = false;
+  }
+  var ref = q.get('ref');
+  if (!ref) return;
+  document.getElementById('pairRefValue').textContent = ref;
   document.getElementById('pairRef').style.display = '';
 })();
 </script>

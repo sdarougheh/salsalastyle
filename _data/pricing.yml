@@ -1,30 +1,36 @@
 # Pricing table for the season. `save_regular` / `save_student` optional.
+#
+# From Winter 2027 the two price columns are split by AGE, not student status:
+# Danish VAT applies to dance teaching for participants aged 30 and over, so
+#   `regular` = 30+ price, VAT included (the under-30 price + 25%)
+#   `student` = under-30 price, VAT-exempt (needs date of birth on file)
+# The key names are kept so the templates and data.js need no renaming; the
+# labels shown to visitors come from `price_labels` below.
 - pkg: "Drop-in"
   meta: "One hour"
-  regular: "110 DKK"
+  regular: "125 DKK"
   student: "100 DKK"
 - pkg: "Single Class"
   meta: "6 weeks · 1 hour/wk"
-  regular: "600 DKK"
-  student: "510 DKK"
+  regular: "750 DKK"
+  student: "600 DKK"
 - pkg: "Two Classes"
   meta: "6 weeks · 2 hours/wk"
-  regular: "1080 DKK"
-  student: "918 DKK"
-  save_regular: "18%"
-  save_student: "24%"
-# "Bring a friend" pair price — Beginners class only. `flat` rows show a single
-# price instead of the regular/student split (the pair price is the same for
-# everyone, and is lower than the student price). Keep these numbers in sync
-# with `friend_discount` in _config.yml.
+  regular: "1350 DKK"
+  student: "1080 DKK"
+  save_regular: "10%"
+  save_student: "10%"
+# "Bring a friend" pair price — Beginners class only. 20% off each person's own
+# Single Class price, so it splits by age like the rows above. Keep these
+# numbers in sync with `friend_discount` in _config.yml.
 - pkg: "With a Friend"
   # Hidden unless friend_discount.enabled is true in _config.yml.
   pair: true
-  meta: "Beginners only · 6 weeks · two people"
-  flat: "960 DKK"
-  flat_label: "Two people"
-  flat_meta: "480 DKK each"
-  save_flat: "20%"
+  meta: "Beginners only · 6 weeks · price per person"
+  regular: "600 DKK"
+  student: "480 DKK"
+  save_regular: "20%"
+  save_student: "20%"
   note: >
     <strong>Beginners class only.</strong> You and your friend sign up together
-    in one go and pay 960 DKK in a single payment — <a href="/registration_friend">register as a pair</a>.
+    in one go and pay in a single payment — <a href="/registration_friend">register as a pair</a>.

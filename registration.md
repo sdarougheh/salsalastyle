@@ -141,6 +141,11 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="registration-container">
     <h1>Class Registration</h1>
 
+    <p class="pair-intro">
+        {{ site.season.name }}: 6 weeks, Wednesdays and Thursdays from {{ site.season.dates }}.
+        Sign up now — payment opens on {{ site.season.payment_opens_text }}.
+    </p>
+
     <div id="errorMessage" class="error">
         Something went wrong. Please try again.
     </div>
@@ -200,10 +205,10 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="form-group">
             <label>Which classes? (you can select multiple, but don't need to register again for classes you already registered for earlier.) *</label>
             <div class="checkbox-list">
-                <label><input type="checkbox" name="class" value="Improver Winter"> Improver - Wednesday 19:00</label>
-                <p class="class-full-notice">No more slots for leaders in Improver. If you're interested in waitlisting, please register but do not pay yet -- we will reach out if there is more space.</p>
-                <label><input type="checkbox" name="class" value="Intermediate 1 Winter"> Intermediate 1 - Wednesday 20:00</label>
-                <p class="class-full-notice">No more slots for followers in Intermediate 1. If you're interested in waitlisting, please register but do not pay yet -- we will reach out if there is more space.</p>
+                <label><input type="checkbox" name="class" value="Intermediate 1 Winter 2027"> Intermediate 1 - Wednesday 19:00</label>
+                <label><input type="checkbox" name="class" value="Intermediate 2 Winter 2027"> Intermediate 2 - Wednesday 20:00</label>
+                <label><input type="checkbox" name="class" value="Beginners Winter 2027"> Beginners - Thursday 19:00</label>
+                <label><input type="checkbox" name="class" value="Improver Winter 2027"> Improver - Thursday 20:00</label>
             </div>
             <div id="classError" class="field-error">Please select at least one class</div>
         </div>
