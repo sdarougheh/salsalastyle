@@ -14,7 +14,7 @@ lede: "Register for our Copenhagen beginners salsa class — no experience and n
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydCteT3pBhhTvomKF-GKod2stQnLnzxjRr00_KREKHfwNtuSKdePey6UItp_navUTp/exec';
+    const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
 
     // This form only ever registers one class, so there is nothing to choose.
     // The value must match what the sheet already uses for the beginners class.
@@ -73,6 +73,7 @@ document.addEventListener('DOMContentLoaded', function() {
             grecaptcha.execute('6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4', {action: 'submit'}).then(function(token) {
 
                 const formData = {
+                    form: 'beginner',
                     name: document.getElementById('name').value,
                     young: document.getElementById('young').checked ? 'Yes' : 'No',
                     email: document.getElementById('email').value,

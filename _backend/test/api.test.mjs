@@ -1,0 +1,180 @@
+// End-to-end tests against a running local backend:
+//
+//   npm run db:local          # once: local D1 with schema + seed
+//   npm run dev               # in another terminal (needs .dev.vars, see README)
+//   npm test
+//
+// Every run uses fresh email addresses, so the tests can be re-run against
+// the same local database.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const BASE = process.env.TEST_BASE || "http://localhost:8787";
+const BYPASS = process.env.TEST_RECAPTCHA || "local-test-token";
+const ADMIN = process.env.TEST_ADMIN_TOKEN || "local-admin-token-0123456789abcdef";
+const RUN = Date.now().toString(36);
+const mail = (who) => `${who}.${RUN}@example.invalid`;
+
+async function post(body, token = BYPASS) {
+  // No Content-Type, exactly like the forms.
+  const res = await fetch(`${BASE}/v1/registrations`, {
+    method: "POST",
+    body: JSON.stringify({ recaptchaToken: token, ...body }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+async function admin(path, body, token = ADMIN) {
+  const res = await fetch(`${BASE}/admin/api${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, body: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
+}
+
+const regsFor = (overview, email) => overview.registrations.filter((r) => r.email === email);
+
+test("health", async () => {
+  const res = await fetch(`${BASE}/health`);
+  assert.equal(res.status, 200);
+});
+
+test("a bad reCAPTCHA token is refused", async () => {
+  const r = await post({ name: "Spam", email: mail("spam"), classes: ["Beginners New Year 2027"] }, "nope");
+  assert.equal(r.body.result, "error");
+  // 403 "Spam detected" with a real secret; 500 "misconfigured" locally where
+  // no RECAPTCHA_SECRET is set. Either way nothing is written (fails closed).
+  assert.ok([403, 500].includes(r.status));
+});
+
+test("CORS: the site's origin may post, others get no allow header", async () => {
+  const ok = await fetch(`${BASE}/v1/registrations`, { method: "OPTIONS", headers: { Origin: "https://www.salsalastyle.dk" } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), "https://www.salsalastyle.dk");
+  const bad = await fetch(`${BASE}/v1/registrations`, { method: "OPTIONS", headers: { Origin: "https://evil.example" } });
+  assert.equal(bad.headers.get("access-control-allow-origin"), null);
+});
+
+test("season form: two classes, under 30, per-class roles, price computed on the server", async () => {
+  const email = mail("young.two");
+  const r = await post({
+    name: "Young Two", email, young: "Yes", dob: "2001-05-17", street: "Testvej 1", postcode: "2200", city: "København N",
+    classes: ["Intermediate 1 New Year 2027", "Beginners New Year 2027"],
+    roles: { "Intermediate 1 New Year 2027": "Lead", "Beginners New Year 2027": "Either" },
+    role: "Lead (Intermediate 1), Either (Beginners)",
+    amount: 1, // ignored: the page never sets the price
+  });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.amount, 1080); // 2 × 600 × 0.9
+
+  const ov = (await admin("/overview")).body;
+  const regs = regsFor(ov, email);
+  assert.equal(regs.length, 2);
+  const byCourse = Object.fromEntries(regs.map((x) => [x.course_code, x]));
+  assert.equal(byCourse["newyear-2027-inter1"].role, "lead");
+  assert.equal(byCourse["newyear-2027-beginners"].role, "either");
+  assert.equal(byCourse["newyear-2027-inter1"].amount_due_dkk, 540);
+  assert.equal(byCourse["newyear-2027-inter1"].date_of_birth, "2001-05-17");
+});
+
+test("beginner form, 30+: one class at the 30+ price", async () => {
+  const email = mail("older.one");
+  const r = await post({ form: "beginner", name: "Older One", email, young: "No", classes: ["Beginners New Year 2027"], role: "" });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.amount, 750);
+  const regs = regsFor((await admin("/overview")).body, email);
+  assert.equal(regs[0].form, "beginner");
+  assert.equal(regs[0].role, null);
+});
+
+test("submitting the same thing twice does not create a duplicate", async () => {
+  const email = mail("double");
+  const body = { name: "Double Click", email, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Follow" } };
+  assert.equal((await post(body)).body.amount, 750);
+  assert.equal((await post(body)).body.amount, 750);
+  assert.equal(regsFor((await admin("/overview")).body, email).length, 1);
+});
+
+test("With a Friend: one under 30 + one 30+, 20% off each own price, one pair ref", async () => {
+  const a = mail("pair.a"), b = mail("pair.b");
+  const r = await post({
+    type: "pair", classes: ["Beginners New Year 2027"], discount: "20%", amount: 1,
+    people: [
+      { name: "Pair Young", email: a, young: "Yes", dob: "2000-01-02", street: "Vej 2", postcode: "2100", city: "Kbh Ø", role: "" },
+      { name: "Pair Older", email: b, young: "No", role: "" },
+    ],
+  });
+  assert.equal(r.body.result, "success");
+  assert.match(r.body.pairId, /^P-[A-Z2-9]{6}$/);
+  assert.equal(r.body.amount, 480 + 600);
+  const ov = (await admin("/overview")).body;
+  assert.equal(regsFor(ov, a)[0].amount_due_dkk, 480);
+  assert.equal(regsFor(ov, b)[0].amount_due_dkk, 600);
+  assert.equal(regsFor(ov, a)[0].pair_ref, r.body.pairId);
+});
+
+test("pair with the same email twice is refused", async () => {
+  const same = mail("same");
+  const r = await post({ type: "pair", classes: ["Beginners New Year 2027"], people: [{ name: "A", email: same }, { name: "B", email: same }] });
+  assert.equal(r.body.result, "error");
+});
+
+test("an unknown class name is still kept, unpriced and flagged", async () => {
+  const email = mail("unmatched");
+  const r = await post({ name: "Workshop Person", email, young: "No", classes: ["Some Workshop Nobody Seeded"], role: "Lead" });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.amount, null);
+  const regs = regsFor((await admin("/overview")).body, email);
+  assert.equal(regs.length, 1);
+  assert.equal(regs[0].course_code, null);
+  assert.equal(regs[0].posted_label, "Some Workshop Nobody Seeded");
+});
+
+test("admin: wrong token refused; balance counts leads, follows and either separately", async () => {
+  assert.equal((await admin("/overview", undefined, "wrong-token")).status, 401);
+  const ov = (await admin("/overview")).body;
+  const beg = ov.courses.find((c) => c.code === "newyear-2027-beginners");
+  assert.ok(beg.either >= 1, "the Either from the season-form test is counted as either");
+  assert.equal(typeof beg.leads, "number");
+  assert.equal(typeof beg.follows, "number");
+});
+
+test("admin: mark paid, then undo", async () => {
+  const email = mail("young.two");
+  let regs = regsFor((await admin("/overview")).body, email);
+  const ids = regs.map((r) => r.registration_id);
+  const paid = await admin("/mark-paid", { registration_ids: ids, method: "mobilepay" });
+  assert.equal(paid.body.total, 1080);
+  regs = regsFor((await admin("/overview")).body, email);
+  assert.ok(regs.every((r) => r.paid_dkk === r.amount_due_dkk));
+
+  await admin("/unmark-paid", { registration_id: ids[0] });
+  regs = regsFor((await admin("/overview")).body, email);
+  assert.equal(regs.find((r) => r.registration_id === ids[0]).paid_dkk, 0);
+});
+
+test("admin: change a role and cancel a registration", async () => {
+  const email = mail("older.one");
+  const [reg] = regsFor((await admin("/overview")).body, email);
+  await admin("/role", { registration_id: reg.registration_id, role: "follow" });
+  await admin("/status", { registration_id: reg.registration_id, status: "cancelled" });
+  const [after] = regsFor((await admin("/overview")).body, email);
+  assert.equal(after.role, "follow");
+  assert.equal(after.status, "cancelled");
+});
+
+test("confirmations and an owner copy are queued, not sent, without a mail key", async () => {
+  const ov = (await admin("/overview")).body;
+  assert.equal(ov.emailEnabled, false);
+  const toPair = ov.recentMail.filter((m) => m.to_address === mail("pair.a"));
+  assert.equal(toPair.length, 1);
+  assert.equal(toPair[0].sent_at, null);
+  assert.ok(ov.recentMail.some((m) => m.kind === "owner_copy"));
+});
+
+test("CSV export", async () => {
+  const r = await admin("/export.csv");
+  assert.equal(r.status, 200);
+  assert.match(r.body, /^registered_at,full_name,email,course_label,role/);
+});

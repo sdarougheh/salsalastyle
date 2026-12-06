@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Registrations · Salsa LA-Style</title>
+<style>
+  :root { --bg:#faf7f2; --card:#fff; --ink:#1f1b16; --muted:#7a7066; --line:#e6dfd4;
+          --lead:#3a7ca5; --follow:#e05a2b; --either:#6fa38f; --ok:#2e7d32; --warn:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; padding:10px 14px;
+           display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; flex:1; }
+  header select, header button, header a { font:inherit; }
+  main { max-width:1100px; margin:0 auto; padding:14px; }
+  .muted { color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .course h3 { margin:0 0 2px; font-size:15px; }
+  .bar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--line); margin:8px 0 6px; }
+  .bar span { display:block; }
+  .counts { display:flex; gap:10px; font-size:13px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:baseline; }
+  .lead { background:var(--lead); } .follow { background:var(--follow); } .either { background:var(--either); }
+  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 10px; }
+  .toolbar input[type=search] { flex:1; min-width:180px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .person { margin-bottom:10px; }
+  .person-head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .person-head strong { font-size:15px; }
+  .reg { display:grid; grid-template-columns: 1fr auto auto; gap:8px; align-items:center; padding:7px 0; border-top:1px dashed var(--line); }
+  .reg:first-of-type { border-top:0; }
+  .tag { font-size:12px; padding:1px 7px; border-radius:10px; background:var(--line); white-space:nowrap; }
+  .tag.paid { background:#dff0e0; color:var(--ok); } .tag.due { background:#fff1dc; color:var(--warn); }
+  .tag.cancelled { background:#eee; color:#888; text-decoration:line-through; } .tag.waitlist { background:#e8e4f7; color:#4b3c9a; }
+  .tag.unmatched { background:#fde2e2; color:#b00020; }
+  button, select { font:inherit; font-size:13px; padding:5px 9px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  #login { max-width:360px; margin:12vh auto; }
+  #login input { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+  .comment { font-size:13px; color:var(--muted); margin-top:4px; white-space:pre-wrap; }
+  details summary { cursor:pointer; color:var(--muted); margin:16px 0 8px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  .error { color:#b00020; }
+  @media (max-width:600px) { .reg { grid-template-columns:1fr; } .actions { justify-content:flex-start; } }
+</style>
+</head>
+<body>
+<div id="login" class="card" hidden>
+  <h2 style="margin-top:0">Registrations</h2>
+  <p class="muted">Enter the admin token. It is kept in this browser only.</p>
+  <input id="token" type="password" autocomplete="current-password" placeholder="Admin token">
+  <button class="primary" id="loginBtn">Open</button>
+  <p id="loginError" class="error"></p>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>Salsa LA-Style · registrations</h1>
+    <select id="season" aria-label="Season"></select>
+    <button id="csv">CSV</button>
+    <button id="logout">Log out</button>
+  </header>
+  <main>
+    <p id="status" class="muted"></p>
+    <section id="courses" class="grid"></section>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search name, email, class…">
+      <label><input type="checkbox" id="unpaidOnly"> Unpaid only</label>
+      <label><input type="checkbox" id="showCancelled"> Show cancelled</label>
+    </div>
+    <section id="people"></section>
+    <details>
+      <summary>Email outbox</summary>
+      <div id="mail"></div>
+    </details>
+  </main>
+</div>
+
+<script>
+(function () {
+  var TOKEN_KEY = "sls_admin_token";
+  var state = { data: null };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
+
+  function api(path, body) {
+    var opts = { headers: { Authorization: "Bearer " + token() } };
+    if (body) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    return fetch("/admin/api" + path, opts).then(function (res) {
+      if (res.status === 401) { localStorage.removeItem(TOKEN_KEY); showLogin("Wrong token."); throw new Error("401"); }
+      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || res.status); });
+      return res.json();
+    });
+  }
+
+  function showLogin(msg) { $("app").hidden = true; $("login").hidden = false; $("loginError").textContent = msg || ""; }
+
+  function load() {
+    var season = $("season").value || "";
+    $("status").textContent = "Loading…";
+    return api("/overview" + (season ? "?season=" + encodeURIComponent(season) : "")).then(function (d) {
+      state.data = d;
+      $("login").hidden = true; $("app").hidden = false;
+      if (!$("season").options.length) {
+        $("season").innerHTML = d.seasons.map(function (s) {
+          return '<option value="' + esc(s.code) + '"' + (s.code === d.season ? " selected" : "") + ">" + esc(s.label) + "</option>";
+        }).join("");
+      }
+      render();
+    }).catch(function (e) { if (e.message !== "401") $("status").textContent = "Error: " + e.message; });
+  }
+
+  function money(n) { return n == null ? "?" : Math.round(n) + " kr"; }
+
+  function render() {
+    var d = state.data;
+    var regs = d.registrations;
+    var live = regs.filter(function (r) { return r.status !== "cancelled"; });
+    var due = 0, paid = 0;
+    live.forEach(function (r) { due += r.amount_due_dkk || 0; paid += r.paid_dkk || 0; });
+    $("status").innerHTML = live.length + " registrations · " + money(paid) + " paid of " + money(due) +
+      " · mail: " + (d.outbox.queued || 0) + " queued" + (d.emailEnabled ? "" : " (sending not set up yet)") +
+      (d.outbox.failing ? ' · <span class="error">' + d.outbox.failing + " failing</span>" : "");
+
+    $("courses").innerHTML = d.courses.map(function (c) {
+      var t = (c.leads || 0) + (c.follows || 0) + (c.either || 0) || 1;
+      var w = function (n) { return (100 * (n || 0) / t) + "%"; };
+      var gap = (c.leads || 0) - (c.follows || 0);
+      var hint = gap === 0 ? "leads = follows" : (Math.abs(gap) + " more " + (gap > 0 ? "leads" : "follows") +
+        (c.either ? (c.either >= Math.abs(gap) ? " — eithers can cover it" : " — eithers cover " + c.either) : ""));
+      if (c.no_role) hint += " · " + c.no_role + " without a role (set it per person below)";
+      return '<div class="card course"><h3>' + esc(c.label) + '</h3><div class="muted" style="font-size:13px">' +
+        esc(c.weekday || "") + " " + esc(c.start_time || "") + " · " + (c.registrations || 0) + " signed up" +
+        (c.waitlist ? " · " + c.waitlist + " waitlist" : "") + "</div>" +
+        '<div class="bar"><span class="lead" style="width:' + w(c.leads) + '"></span><span class="either" style="width:' + w(c.either) +
+        '"></span><span class="follow" style="width:' + w(c.follows) + '"></span></div>' +
+        '<div class="counts"><span><span class="dot lead"></span>' + (c.leads || 0) + " lead</span>" +
+        '<span><span class="dot either"></span>' + (c.either || 0) + " either</span>" +
+        '<span><span class="dot follow"></span>' + (c.follows || 0) + " follow</span>" +
+        (c.no_role ? "<span>" + c.no_role + " no role</span>" : "") + "</div>" +
+        '<div class="muted" style="font-size:12px;margin-top:4px">' + esc(hint) + "</div></div>";
+    }).join("") || '<p class="muted">No courses in this season.</p>';
+
+    var q = $("q").value.trim().toLowerCase();
+    var unpaidOnly = $("unpaidOnly").checked, showCancelled = $("showCancelled").checked;
+    var byPerson = {};
+    regs.forEach(function (r) {
+      if (!showCancelled && r.status === "cancelled") return;
+      var owes = r.status !== "cancelled" && (r.amount_due_dkk == null || r.paid_dkk < r.amount_due_dkk);
+      if (unpaidOnly && !owes) return;
+      var hay = [r.full_name, r.email, r.course_label, r.posted_label, r.pair_ref].join(" ").toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      var key = r.email || r.pseudonym;
+      (byPerson[key] = byPerson[key] || { name: r.full_name, email: r.email, young: r.is_young, dob: r.date_of_birth, regs: [] }).regs.push(r);
+    });
+
+    $("people").innerHTML = Object.keys(byPerson).map(function (k) {
+      var p = byPerson[k];
+      var unpaidIds = p.regs.filter(function (r) { return r.status !== "cancelled" && r.paid_dkk < (r.amount_due_dkk || 0); }).map(function (r) { return r.registration_id; });
+      var owed = p.regs.reduce(function (s, r) { return s + (r.status !== "cancelled" ? Math.max(0, (r.amount_due_dkk || 0) - r.paid_dkk) : 0); }, 0);
+      var pairRef = (p.regs.find(function (r) { return r.pair_ref; }) || {}).pair_ref;
+      var rows = p.regs.map(function (r) {
+        var isPaid = r.amount_due_dkk != null && r.paid_dkk >= r.amount_due_dkk;
+        var tags = '<span class="tag ' + (isPaid ? "paid" : "due") + '">' + (isPaid ? "paid " : "due ") + money(r.amount_due_dkk) + "</span>";
+        if (r.status !== "registered") tags += ' <span class="tag ' + esc(r.status) + '">' + esc(r.status) + "</span>";
+        if (!r.course_code) tags += ' <span class="tag unmatched">unmatched</span>';
+        var roleSel = '<select data-role="' + r.registration_id + '">' + ["", "lead", "follow", "either"].map(function (v) {
+          return '<option value="' + v + '"' + ((r.role || "") === v ? " selected" : "") + ">" + (v || "no role") + "</option>";
+        }).join("") + "</select>";
+        var acts = (r.paid_dkk > 0 ? '<button data-unpay="' + r.registration_id + '">Undo paid</button>' :
+                    r.amount_due_dkk == null ? '<button data-payamount="' + r.registration_id + '">Paid…</button>' : "") +
+          '<select data-status="' + r.registration_id + '">' + ["registered", "waitlist", "cancelled", "noshow"].map(function (v) {
+            return '<option value="' + v + '"' + (r.status === v ? " selected" : "") + ">" + v + "</option>";
+          }).join("") + "</select>";
+        return '<div class="reg"><div>' + esc(r.course_label || r.posted_label) + " " + tags +
+          '<div class="muted" style="font-size:12px">' + esc((r.registered_at || "").slice(0, 16).replace("T", " ")) +
+          (r.referral ? " · ref " + esc(r.referral) : "") + "</div>" +
+          (r.comments ? '<div class="comment">' + esc(r.comments) + "</div>" : "") + "</div><div>" + roleSel + '</div><div class="actions">' + acts + "</div></div>";
+      }).join("");
+      var payBtn = unpaidIds.length ? '<button class="primary" data-pay="' + unpaidIds.join(",") + '">Mark paid · ' + money(owed) + "</button>" : "";
+      return '<div class="card person"><div class="person-head"><div><strong>' + esc(p.name) + '</strong> <span class="muted">' + esc(p.email) + "</span>" +
+        (p.young ? ' <span class="tag">under 30' + (p.dob ? "" : ", no DOB") + "</span>" : "") +
+        (pairRef ? ' <span class="tag">pair ' + esc(pairRef) + "</span>" : "") + "</div>" + payBtn + "</div>" + rows + "</div>";
+    }).join("") || '<p class="muted">Nobody matches.</p>';
+
+    $("mail").innerHTML = "<table><tr><th>#</th><th>Kind</th><th>To</th><th>Subject</th><th>Queued</th><th>Sent</th></tr>" +
+      d.recentMail.map(function (m) {
+        return "<tr><td>" + m.email_id + "</td><td>" + esc(m.kind) + "</td><td>" + esc(m.to_address) + "</td><td>" + esc(m.subject) +
+          "</td><td>" + esc(m.created_at) + "</td><td>" + (m.sent_at ? esc(m.sent_at) : m.last_error ? '<span class="error">' + esc(m.last_error) + "</span>" : "queued") + "</td></tr>";
+      }).join("") + "</table>";
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.dataset.pay) {
+      var ids = t.dataset.pay.split(",").map(Number);
+      t.disabled = true;
+      api("/mark-paid", { registration_ids: ids, method: "mobilepay" }).then(load);
+    } else if (t.dataset.payamount) {
+      var amount = prompt("Amount paid (DKK)?");
+      if (amount) api("/mark-paid", { registration_ids: [Number(t.dataset.payamount)], amount: Number(amount), method: "mobilepay" }).then(load);
+    } else if (t.dataset.unpay) {
+      if (confirm("Remove the payment for this class?")) api("/unmark-paid", { registration_id: Number(t.dataset.unpay) }).then(load);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.dataset.status) api("/status", { registration_id: Number(t.dataset.status), status: t.value }).then(load);
+    if (t.dataset.role) api("/role", { registration_id: Number(t.dataset.role), role: t.value }).then(load);
+  });
+  ["q", "unpaidOnly", "showCancelled"].forEach(function (id) { $(id).addEventListener("input", render); });
+  $("season").addEventListener("change", load);
+  $("logout").addEventListener("click", function () { localStorage.removeItem(TOKEN_KEY); showLogin(); });
+  $("csv").addEventListener("click", function () {
+    fetch("/admin/api/export.csv?season=" + encodeURIComponent($("season").value), { headers: { Authorization: "Bearer " + token() } })
+      .then(function (r) { return r.blob(); })
+      .then(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "registrations-" + $("season").value + ".csv"; a.click(); });
+  });
+  $("loginBtn").addEventListener("click", function () { localStorage.setItem(TOKEN_KEY, $("token").value.trim()); load(); });
+  $("token").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
+
+  if (token()) load(); else showLogin();
+})();
+</script>
+</body>
+</html>

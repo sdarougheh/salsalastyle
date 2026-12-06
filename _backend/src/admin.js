@@ -1,0 +1,203 @@
+// The admin side: one HTML page plus a small JSON API behind a token.
+//
+// The page itself (GET /admin) holds no data; it asks for the token, keeps it
+// in the browser's localStorage, and calls /admin/api/* with it in an
+// Authorization header — so the token never sits in a URL or a server log.
+
+import { HttpError, json, safeEqual, clean, nowIso } from "./util.js";
+// Wrangler bundles .html files as text modules by default.
+import ADMIN_PAGE from "./admin_page.html";
+
+export function adminPage() {
+  return new Response(ADMIN_PAGE, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Robots-Tag": "noindex, nofollow",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
+function requireAdmin(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const token = header.replace(/^Bearer\s+/i, "");
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) throw new HttpError(500, "ADMIN_TOKEN is not set (or too short)");
+  if (!token || !safeEqual(token, env.ADMIN_TOKEN)) throw new HttpError(401, "Wrong admin token");
+}
+
+async function audit(db, action, detail) {
+  await db.prepare(`INSERT INTO audit_log (action, detail_json) VALUES (?, ?)`).bind(action, JSON.stringify(detail)).run();
+}
+
+const REG_SELECT = `
+  SELECT r.registration_id, r.registered_at, r.role, r.is_young, r.form, r.status, r.referral,
+         r.amount_due_dkk, r.comments, r.posted_label, r.pair_id,
+         pr.external_ref AS pair_ref,
+         c.code AS course_code, c.label AS course_label, s.code AS season_code,
+         p.pseudonym, i.full_name, i.date_of_birth, e.email,
+         COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) AS paid_dkk
+  FROM registration r
+  JOIN person p ON p.person_id = r.person_id
+  LEFT JOIN person_identity i ON i.person_id = r.person_id
+  LEFT JOIN person_email e ON e.person_id = r.person_id AND e.is_primary = 1
+  LEFT JOIN course c ON c.course_id = r.course_id
+  LEFT JOIN season s ON s.season_id = c.season_id
+  LEFT JOIN pair pr ON pr.pair_id = r.pair_id`;
+
+async function overview(env, url) {
+  const db = env.DB;
+  const season = url.searchParams.get("season") || env.CURRENT_SEASON;
+  const seasons = (await db.prepare(`SELECT code, label FROM season ORDER BY starts_on DESC`).all()).results;
+
+  const courses = (
+    await db
+      .prepare(
+        `SELECT c.code, c.label, c.weekday, c.start_time,
+                SUM(r.status <> 'cancelled')                         AS registrations,
+                SUM(r.status <> 'cancelled' AND r.role = 'lead')     AS leads,
+                SUM(r.status <> 'cancelled' AND r.role = 'follow')   AS follows,
+                SUM(r.status <> 'cancelled' AND r.role = 'either')   AS either,
+                SUM(r.status <> 'cancelled' AND r.role IS NULL)      AS no_role,
+                SUM(r.status = 'waitlist')                           AS waitlist
+         FROM course c
+         JOIN season s ON s.season_id = c.season_id
+         LEFT JOIN registration r ON r.course_id = c.course_id
+         WHERE s.code = ?
+         GROUP BY c.course_id
+         ORDER BY CASE c.weekday WHEN 'Monday' THEN 1 WHEN 'Tuesday' THEN 2 WHEN 'Wednesday' THEN 3
+                  WHEN 'Thursday' THEN 4 WHEN 'Friday' THEN 5 WHEN 'Saturday' THEN 6 WHEN 'Sunday' THEN 7 ELSE 8 END,
+                  c.start_time, c.label`
+      )
+      .bind(season)
+      .all()
+  ).results;
+
+  const registrations = (
+    await db
+      .prepare(`${REG_SELECT} WHERE s.code = ? OR (r.course_id IS NULL AND r.registered_at > datetime('now', '-120 days'))
+                ORDER BY r.registered_at DESC`)
+      .bind(season)
+      .all()
+  ).results;
+
+  const outbox = await db
+    .prepare(`SELECT SUM(sent_at IS NULL) AS queued, SUM(sent_at IS NOT NULL) AS sent,
+                     SUM(sent_at IS NULL AND last_error IS NOT NULL) AS failing FROM email_outbox`)
+    .first();
+  const recentMail = (
+    await db
+      .prepare(`SELECT email_id, kind, to_address, subject, created_at, sent_at, attempts, last_error
+                FROM email_outbox ORDER BY email_id DESC LIMIT 30`)
+      .all()
+  ).results;
+
+  return { season, seasons, courses, registrations, outbox, recentMail, emailEnabled: !!env.BREVO_API_KEY };
+}
+
+async function markPaid(env, body) {
+  const db = env.DB;
+  const ids = (body.registration_ids || []).map(Number).filter(Number.isInteger);
+  if (!ids.length) throw new HttpError(400, "No registrations given");
+  const method = ["mobilepay", "cash", "bank", "other"].includes(body.method) ? body.method : "mobilepay";
+
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = (
+    await db
+      .prepare(
+        `SELECT r.registration_id, r.person_id, r.amount_due_dkk,
+                COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) AS paid
+         FROM registration r WHERE r.registration_id IN (${placeholders})`
+      )
+      .bind(...ids)
+      .all()
+  ).results;
+  if (rows.length !== ids.length) throw new HttpError(404, "Unknown registration");
+
+  // Each registration is allocated what it still owes, or an explicit amount
+  // when the registration has no price (a workshop, an unmatched class).
+  const explicit = body.amount !== undefined && body.amount !== "" ? Number(body.amount) : null;
+  const allocations = rows.map((r) => {
+    const owed = r.amount_due_dkk !== null ? Math.max(0, Number(r.amount_due_dkk) - Number(r.paid)) : null;
+    return { id: r.registration_id, amount: owed !== null ? owed : explicit !== null ? explicit / rows.length : 0 };
+  });
+  const total = explicit !== null ? explicit : allocations.reduce((s, a) => s + a.amount, 0);
+
+  const payment = await db
+    .prepare(`INSERT INTO payment (paid_by_person_id, paid_on, amount_dkk, method, reference, note)
+              VALUES (?, ?, ?, ?, ?, ?) RETURNING payment_id`)
+    .bind(rows[0].person_id, clean(body.paid_on, 10) || nowIso().slice(0, 10), total, method, clean(body.reference, 100) || null, clean(body.note, 300) || null)
+    .first();
+  await db.batch(
+    allocations.map((a) =>
+      db.prepare(`INSERT INTO payment_allocation (payment_id, registration_id, amount_dkk) VALUES (?, ?, ?)`).bind(payment.payment_id, a.id, a.amount)
+    )
+  );
+  await audit(db, "mark_paid", { payment_id: payment.payment_id, total, method, allocations });
+  return { ok: true, payment_id: payment.payment_id, total };
+}
+
+async function unmarkPaid(env, body) {
+  const db = env.DB;
+  const id = Number(body.registration_id);
+  const payments = (await db.prepare(`SELECT DISTINCT payment_id FROM payment_allocation WHERE registration_id = ?`).bind(id).all()).results;
+  await db.prepare(`DELETE FROM payment_allocation WHERE registration_id = ?`).bind(id).run();
+  // A payment left with no allocations is removed too.
+  for (const p of payments) {
+    await db.prepare(`DELETE FROM payment WHERE payment_id = ? AND NOT EXISTS (SELECT 1 FROM payment_allocation WHERE payment_id = ?)`)
+      .bind(p.payment_id, p.payment_id).run();
+  }
+  await audit(db, "unmark_paid", { registration_id: id, payments: payments.map((p) => p.payment_id) });
+  return { ok: true };
+}
+
+async function setStatus(env, body) {
+  const status = clean(body.status);
+  if (!["registered", "cancelled", "waitlist", "noshow"].includes(status)) throw new HttpError(400, "Bad status");
+  const id = Number(body.registration_id);
+  await env.DB.prepare(`UPDATE registration SET status = ? WHERE registration_id = ?`).bind(status, id).run();
+  await audit(env.DB, "set_status", { registration_id: id, status });
+  return { ok: true };
+}
+
+async function setRole(env, body) {
+  const role = ["lead", "follow", "either"].includes(body.role) ? body.role : null;
+  const id = Number(body.registration_id);
+  await env.DB.prepare(`UPDATE registration SET role = ? WHERE registration_id = ?`).bind(role, id).run();
+  await audit(env.DB, "set_role", { registration_id: id, role });
+  return { ok: true };
+}
+
+function csvCell(v) {
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+async function exportCsv(env, url) {
+  const season = url.searchParams.get("season") || env.CURRENT_SEASON;
+  const rows = (await env.DB.prepare(`${REG_SELECT} WHERE s.code = ? ORDER BY c.label, r.registered_at`).bind(season).all()).results;
+  const cols = ["registered_at", "full_name", "email", "course_label", "role", "is_young", "status", "amount_due_dkk", "paid_dkk", "pair_ref", "referral", "comments"];
+  const text = [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))].join("\n");
+  return new Response(text, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="registrations-${season}.csv"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+export async function handleAdminApi(request, env, url) {
+  requireAdmin(request, env);
+  const path = url.pathname.replace(/^\/admin\/api/, "");
+  if (request.method === "GET" && path === "/overview") return json(await overview(env, url));
+  if (request.method === "GET" && path === "/export.csv") return exportCsv(env, url);
+  if (request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    if (path === "/mark-paid") return json(await markPaid(env, body));
+    if (path === "/unmark-paid") return json(await unmarkPaid(env, body));
+    if (path === "/status") return json(await setStatus(env, body));
+    if (path === "/role") return json(await setRole(env, body));
+  }
+  throw new HttpError(404, "Not found");
+}

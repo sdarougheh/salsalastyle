@@ -5,7 +5,7 @@ title: Registration
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydCteT3pBhhTvomKF-GKod2stQnLnzxjRr00_KREKHfwNtuSKdePey6UItp_navUTp/exec';
+    const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
     
     // The under-30 box is both a price claim and a tax-documentation trigger:
     // SKAT requires a full name, address and date of birth to evidence the
@@ -108,6 +108,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 // Get form data
                 const formData = {
+                    form: 'season',
                     name: document.getElementById('name').value,
                     young: document.getElementById('young').checked ? 'Yes' : 'No',
                     email: document.getElementById('email').value,

@@ -1,0 +1,101 @@
+// Small helpers shared by the request handlers.
+
+export function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const headers = { Vary: "Origin" };
+  if (allowed.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+    headers["Access-Control-Max-Age"] = "86400";
+  }
+  return headers;
+}
+
+export function json(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...extra },
+  });
+}
+
+// The forms post JSON without a Content-Type (text/plain), which keeps the
+// request "simple" and avoids a CORS preflight. So the body is read as text.
+export async function readJson(request) {
+  const text = await request.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "Body is not valid JSON");
+  }
+}
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function clean(value, max = 500) {
+  if (value === undefined || value === null) return "";
+  return String(value).replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export function cleanMultiline(value, max = 4000) {
+  if (value === undefined || value === null) return "";
+  return String(value).replace(/\r\n/g, "\n").trim().slice(0, max);
+}
+
+// "Beginners  New Year 2027" -> "beginners new year 2027", the form the
+// course_alias table stores (see _db/seed.sql).
+export function normAlias(label) {
+  return clean(label).toLowerCase();
+}
+
+export function isEmail(s) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+export function isIsoDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// Today's date in Copenhagen as YYYY-MM-DD, whatever the server's time zone.
+export function copenhagenToday(now = new Date()) {
+  return now.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+}
+
+export function nowIso() {
+  return new Date().toISOString();
+}
+
+// Constant-time string comparison, for the admin token.
+export function safeEqual(a, b) {
+  const ea = new TextEncoder().encode(String(a));
+  const eb = new TextEncoder().encode(String(b));
+  let diff = ea.length ^ eb.length;
+  const n = Math.max(ea.length, eb.length);
+  for (let i = 0; i < n; i++) diff |= (ea[i] || 0) ^ (eb[i] || 0);
+  return diff === 0;
+}
+
+export function randomRef(prefix, length = 6) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  let out = "";
+  for (const b of bytes) out += alphabet[b % alphabet.length];
+  return prefix + out;
+}
+
+export function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}

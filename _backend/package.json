@@ -1,0 +1,19 @@
+{
+  "name": "salsalastyle-backend",
+  "private": true,
+  "description": "Registration backend for salsalastyle.dk: a Cloudflare Worker with a D1 (SQLite) database. Replaces the Google Sheet + Apps Script.",
+  "type": "module",
+  "scripts": {
+    "seed": "python3 -I scripts/seed_for_d1.py > .wrangler/seed.d1.sql",
+    "db:local": "mkdir -p .wrangler && npm run seed && wrangler d1 migrations apply salsalastyle --local && wrangler d1 execute salsalastyle --local --file=.wrangler/seed.d1.sql",
+    "dev": "wrangler dev --local --port 8787",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "allowScripts": {
+    "workerd@1.20261201.1": true,
+    "esbuild@0.28.2": true
+  }
+}

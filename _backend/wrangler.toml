@@ -1,0 +1,43 @@
+# Registration backend for salsalastyle.dk. Lives in _backend/ so Jekyll never
+# publishes it. The repository is public: nothing secret goes in this file.
+# Secrets are set with `npx wrangler secret put <NAME>`:
+#   RECAPTCHA_SECRET   reCAPTCHA v3 secret (same as the Apps Script's)
+#   ADMIN_TOKEN        long random string; the admin page asks for it
+#   NOTIFY_EMAIL       where a copy of every registration is sent
+#   BREVO_API_KEY      transactional email (optional until the domain is verified;
+#                      without it mail stays queued and is visible on /admin)
+name = "salsalastyle-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "salsalastyle"
+# Filled in by `npx wrangler d1 create salsalastyle --jurisdiction=eu`.
+# Local development (`npm run dev`) does not need a real id.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+# Every 5 minutes: send queued mail. Once a day the same run also queues the
+# "payment is open" reminders when the payment window has started.
+crons = ["*/5 * * * *"]
+
+[vars]
+# The season the forms currently sell; class names are matched against its
+# aliases first. Must match a code in _db/seed.sql.
+CURRENT_SEASON = "newyear-2027"
+# Origins allowed to post the forms (comma-separated).
+ALLOWED_ORIGINS = "https://www.salsalastyle.dk,https://salsalastyle.dk,http://localhost:4000,http://localhost:4011"
+# Payment window, mirroring season.payment_opens in _config.yml.
+PAYMENT_OPENS = "2027-01-01"
+PAYMENT_OPENS_TEXT = "1 January"
+PAY_BY_TEXT = "5 January"
+MOBILEPAY_BOX = "9629ZT"
+MOBILEPAY_URL = "https://qr.mobilepay.dk/box/8d2d6b24-d6ef-4f9d-b34f-3e7262adde95/pay-in"
+MAIL_FROM = "Salsa LA-Style <hej@salsalastyle.dk>"
+SITE_URL = "https://www.salsalastyle.dk"
+RECAPTCHA_MIN_SCORE = "0.3"
+# Discounts, mirroring _data/pricing.yml and friend_discount in _config.yml.
+MULTI_CLASS_DISCOUNT_PCT = "10"
+PAIR_DISCOUNT_PCT = "20"

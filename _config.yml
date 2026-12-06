@@ -78,6 +78,12 @@ friend_discount:
   base_young: 600              # DKK, under 30, before the discount
   class: "Beginners New Year 2027"   # value written to the registrations sheet
 
+# Where every registration form posts. Today: the Google Apps Script bound to
+# the "Classes 2025" sheet. At the cutover to the Cloudflare backend in
+# _backend/ this becomes "https://api.salsalastyle.dk/v1/registrations"
+# (both accept the same payloads and answer {result, error, pairId}).
+registration_endpoint: "https://script.google.com/macros/s/AKfycbydCteT3pBhhTvomKF-GKod2stQnLnzxjRr00_KREKHfwNtuSKdePey6UItp_navUTp/exec"
+
 # MobilePay payment boxes. Edit here whenever the box changes.
 # `classes` is used by /payments and the class success page;
 # `workshops` is used by the workshop success page. They can point at the
