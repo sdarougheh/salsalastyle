@@ -1008,8 +1008,14 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 }
 
 /* ---------- schedule v3: cards ---------- */
-/* Days stacked vertically; each day's cards laid out horizontally. */
-.sc { display: flex; flex-direction: column; gap: 32px; }
+/* Days side by side, one column per day; each day's classes stacked
+   underneath each other. On narrow screens the days stack too. */
+.sc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  align-items: start;
+}
 .sc-day {
   display: flex;
   flex-direction: column;
@@ -1026,14 +1032,10 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 }
 .sc-cards {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 16px;
-  align-items: stretch;
 }
-.sc-cards > .sc-card { flex: 1 1 0; min-width: 0; }
-@media (max-width: 760px) {
-  .sc-cards { flex-direction: column; }
-}
+.sc-cards > .sc-card { min-width: 0; }
 
 /* ---------- KIND color utility classes ---------- */
 /* Each kind sets 3 vars; consumers apply them. */
