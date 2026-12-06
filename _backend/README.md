@@ -71,24 +71,40 @@ on api.salsalastyle.dk with the 5-minute cron). In order:
    is verified. `NOTIFY_EMAIL` is optional and deliberately not set (no copy of
    each sign-up by mail; the admin page has everything).
 4. Load the history and the current sheet — `scripts/sqlite_to_d1.py` explains
-   the steps. Load into the freshly migrated database, before anything else
-   writes to it (ids are preserved). Then `npm run seed` and
+   the steps (it leaves the verbatim sheet rows and /details invites behind).
+   Check `SELECT COUNT(*) FROM person` is 0 right before loading (ids are
+   preserved, and the Worker is already public), and compare the per-table
+   counts the script prints with D1 afterwards. Do export → load → seed →
+   switch (step 6) in one sitting. Then `npm run seed` and
    `npx wrangler d1 execute salsalastyle --remote --file=.wrangler/seed.d1.sql`.
 5. `npx wrangler deploy`, add the custom domain `api.salsalastyle.dk` to the
    Worker, check `https://api.salsalastyle.dk/health`.
 6. In `_config.yml` set
    `registration_endpoint: "https://api.salsalastyle.dk/v1/registrations"`, push,
-   send one real test sign-up, check it with `npm run admin`, delete it there (set it to
-   cancelled), and freeze the sheet.
-7. Privacy policy: Cloudflare and the mail provider become processors; Google
-   (Sheets/Apps Script) leaves once the sheet is frozen.
+   send one real test sign-up, check it with `npm run admin`, delete it there
+   (set it to cancelled). **Do not freeze the sheet on day one**: leave the
+   Apps Script live for a week, because open tabs and cached pages keep
+   posting there; re-enter any sheet row newer than the export by hand.
+   Rollback is reverting that one `_config.yml` line.
+7. Privacy policy (updated 6 Dec 2026): Cloudflare, Brevo, reCAPTCHA. Google
+   Sheets/Apps Script leaves once the sheet is frozen; reCAPTCHA and Analytics stay.
 
 Until the mail key is set, confirmations stay queued (visible on the admin page) and
 go out as soon as it is.
+
+## Backups
+
+D1 keeps 30 days of Time Travel. On top of that, `npm run backup` writes a full
+export to `data/d1-backups/` in the Dropbox folder (outside the repository; it
+contains personal data). Run it weekly and before every season seed.
 
 ## Checklist when a season changes
 
 - `_db/seed.sql`: the season, its courses (with prices) and their aliases —
   the alias is the exact class value the form posts, lowercased.
-- `wrangler.toml`: `CURRENT_SEASON`, `PAYMENT_OPENS*`, `PAY_BY_TEXT`.
+- `npm run backup` first.
+- `wrangler.toml`: `CURRENT_SEASON`, `PAYMENT_OPENS*`, `PAY_BY_TEXT`, and
+  `PAIR_COURSES` (With a Friend; empty switches it off). Change `PAYMENT_OPENS`
+  in the same deploy as `CURRENT_SEASON`, or the cron mails every unpaid person
+  of the new season at once.
 - `npm run seed` and apply it (`--remote` once live), then `npx wrangler deploy`.
