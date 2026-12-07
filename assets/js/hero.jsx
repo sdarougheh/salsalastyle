@@ -271,7 +271,7 @@ function BeginnerLanding() {
             <div className="beginner-friend-body">
               <h2 className="beginner-friend-title">Give it for Christmas</h2>
               <p>
-                A present for two: sign up yourself and someone you love, keep it a surprise,
+                A present for two: sign up yourself and a friend (or special someone), keep it a surprise,
                 and print a gift card to hand over on the 24th.
               </p>
               <div className="hero-cta-row">

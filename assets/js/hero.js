@@ -309,7 +309,7 @@ function BeginnerLanding() {
     className: "beginner-friend-body"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "beginner-friend-title"
-  }, "Give it for Christmas"), /*#__PURE__*/React.createElement("p", null, "A present for two: sign up yourself and someone you love, keep it a surprise, and print a gift card to hand over on the 24th."), /*#__PURE__*/React.createElement("div", {
+  }, "Give it for Christmas"), /*#__PURE__*/React.createElement("p", null, "A present for two: sign up yourself and a friend (or special someone), keep it a surprise, and print a gift card to hand over on the 24th."), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: "/gift/",
