@@ -716,3 +716,44 @@ button[type="submit"]:disabled,
 }
 .page-main a.gift-button:hover { filter: brightness(0.92); }
 .gift-option { margin-bottom: 20px; }
+
+/* "This is a gift (surprise)" ticked on the pair form: a small festive touch. */
+.gift-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(224, 90, 43, 0.35);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FFF3E8, var(--chip, #FFE8D6));
+  font-size: 14px;
+  line-height: 1.5;
+  animation: gift-in 0.35s ease-out;
+}
+.gift-note[hidden] { display: none; }
+.gift-note-title {
+  display: block;
+  font-family: var(--font-display, "Bricolage Grotesque", sans-serif);
+  font-size: 17px;
+  margin-bottom: 2px;
+}
+.gift-stars { color: #D9A441; letter-spacing: 4px; font-size: 13px; }
+.gift-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  color: var(--accent, #E05A2B);
+  animation: gift-wiggle 0.6s ease-out 0.15s;
+}
+.is-gift #legend2 { color: var(--accent, #E05A2B); }
+.is-gift .pair-person:nth-of-type(2) { border-color: rgba(224, 90, 43, 0.45); }
+@keyframes gift-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes gift-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  60% { transform: rotate(9deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-note, .gift-icon { animation: none; }
+}

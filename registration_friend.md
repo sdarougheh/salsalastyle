@@ -45,10 +45,13 @@ document.addEventListener('DOMContentLoaded', function() {
     // "This is a gift (surprise)": person 1 gives the course to person 2, who
     // then gets no confirmation mail. /gift links here with ?gift=1.
     const giftBox = document.getElementById('gift');
+    function submitLabel() { return giftBox.checked ? 'Give the course' : 'Register us both'; }
     function syncGift() {
         document.getElementById('giftNote').hidden = !giftBox.checked;
         document.getElementById('legend1').textContent = giftBox.checked ? 'Person 1 (you)' : 'Person 1';
         document.getElementById('legend2').textContent = giftBox.checked ? 'Person 2 (who the gift is for)' : 'Person 2';
+        document.getElementById('registrationForm').classList.toggle('is-gift', giftBox.checked);
+        document.getElementById('submitBtn').textContent = submitLabel();
     }
     if (new URLSearchParams(window.location.search).get('gift') === '1') giftBox.checked = true;
     giftBox.addEventListener('change', syncGift);
@@ -157,14 +160,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.error('Full error:', error);
                     errorMessage.style.display = 'block';
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Register us both';
+                    submitBtn.textContent = submitLabel();
                 });
 
             }).catch(function(error) {
                 errorMessage.style.display = 'block';
                 console.error('Error:', error);
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Register us both';
+                submitBtn.textContent = submitLabel();
             });
         });
     });
@@ -203,11 +206,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="checkbox" id="gift" name="gift">
                 This is a gift (surprise)
             </label>
-            <p id="giftNote" class="role-notice" hidden>
+            <div id="giftNote" class="gift-note" hidden>
+                <svg class="gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z"/><path d="M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z"/></svg>
+                <div>
+                <strong class="gift-note-title">A gift for two <span class="gift-stars" aria-hidden="true">✦ ✦</span></strong>
                 You are person 1 and the person you are giving it to is person 2.
                 We will not email person 2: the confirmation goes only to you.
                 We still need their email address for the course itself.
-            </p>
+                </div>
+            </div>
         </div>
 
         <fieldset class="pair-person">
