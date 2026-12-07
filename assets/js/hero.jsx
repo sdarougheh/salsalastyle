@@ -244,9 +244,7 @@ function BeginnerLanding() {
             <div className="beginner-friend-body">
               <h2 className="beginner-friend-title">Bring a friend, both save {fd.percent}%</h2>
               <p>
-                Sign up together and you each pay {fd.percent}% less:{" "}
-                <strong>{friendEachYoung} DKK</strong> instead of {fd.base_young} if you are under 30,{" "}
-                <strong>{friendEach} DKK</strong> instead of {fd.base} if you are 30+. Beginners class only.
+                Sign up together and both of you get a {fd.percent}% discount! This is valid for the beginners class only.
               </p>
               <div className="hero-cta-row">
                 <Button href="/registration_friend" variant="primary">
