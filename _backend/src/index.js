@@ -3,12 +3,13 @@
 //   POST /v1/registrations     every registration form posts here
 //   (the admin page is NOT here: it runs only on Saman's Mac, src/admin_local.js)
 //   GET  /v1/calendar/<course>[.ics]  "add to calendar", linked from the confirmation
+//   GET  /v1/invite/<CODE>     refer a friend: { valid, firstName } for the form
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
-import { handleRegistration } from "./registrations.js";
+import { handleRegistration, inviteInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
 import { paymentOpenEmail, sendQueued } from "./email.js";
 
@@ -22,6 +23,14 @@ export default {
     try {
       if (url.pathname === "/health") return json({ ok: true }, 200, cors);
       if (url.pathname.startsWith("/v1/calendar/") && request.method === "GET") return await handleCalendar(env, url);
+      if (url.pathname.startsWith("/v1/invite/") && request.method === "GET") {
+        // Same per-IP limit as sign-ups, so codes can't be guessed in bulk.
+        if (env.SIGNUP_LIMITER && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+          const { success } = await env.SIGNUP_LIMITER.limit({ key: "invite:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+          if (!success) throw new HttpError(429, "Too many requests");
+        }
+        return json(await inviteInfo(env, url.pathname.slice("/v1/invite/".length)), 200, cors);
+      }
 
       if (url.pathname === "/v1/registrations" && request.method === "POST") {
         // Per-IP rate limit (wrangler.toml [[ratelimits]]); not for local tests.

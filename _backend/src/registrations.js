@@ -216,6 +216,15 @@ async function inviter(db, env, code) {
   return used && used.n >= cap ? null : row;
 }
 
+// GET /v1/invite/<CODE> — the inviter's FIRST name only, so the form can say
+// "You were invited by NAME". Nothing else about the person is revealed.
+export async function inviteInfo(env, code) {
+  const c = clean(code, 20).toUpperCase();
+  const row = await inviter(env.DB, env, c);
+  if (!row) return { valid: false };
+  return { valid: true, firstName: (row.full_name || "").split(" ")[0], discount: Number(env.REFERRAL_DISCOUNT_DKK || 150) };
+}
+
 export async function handleRegistration(request, env, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "Bad request");
   if (!(await verifyRecaptcha(env, data.recaptchaToken, request))) throw new HttpError(403, "Spam detected");

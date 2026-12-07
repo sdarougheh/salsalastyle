@@ -139,10 +139,41 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
-    // Refer a friend: fill in the code from the friend's link (see referral.js).
+    // Refer a friend: fill in the code from the friend's link (see referral.js)
+    // and say whose invite it is ("You were invited by NAME"). The backend only
+    // ever tells us the inviter's first name.
     document.addEventListener('DOMContentLoaded', function () {
         var f = document.getElementById('invite');
-        if (f && !f.value && window.SLSInvite) f.value = window.SLSInvite;
+        if (!f) return;
+        var note = document.getElementById('inviteNote');
+        var hint = document.getElementById('inviteHint');
+        var base = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/invite/');
+        var asked = '';
+        function check() {
+            var code = (f.value || '').trim().toUpperCase();
+            if (code === asked) return;
+            asked = code;
+            if (code.length !== 6) { note.hidden = true; hint.hidden = false; return; }
+            fetch(base + encodeURIComponent(code))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (code !== asked) return;
+                    hint.hidden = true;
+                    note.hidden = false;
+                    if (d.valid) {
+                        note.className = 'invite-note ok';
+                        note.textContent = 'You were invited by ' + d.firstName + '! If this is your first course with us, you get ' +
+                            d.discount + ' DKK off.';
+                    } else {
+                        note.className = 'invite-note bad';
+                        note.textContent = "We don't recognise this code. Please check it, or leave the field empty.";
+                    }
+                })
+                .catch(function () { note.hidden = true; hint.hidden = false; });
+        }
+        if (!f.value && window.SLSInvite) f.value = window.SLSInvite;
+        f.addEventListener('input', check);
+        check();
     });
 </script>
 
@@ -221,7 +252,8 @@ document.addEventListener('DOMContentLoaded', function() {
             <label for="invite">Invited by a friend? Their code</label>
             <input type="text" id="invite" name="invite" maxlength="6" autocomplete="off"
                    style="text-transform:uppercase" placeholder="e.g. AB3CD4">
-            <p class="hint">New to Salsa LA-Style? With a friend's code you get {{ site.referral.discount }} DKK off your first course.</p>
+            <p class="hint" id="inviteHint">New to Salsa LA-Style? With a friend's code you get {{ site.referral.discount }} DKK off your first course.</p>
+            <p class="invite-note" id="inviteNote" hidden></p>
         </div>
 
         <div class="form-group">

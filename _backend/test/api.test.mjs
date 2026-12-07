@@ -274,6 +274,10 @@ test("refer a friend: new friend gets 150 off; student is owed 150 once the frie
   const code = (await admin("/invite-code?email=" + encodeURIComponent(studentEmail))).body.code;
   assert.match(code, /^[A-Z2-9]{6}$/);
 
+  const info = await (await fetch(`${BASE}/v1/invite/${code.toLowerCase()}`)).json();
+  assert.deepEqual(info, { valid: true, firstName: "Stu", discount: 150 });
+  assert.equal((await (await fetch(`${BASE}/v1/invite/ZZZZZZ`)).json()).valid, false);
+
   // A brand-new friend uses it: 750 - 150.
   const friendEmail = mail("newfriend");
   const f = await post({ name: "New Friend", email: friendEmail, young: "No", invite: code.toLowerCase(), classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Follow" } });
