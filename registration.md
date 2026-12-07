@@ -216,7 +216,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 })
                 .catch(function () { note.hidden = true; hint.hidden = false; });
         }
-        if (!f.value && window.SLSInvite) f.value = window.SLSInvite;
+        // No invite link, no code field.
+        if (!window.SLSInvite) return;
+        document.getElementById('inviteGroup').hidden = false;
+        if (!f.value) f.value = window.SLSInvite;
         f.addEventListener('input', check);
         check();
     });
@@ -331,7 +334,8 @@ document.addEventListener('DOMContentLoaded', function() {
             <div id="classError" class="field-error">Please select at least one class</div>
         </div>
         
-        <div class="form-group">
+        <!-- Only shown to someone who came through a friend's invite link. -->
+        <div class="form-group" id="inviteGroup" hidden>
             <label for="invite">Invited by a friend? Their code</label>
             <input type="text" id="invite" name="invite" maxlength="6" autocomplete="off"
                    style="text-transform:uppercase" placeholder="e.g. AB3CD4">

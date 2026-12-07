@@ -109,7 +109,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     (inviteCode
       ? `Invite a friend who hasn't danced with us before: they get ${env.REFERRAL_DISCOUNT_DKK || 150} DKK off their first course, ` +
         `and once they've paid, you get ${env.REFERRAL_DISCOUNT_DKK || 150} DKK back. Your personal link:\n` +
-        `${env.SITE_URL}/registration?invite=${inviteCode}\n(or they enter the code ${inviteCode} on the form)\n\n`
+        `${env.SITE_URL}/registration?invite=${inviteCode}\n\n`
       : "") +
     `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
   return { subject: "You're signed up — Salsa LA-Style", body };
