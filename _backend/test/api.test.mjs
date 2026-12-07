@@ -147,6 +147,14 @@ test("gift: the payment reminder goes to the giver for both, never to the receiv
   assert.equal(people.get(3).total, 600);
 });
 
+test("gift: the giver's confirmation links the printable gift card; a normal pair's does not", async () => {
+  const { confirmationEmail } = await import("../src/email.js");
+  const env = { SITE_URL: "https://www.salsalastyle.dk", MOBILEPAY_BOX: "X", MOBILEPAY_URL: "u", PAYMENT_OPENS: "2027-01-01" };
+  const args = { name: "Gift Giver", lines: [{ label: "Beginners", role: "", amount: 600 }], totalDue: 600, pairRef: "P-ABCDEF", partnerName: "Gift Receiver", payNow: true, pairTotal: 1200 };
+  assert.match(confirmationEmail(env, { ...args, gift: true }).body, /assets\/gift\/salsa-la-style-gift-card\.pdf/);
+  assert.doesNotMatch(confirmationEmail(env, args).body, /gift-card|This is a gift/);
+});
+
 test("the same class twice is one class, no multi-class discount", async () => {
   const r = await post({ name: "Twice Same", email: mail("twice"), young: "No", classes: ["Improver New Year 2027", "Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
   assert.equal(r.body.amount, 750);

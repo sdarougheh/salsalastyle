@@ -757,3 +757,4 @@ button[type="submit"]:disabled,
 @media (prefers-reduced-motion: reduce) {
   .gift-note, .gift-icon { animation: none; }
 }
+.gift-note .gift-cta { margin: 12px 0 2px; }

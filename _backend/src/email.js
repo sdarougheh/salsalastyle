@@ -93,7 +93,8 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
   const pairText = pairRef && gift
     ? `\nThis is a gift for ${partnerName}, so we have NOT emailed ${partnerName.split(" ")[0] || partnerName}: ` +
       `this mail went only to you. Please pay for both of you in one payment, ` +
-      `and write ${pairRef} in the MobilePay comment.\n`
+      `and write ${pairRef} in the MobilePay comment.\n` +
+      `\nYour gift card to print, fold and hand over:\n${env.SITE_URL}/assets/gift/salsa-la-style-gift-card.pdf\n`
     : pairRef
     ? `\nYou signed up together with ${partnerName}. One of you pays for both, in one payment, ` +
       `and please write ${pairRef} in the MobilePay comment.\n`

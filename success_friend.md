@@ -22,10 +22,15 @@ We've registered both of you for the Beginners class ({{ site.season.name }}), w
   <strong id="pairTotalValue"></strong>
 </div>
 
-<p id="giftNote" class="role-notice" hidden>
-  <strong>This is a surprise gift,</strong> so we have not emailed person 2.
-  The confirmation went only to you.
-</p>
+<div id="giftNote" class="gift-note" hidden>
+  <svg class="gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z"/><path d="M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z"/></svg>
+  <div>
+    <strong class="gift-note-title">Your gift card <span class="gift-stars" aria-hidden="true">✦ ✦</span></strong>
+    This is a surprise gift, so we have not emailed person 2: the confirmation went only to you.
+    Print the card, fold it in half and write your names on the back.
+    <p class="gift-cta"><a class="gift-button" href="{{ '/assets/gift/salsa-la-style-gift-card.pdf' | relative_url }}" target="_blank" rel="noopener">Download your gift card (PDF)</a></p>
+  </div>
+</div>
 
 <p>Your registration is only valid after payment.</p>
 
