@@ -265,6 +265,37 @@ test("pay now: Beginners-only and pairs pay straight away, mixed sign-ups wait",
   assert.equal(other.body.payNow, false);
 });
 
+test("refer a friend: new friend gets 150 off; student is owed 150 once the friend has paid", async () => {
+  // The student signs up and gets a personal code (read from their confirmation).
+  const studentEmail = mail("student");
+  await post({ name: "Stu Dent", email: studentEmail, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  const ov0 = (await admin("/overview")).body;
+  assert.ok(ov0.recentMail.some((m) => m.to_address === studentEmail));
+  const code = (await admin("/invite-code?email=" + encodeURIComponent(studentEmail))).body.code;
+  assert.match(code, /^[A-Z2-9]{6}$/);
+
+  // A brand-new friend uses it: 750 - 150.
+  const friendEmail = mail("newfriend");
+  const f = await post({ name: "New Friend", email: friendEmail, young: "No", invite: code.toLowerCase(), classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Follow" } });
+  assert.equal(f.body.inviteApplied, true);
+  assert.equal(f.body.amount, 600);
+
+  // Someone already known gets nothing off.
+  const known = await post({ name: "Stu Dent", email: studentEmail, young: "No", invite: code, classes: ["Intermediate 1 New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead" } });
+  assert.equal(known.body.inviteApplied, false);
+  assert.equal(known.body.amount, 750);
+
+  let ref = (await admin("/overview")).body.referrals.find((r) => r.friend_name === "New Friend");
+  assert.equal(ref.status, "pending");
+  const [freg] = regsFor((await admin("/overview")).body, friendEmail);
+  await admin("/mark-paid", { registration_ids: [freg.registration_id], method: "mobilepay" });
+  ref = (await admin("/overview")).body.referrals.find((r) => r.friend_name === "New Friend");
+  assert.equal(ref.status, "owed");
+  await admin("/referral", { referral_id: ref.referral_id, status: "paid_out" });
+  ref = (await admin("/overview")).body.referrals.find((r) => r.friend_name === "New Friend");
+  assert.equal(ref.status, "paid_out");
+});
+
 test("CSV export", async () => {
   const r = await admin("/export.csv");
   assert.equal(r.status, 200);

@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     role: combinedRole(selectedRoles()),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
+                    invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
                     dob: document.getElementById('dob').value,
                     street: document.getElementById('street').value,
                     postcode: document.getElementById('postcode').value,
@@ -183,6 +184,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+    // Refer a friend: fill in the code from the friend's link (see referral.js).
+    document.addEventListener('DOMContentLoaded', function () {
+        var f = document.getElementById('invite');
+        if (f && !f.value && window.SLSInvite) f.value = window.SLSInvite;
+    });
 </script>
 
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
@@ -294,6 +300,13 @@ document.addEventListener('DOMContentLoaded', function() {
             <div id="classError" class="field-error">Please select at least one class</div>
         </div>
         
+        <div class="form-group">
+            <label for="invite">Invited by a friend? Their code</label>
+            <input type="text" id="invite" name="invite" maxlength="6" autocomplete="off"
+                   style="text-transform:uppercase" placeholder="e.g. AB3CD4">
+            <p class="hint">New to Salsa LA-Style? With a friend's code you get {{ site.referral.discount }} DKK off your first course.</p>
+        </div>
+
         <div class="form-group">
             <label for="comments">Comments or questions</label>
             <textarea id="comments" name="comments"></textarea>

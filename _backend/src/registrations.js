@@ -177,6 +177,45 @@ function readPerson(raw) {
   return p;
 }
 
+// ---------- Refer a friend (decided 7 Dec 2026) ----------
+// Every person gets a personal invite code, shown in their confirmation mail.
+// A NEW person (email never seen before) signing up with someone's code gets
+// REFERRAL_DISCOUNT_DKK off; once they have paid, the code's owner is owed the
+// same amount back (admin page: referral payouts). Not for With a Friend pairs.
+
+export async function ensureInviteCode(db, personId) {
+  const have = await db.prepare(`SELECT code FROM invite_code WHERE person_id = ?`).bind(personId).first();
+  if (have) return have.code;
+  for (let tries = 0; tries < 5; tries++) {
+    const code = randomRef("", 6);
+    const row = await db
+      .prepare(`INSERT INTO invite_code (person_id, code) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING code`)
+      .bind(personId, code)
+      .first();
+    if (row) return row.code;
+    const again = await db.prepare(`SELECT code FROM invite_code WHERE person_id = ?`).bind(personId).first();
+    if (again) return again.code;
+  }
+  return null;
+}
+
+// Who owns this code, if it may be used: null when the code is unknown or the
+// owner has used up this season's cap.
+async function inviter(db, env, code) {
+  if (!/^[A-Z2-9]{6}$/.test(code)) return null;
+  const row = await db
+    .prepare(`SELECT c.person_id, i.full_name FROM invite_code c JOIN person_identity i ON i.person_id = c.person_id WHERE c.code = ?`)
+    .bind(code)
+    .first();
+  if (!row) return null;
+  const cap = Number(env.REFERRAL_CAP || 4);
+  const used = await db
+    .prepare(`SELECT COUNT(*) AS n FROM referral WHERE referrer_person_id = ? AND season_code = ? AND status <> 'rejected'`)
+    .bind(row.person_id, env.CURRENT_SEASON || "")
+    .first();
+  return used && used.n >= cap ? null : row;
+}
+
 export async function handleRegistration(request, env, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "Bad request");
   if (!(await verifyRecaptcha(env, data.recaptchaToken, request))) throw new HttpError(403, "Spam detected");
@@ -256,6 +295,15 @@ export async function handleRegistration(request, env, data) {
     pairId = row.pair_id;
   }
 
+  const inviteCode = isPair ? "" : clean(data.invite, 20).toUpperCase();
+  const referrer = inviteCode ? await inviter(db, env, inviteCode) : null;
+  const discountDkk = Number(env.REFERRAL_DISCOUNT_DKK || 150);
+  // "New" = this email has never signed up before.
+  const wasKnown = !isPair && referrer
+    ? !!(await db.prepare(`SELECT 1 FROM person_email WHERE email = ?`).bind(people[0].email).first())
+    : true;
+  let inviteApplied = false;
+
   let newRegistrations = 0;
   const ownerLines = [];
   let grandTotal = 0;
@@ -266,6 +314,9 @@ export async function handleRegistration(request, env, data) {
     const rawPerson = isPair ? data.people[i] : data;
     const personId = await upsertPerson(db, p);
     const prices = priceSignup(courses.map((course) => ({ course, young: p.young })), env, { pair: isPair });
+    const myInviteCode = await ensureInviteCode(db, personId);
+    // The invite discount comes off the first newly booked, priced class.
+    let inviteOpen = !isPair && referrer && !wasKnown && referrer.person_id !== personId;
 
     const lines = [];
     let total = 0;
@@ -277,14 +328,29 @@ export async function handleRegistration(request, env, data) {
       const price = prices[k];
 
       const existing = await existingRegistration(db, personId, course ? course.course_id : null, label);
-      const amount = existing ? existing.amount_due_dkk : price.amount;
+      let amount = existing ? existing.amount_due_dkk : price.amount;
+      let rule = price.rule;
+      const invited = !existing && inviteOpen && course && course.kind === "class" && amount !== null;
+      if (invited) {
+        amount = Math.max(0, amount - discountDkk);
+        rule += `+invite-${discountDkk}`;
+        inviteOpen = false;
+      }
       if (!existing) {
         inserted++;
         await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
-          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
-          amount, rule: price.rule, inputs: price.inputs, comments, postedLabel: label,
+          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
+          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined }, comments, postedLabel: label,
         });
+      }
+      if (invited) {
+        await db
+          .prepare(`INSERT INTO referral (code, referrer_person_id, referee_person_id, season_code, amount_dkk)
+                    VALUES (?, ?, ?, ?, ?) ON CONFLICT(referee_person_id) DO NOTHING`)
+          .bind(inviteCode, referrer.person_id, personId, env.CURRENT_SEASON || "", discountDkk)
+          .run();
+        inviteApplied = true;
       }
       if (amount === null || amount === undefined) anyUnpriced = true;
       else total += Number(amount);
@@ -302,6 +368,8 @@ export async function handleRegistration(request, env, data) {
       partnerName: isPair ? people[1 - i].name : null,
       payNow,
       pairTotal,
+      inviteCode: myInviteCode,
+      invitedBy: inviteApplied && !isPair ? { name: referrer.full_name, amount: discountDkk } : null,
     });
     // A resubmit of something already registered sends nothing again, and no
     // address gets more than a few mails a day through the form.
@@ -328,5 +396,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied };
 }

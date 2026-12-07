@@ -60,6 +60,11 @@ PAIR_COURSES = "newyear-2027-beginners"
 # A sign-up made ONLY of these courses (and every With a Friend pair) pays
 # straight away, before PAYMENT_OPENS; mixed sign-ups wait for the window.
 PAY_NOW_COURSES = "newyear-2027-beginners"
+# Refer a friend: the new friend gets this off their first sign-up, and the
+# inviting student gets it back once the friend has paid; at most REFERRAL_CAP
+# friends per student per season.
+REFERRAL_DISCOUNT_DKK = "150"
+REFERRAL_CAP = "4"
 
 # Per-IP limit on POST /v1/registrations (spam / mail abuse). A family on one
 # connection signing up one by one stays far below it.

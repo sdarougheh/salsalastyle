@@ -48,4 +48,18 @@
 
   // Exposed for the registration form to include in its submission.
   window.SLSReferral = readStore() || "";
+
+  // Refer a friend: a student's personal link carries ?invite=CODE. Kept for
+  // 90 days so the friend can sign up later; the registration form fills its
+  // "Invited by a friend?" field from it.
+  var invite = param("invite");
+  if (invite && /^[A-Za-z2-9]{6}$/.test(invite)) {
+    try { localStorage.setItem("sls_invite", JSON.stringify({ code: invite.toUpperCase(), at: Date.now() })); } catch (e) {}
+  }
+  window.SLSInvite = (function () {
+    try {
+      var v = JSON.parse(localStorage.getItem("sls_invite") || "null");
+      return v && Date.now() - v.at < 90 * 864e5 ? v.code : "";
+    } catch (e) { return ""; }
+  })();
 })();

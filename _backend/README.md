@@ -93,6 +93,18 @@ on api.salsalastyle.dk with the 5-minute cron). In order:
 Until the mail key is set, confirmations stay queued (visible on the admin page) and
 go out as soon as it is.
 
+## Refer a friend
+
+Every confirmation mail carries the person's invite link
+(`/registration?invite=CODE`, table `invite_code`). A person whose email has
+never signed up before gets `REFERRAL_DISCOUNT_DKK` (150) off their first class
+when they use a code (not for With a Friend pairs). The `referral` row is
+`pending` until the friend has paid everything for that season (marked on the
+admin page), then `owed`: send the student the amount by MobilePay and click
+"Paid out". At most `REFERRAL_CAP` (4) friends per student per season. For a
+30+ student the payback lowers their VAT-inclusive price (VAT part shown).
+With MobilePay Erhverv the payback can become an automatic refund.
+
 ## Backups
 
 D1 keeps 30 days of Time Travel. On top of that, `npm run backup` writes a full

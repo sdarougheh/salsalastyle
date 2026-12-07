@@ -679,3 +679,11 @@ button[type="submit"]:disabled,
 @media (prefers-reduced-motion: reduce) {
   .young-details:not([hidden]) { animation: none; }
 }
+
+/* Small explanatory line under a form field (e.g. the refer-a-friend code). */
+.form-group .hint {
+  margin: 6px 0 0;
+  font-size: 14px;
+  opacity: 0.75;
+}
+#invite::placeholder { text-transform: none; }

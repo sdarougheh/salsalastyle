@@ -101,7 +101,28 @@ async function overview(env, url) {
       .all()
   ).results;
 
-  return { season, seasons, courses, registrations, outbox, recentMail, // The local admin cannot see the public Worker's secrets, so it only knows
+  // Refer a friend: everything for this season, owed first. The VAT part is
+  // only relevant when the inviting student pays the 30+ price (25% VAT incl.).
+  const referrals = (
+    await db
+      .prepare(
+        `SELECT f.referral_id, f.code, f.status, f.amount_dkk, f.created_at, f.owed_at, f.paid_out_at, f.note,
+                ri.full_name AS referrer_name, re.email AS referrer_email,
+                fi.full_name AS friend_name,
+                (SELECT r.is_young FROM registration r WHERE r.person_id = f.referrer_person_id
+                  ORDER BY r.registered_at DESC LIMIT 1) AS referrer_young
+         FROM referral f
+         JOIN person_identity ri ON ri.person_id = f.referrer_person_id
+         LEFT JOIN person_email re ON re.person_id = f.referrer_person_id AND re.is_primary = 1
+         JOIN person_identity fi ON fi.person_id = f.referee_person_id
+         WHERE f.season_code = ?
+         ORDER BY CASE f.status WHEN 'owed' THEN 0 WHEN 'pending' THEN 1 WHEN 'paid_out' THEN 2 ELSE 3 END, f.created_at`
+      )
+      .bind(season)
+      .all()
+  ).results;
+
+  return { season, seasons, courses, registrations, outbox, recentMail, referrals, // The local admin cannot see the public Worker's secrets, so it only knows
     // whether mail has ever gone out.
     emailEnabled: env.BREVO_API_KEY !== undefined ? true : recentMail.some((m) => m.sent_at) ? true : false };
 }
@@ -145,7 +166,42 @@ async function markPaid(env, body) {
     )
   );
   await audit(db, "mark_paid", { payment_id: payment.payment_id, total, method, allocations });
+  await settleReferrals(db, rows.map((r) => r.person_id));
   return { ok: true, payment_id: payment.payment_id, total };
+}
+
+// A friend who has now paid everything they owe in that season turns their
+// referral from "pending" into "owed": the inviting student gets paid back.
+async function settleReferrals(db, personIds) {
+  for (const pid of [...new Set(personIds)]) {
+    await db
+      .prepare(
+        `UPDATE referral SET status = 'owed', owed_at = datetime('now')
+         WHERE referee_person_id = ? AND status = 'pending'
+           AND NOT EXISTS (
+             SELECT 1 FROM registration r
+             JOIN course c ON c.course_id = r.course_id
+             JOIN season s ON s.season_id = c.season_id
+             WHERE r.person_id = referral.referee_person_id AND s.code = referral.season_code
+               AND r.status = 'registered' AND r.amount_due_dkk IS NOT NULL
+               AND COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) < r.amount_due_dkk)`
+      )
+      .bind(pid)
+      .run();
+  }
+}
+
+// Referral payouts: mark paid out, reject, or put back to owed/pending.
+async function setReferral(env, body) {
+  const status = clean(body.status);
+  if (!["pending", "owed", "paid_out", "rejected"].includes(status)) throw new HttpError(400, "Bad status");
+  const id = Number(body.referral_id);
+  await env.DB.prepare(
+    `UPDATE referral SET status = ?, paid_out_at = CASE WHEN ? = 'paid_out' THEN datetime('now') ELSE NULL END,
+            note = COALESCE(?, note) WHERE referral_id = ?`
+  ).bind(status, status, clean(body.note, 300) || null, id).run();
+  await audit(env.DB, "set_referral", { referral_id: id, status });
+  return { ok: true };
 }
 
 async function unmarkPaid(env, body) {
@@ -274,6 +330,12 @@ export async function handleAdminApi(request, env, url) {
   const path = url.pathname.replace(/^\/admin\/api/, "");
   if (request.method === "GET" && path === "/overview") return json(await overview(env, url));
   if (request.method === "GET" && path === "/export.csv") return exportCsv(env, url);
+  if (request.method === "GET" && path === "/invite-code") {
+    const row = await env.DB.prepare(
+      `SELECT c.code FROM invite_code c JOIN person_email e ON e.person_id = c.person_id WHERE e.email = ?`
+    ).bind(clean(url.searchParams.get("email"), 254).toLowerCase()).first();
+    return json({ code: row ? row.code : null });
+  }
   if (request.method === "POST") {
     const body = await request.json().catch(() => ({}));
     if (path === "/mark-paid") return json(await markPaid(env, body));
@@ -283,6 +345,7 @@ export async function handleAdminApi(request, env, url) {
     if (path === "/retry-mail") return json(await retryMail(env));
     if (path === "/edit") return json(await editRegistration(env, body));
     if (path === "/add") return json(await addRegistration(env, body));
+    if (path === "/referral") return json(await setReferral(env, body));
   }
   throw new HttpError(404, "Not found");
 }
