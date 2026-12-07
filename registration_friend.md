@@ -42,6 +42,18 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('pairTotal').textContent = pairAmount() + ' DKK';
     }
 
+    // "This is a gift (surprise)": person 1 gives the course to person 2, who
+    // then gets no confirmation mail. /gift links here with ?gift=1.
+    const giftBox = document.getElementById('gift');
+    function syncGift() {
+        document.getElementById('giftNote').hidden = !giftBox.checked;
+        document.getElementById('legend1').textContent = giftBox.checked ? 'Person 1 (you)' : 'Person 1';
+        document.getElementById('legend2').textContent = giftBox.checked ? 'Person 2 (who the gift is for)' : 'Person 2';
+    }
+    if (new URLSearchParams(window.location.search).get('gift') === '1') giftBox.checked = true;
+    giftBox.addEventListener('change', syncGift);
+    syncGift();
+
     [1, 2].forEach(function(n) {
         document.getElementById('dob' + n).max = today;
         document.getElementById('young' + n).addEventListener('change', function() { syncPerson(n); });
@@ -91,6 +103,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 const formData = {
                     type: 'pair',
+                    gift: giftBox.checked,
                     classes: [PAIR_CLASS],
                     discount: '{{ fd.percent }}%',
                     amount: PAIR_AMOUNT,
@@ -134,6 +147,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         // The new backend returns the amount it computed; trust that over the page's own sum.
                         const params = new URLSearchParams({ amount: String(data.amount || PAIR_AMOUNT) });
                         if (data.pairId) params.set('ref', data.pairId);
+                        if (data.gift) params.set('gift', '1');
                         window.location.href = 'success_friend.html?' + params.toString();
                     } else {
                         throw new Error(data.error || 'Submission failed');
@@ -175,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <p class="pair-intro">
         Fill in both of you below — this one form registers you both, and one
-        person pays for the pair. Payment opens on {{ site.season.payment_opens_text }}.
+        person pays for the pair, straight after signing up.
         Signing up on your own instead? Use the <a href="/registration">normal registration form</a>.
     </p>
 
@@ -184,8 +198,20 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 
     <form id="registrationForm">
+        <div class="form-group checkbox-group gift-option">
+            <label>
+                <input type="checkbox" id="gift" name="gift">
+                This is a gift (surprise)
+            </label>
+            <p id="giftNote" class="role-notice" hidden>
+                You are person 1 and the person you are giving it to is person 2.
+                We will not email person 2: the confirmation goes only to you.
+                We still need their email address for the course itself.
+            </p>
+        </div>
+
         <fieldset class="pair-person">
-            <legend>Person 1</legend>
+            <legend id="legend1">Person 1</legend>
 
             <div class="form-group">
                 <label for="name1">Full Name *</label>
@@ -233,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </fieldset>
 
         <fieldset class="pair-person">
-            <legend>Person 2</legend>
+            <legend id="legend2">Person 2</legend>
 
             <div class="form-group">
                 <label for="name2">Full Name *</label>

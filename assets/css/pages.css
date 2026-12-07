@@ -692,3 +692,27 @@ button[type="submit"]:disabled,
 .invite-note { margin: 8px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 15px; }
 .invite-note.ok { background: var(--chip, #FFE8D6); }
 .invite-note.bad { background: #fdecea; color: #8a1c12; }
+
+/* ---------- /gift: the Christmas "give the course" landing page ---------- */
+.gift-lede { font-size: 19px; line-height: 1.5; }
+.gift-photo {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin: 0 0 20px;
+}
+.gift-cta { margin: 24px 0; }
+.page-main a.gift-button {
+  display: inline-block;
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: var(--accent, #E05A2B);
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+.page-main a.gift-button:hover { filter: brightness(0.92); }
+.gift-option { margin-bottom: 20px; }
