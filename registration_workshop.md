@@ -238,7 +238,9 @@ document.addEventListener('DOMContentLoaded', function() {
         
         <div class="form-group">
             <label for="role">Dancing role *</label>
-            <select id="role" name="role" required>
+            <select id="role" name="role" required
+                    oninvalid="this.setCustomValidity('Please select lead/follow')"
+                    onchange="this.setCustomValidity('')">
                 <option value="">-- Select a role --</option>
                 <option value="Lead">Lead</option>
                 <option value="Follow">Follow</option>
