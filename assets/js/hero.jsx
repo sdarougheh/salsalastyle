@@ -92,6 +92,42 @@ function BeginnerLanding() {
   const friendEach = friendOn ? Math.round((fd.base * (100 - fd.percent)) / 100) : 0;
   const friendEachYoung = friendOn ? Math.round(((fd.base_young || fd.base) * (100 - fd.percent)) / 100) : 0;
 
+  // An ad can pick the headline it lands on with ?h=<key>, so the page says
+  // what the ad said. Unknown or missing keys get the default.
+  const HEADLINES = {
+    newyear: ["2027: the year", "you learn to dance"],
+    friends: ["Salsa is better", "with friends"],
+    winter:  ["Dark January?", "Go dancing."],
+  };
+  const hKey = (new URLSearchParams(window.location.search).get("h") || "").toLowerCase();
+  const headline = HEADLINES[hKey] || ["Salsa for", "beginners"];
+
+  const SIGNUP = "/registration_beginner";
+
+  // The Christmas gift offer (see /gift) is only worth showing until the 24th.
+  const giftOn = friendOn && new Date() < new Date("2026-12-25T00:00:00");
+
+  // Phone: once the hero's own button has scrolled away, keep one within reach.
+  const [stuck, setStuck] = React.useState(false);
+  React.useEffect(function () {
+    const onScroll = function () { setStuck(window.scrollY > 520); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return function () { window.removeEventListener("scroll", onScroll); };
+  }, []);
+
+  const FIRST_CLASS = [
+    { t: "Walk in as you are", d: "Inflow Studio, 2nd floor. Comfortable clothes and clean sneakers are all you need." },
+    { t: "Start on your own", d: "We begin with the rhythm and the basic step, everyone together. No partner yet, nobody watching." },
+    { t: "Dance with everyone", d: "Then we pair up and rotate every few minutes, so you never need to bring a partner and you meet the whole class." },
+    { t: "Go home dancing", d: "After one hour you can dance the basic step to music with a partner. Next week builds on it." },
+  ];
+  const LEARN = [
+    { t: "Rhythm and the basic step", d: "Hearing the beat and moving to it. This is the part everyone worries about, and the part we spend the most time on." },
+    { t: "Leading and following", d: "How two people who have never met can dance together without talking: the connection that makes salsa a partner dance." },
+    { t: "Your first turns, to music", d: "Simple turns and combinations, put together so you can dance a whole song at a social." },
+  ];
+
   return (
     <div className="app">
       <header className="hero hero-fullbleed hero-beginner" id="top">
@@ -102,8 +138,8 @@ function BeginnerLanding() {
         <Nav />
         <div className="hero-fullbleed-body">
           <h1 className="hero-title">
-            <span className="hero-title-line">Salsa for</span>
-            <span className="hero-title-line hero-title-accent">beginners</span>
+            <span className="hero-title-line">{headline[0]}</span>
+            <span className="hero-title-line hero-title-accent">{headline[1]}</span>
           </h1>
           <p className="hero-lede">
             Our Beginners class is built for absolute first-timers.{" "}
@@ -139,9 +175,12 @@ function BeginnerLanding() {
           </ul>
 
           <div className="hero-cta-row">
+            <Button href={SIGNUP} variant="primary">
+              Sign up
+            </Button>
             {friendOn && (
               <Button href="/registration_friend" variant="ghost-light">
-                Sign up with a friend — {fd.percent}% off
+                With a friend — {fd.percent}% off
               </Button>
             )}
             <Button href={instagram} variant="ghost-light" target="_blank" arrow={false}>
@@ -150,17 +189,53 @@ function BeginnerLanding() {
                 <circle cx="12" cy="12" r="4" />
                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
               </svg>
-              Impressions from previous classes
-            </Button>
-            <Button href={instagramDM} variant="ghost-light" target="_blank" arrow={false}>
-              <svg className="btn-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Message">
-                <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z" />
-              </svg>
-              Message us
+              See a class on Instagram
             </Button>
           </div>
+          <p className="hero-cta-note">Name and email, one minute. No partner needed.</p>
         </div>
       </header>
+
+      <section className="beginner-steps" id="first-class">
+        <div className="beginner-wide">
+          <h2 className="beginner-h2">Your first class</h2>
+          <ol className="beginner-steps-list">
+            {FIRST_CLASS.map(function (x, i) {
+              return (
+                <li key={i}>
+                  <span className="beginner-steps-n">{i + 1}</span>
+                  <h3>{x.t}</h3>
+                  <p>{x.d}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <section className="beginner-learn" id="what-you-learn">
+        <div className="beginner-wide beginner-learn-grid">
+          <div className="beginner-learn-photo">
+            <img src="/assets/images/photo-social-1.jpg" alt="A couple dancing salsa at an outdoor social in Copenhagen" loading="lazy" />
+          </div>
+          <div>
+            <h2 className="beginner-h2">What you learn in {taught || 6} weeks</h2>
+            <ul className="beginner-learn-list">
+              {LEARN.map(function (x, i) {
+                return (
+                  <li key={i}>
+                    <h3>{x.t}</h3>
+                    <p>{x.d}</p>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hero-cta-row">
+              <Button href={SIGNUP} variant="primary">Sign up</Button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {friendOn && (
         <section className="beginner-friend" id="bring-a-friend">
@@ -177,6 +252,30 @@ function BeginnerLanding() {
                 <Button href="/registration_friend" variant="primary">
                   Sign up with a friend
                 </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {giftOn && (
+        <section className="beginner-gift" id="gift">
+          <div className="beginner-friend-inner">
+            <svg className="beginner-gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="8" width="18" height="4" rx="1" />
+              <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+              <path d="M12 8v13" />
+              <path d="M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z" />
+              <path d="M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z" />
+            </svg>
+            <div className="beginner-friend-body">
+              <h2 className="beginner-friend-title">Give it for Christmas</h2>
+              <p>
+                A present for two: sign up yourself and someone you love, keep it a surprise,
+                and print a gift card to hand over on the 24th.
+              </p>
+              <div className="hero-cta-row">
+                <Button href="/gift/" variant="ghost">Give the course</Button>
               </div>
             </div>
           </div>
@@ -200,7 +299,25 @@ function BeginnerLanding() {
         </div>
       </section>
 
+      <section className="beginner-final">
+        <div className="beginner-final-inner">
+          <h2 className="beginner-h2">Thursdays at 19:00. {datesText}.</h2>
+          <p>{location}. {priceText}.</p>
+          <div className="hero-cta-row hero-cta-center">
+            <Button href={SIGNUP} variant="primary">Sign up</Button>
+            {friendOn && (
+              <Button href="/registration_friend" variant="ghost-light">With a friend — {fd.percent}% off</Button>
+            )}
+          </div>
+        </div>
+      </section>
+
       <Footer />
+
+      <div className={"beginner-sticky" + (stuck ? " is-on" : "")}>
+        <span>Beginners · Thursdays 19:00</span>
+        <Button href={SIGNUP} variant="primary">Sign up</Button>
+      </div>
     </div>
   );
 }

@@ -93,6 +93,58 @@ function BeginnerLanding() {
   // (30+ prices include VAT), so there are two per-person figures.
   const friendEach = friendOn ? Math.round(fd.base * (100 - fd.percent) / 100) : 0;
   const friendEachYoung = friendOn ? Math.round((fd.base_young || fd.base) * (100 - fd.percent) / 100) : 0;
+
+  // An ad can pick the headline it lands on with ?h=<key>, so the page says
+  // what the ad said. Unknown or missing keys get the default.
+  const HEADLINES = {
+    newyear: ["2027: the year", "you learn to dance"],
+    friends: ["Salsa is better", "with friends"],
+    winter: ["Dark January?", "Go dancing."]
+  };
+  const hKey = (new URLSearchParams(window.location.search).get("h") || "").toLowerCase();
+  const headline = HEADLINES[hKey] || ["Salsa for", "beginners"];
+  const SIGNUP = "/registration_beginner";
+
+  // The Christmas gift offer (see /gift) is only worth showing until the 24th.
+  const giftOn = friendOn && new Date() < new Date("2026-12-25T00:00:00");
+
+  // Phone: once the hero's own button has scrolled away, keep one within reach.
+  const [stuck, setStuck] = React.useState(false);
+  React.useEffect(function () {
+    const onScroll = function () {
+      setStuck(window.scrollY > 520);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, {
+      passive: true
+    });
+    return function () {
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+  const FIRST_CLASS = [{
+    t: "Walk in as you are",
+    d: "Inflow Studio, 2nd floor. Comfortable clothes and clean sneakers are all you need."
+  }, {
+    t: "Start on your own",
+    d: "We begin with the rhythm and the basic step, everyone together. No partner yet, nobody watching."
+  }, {
+    t: "Dance with everyone",
+    d: "Then we pair up and rotate every few minutes, so you never need to bring a partner and you meet the whole class."
+  }, {
+    t: "Go home dancing",
+    d: "After one hour you can dance the basic step to music with a partner. Next week builds on it."
+  }];
+  const LEARN = [{
+    t: "Rhythm and the basic step",
+    d: "Hearing the beat and moving to it. This is the part everyone worries about, and the part we spend the most time on."
+  }, {
+    t: "Leading and following",
+    d: "How two people who have never met can dance together without talking: the connection that makes salsa a partner dance."
+  }, {
+    t: "Your first turns, to music",
+    d: "Simple turns and combinations, put together so you can dance a whole song at a social."
+  }];
   return /*#__PURE__*/React.createElement("div", {
     className: "app"
   }, /*#__PURE__*/React.createElement("header", {
@@ -111,9 +163,9 @@ function BeginnerLanding() {
     className: "hero-title"
   }, /*#__PURE__*/React.createElement("span", {
     className: "hero-title-line"
-  }, "Salsa for"), /*#__PURE__*/React.createElement("span", {
+  }, headline[0]), /*#__PURE__*/React.createElement("span", {
     className: "hero-title-line hero-title-accent"
-  }, "beginners")), /*#__PURE__*/React.createElement("p", {
+  }, headline[1])), /*#__PURE__*/React.createElement("p", {
     className: "hero-lede"
   }, "Our Beginners class is built for absolute first-timers.", " ", /*#__PURE__*/React.createElement("strong", null, "No experience needed. No partner needed."), " ", "Come as you are and start dancing with us!"), /*#__PURE__*/React.createElement("ul", {
     className: "hero-facts"
@@ -129,10 +181,13 @@ function BeginnerLanding() {
     className: "hero-facts-label"
   }, "With a friend"), /*#__PURE__*/React.createElement("span", null, friendEachYoung, " DKK each under 30 \xB7 ", friendEach, " DKK each 30+ \u2014 ", fd.percent, "% off when two of you sign up together"))), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
-  }, friendOn && /*#__PURE__*/React.createElement(Button, {
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: SIGNUP,
+    variant: "primary"
+  }, "Sign up"), friendOn && /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
     variant: "ghost-light"
-  }, "Sign up with a friend \u2014 ", fd.percent, "% off"), /*#__PURE__*/React.createElement(Button, {
+  }, "With a friend \u2014 ", fd.percent, "% off"), /*#__PURE__*/React.createElement(Button, {
     href: instagram,
     variant: "ghost-light",
     target: "_blank",
@@ -165,26 +220,48 @@ function BeginnerLanding() {
     r: "1",
     fill: "currentColor",
     stroke: "none"
-  })), "Impressions from previous classes"), /*#__PURE__*/React.createElement(Button, {
-    href: instagramDM,
-    variant: "ghost-light",
-    target: "_blank",
-    arrow: false
-  }, /*#__PURE__*/React.createElement("svg", {
-    className: "btn-icon",
-    viewBox: "0 0 24 24",
-    width: "17",
-    height: "17",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: "1.8",
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    role: "img",
-    "aria-label": "Message"
-  }, /*#__PURE__*/React.createElement("path", {
-    d: "M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"
-  })), "Message us")))), friendOn && /*#__PURE__*/React.createElement("section", {
+  })), "See a class on Instagram")), /*#__PURE__*/React.createElement("p", {
+    className: "hero-cta-note"
+  }, "Name and email, one minute. No partner needed."))), /*#__PURE__*/React.createElement("section", {
+    className: "beginner-steps",
+    id: "first-class"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-wide"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "Your first class"), /*#__PURE__*/React.createElement("ol", {
+    className: "beginner-steps-list"
+  }, FIRST_CLASS.map(function (x, i) {
+    return /*#__PURE__*/React.createElement("li", {
+      key: i
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "beginner-steps-n"
+    }, i + 1), /*#__PURE__*/React.createElement("h3", null, x.t), /*#__PURE__*/React.createElement("p", null, x.d));
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "beginner-learn",
+    id: "what-you-learn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-wide beginner-learn-grid"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-learn-photo"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: "/assets/images/photo-social-1.jpg",
+    alt: "A couple dancing salsa at an outdoor social in Copenhagen",
+    loading: "lazy"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "What you learn in ", taught || 6, " weeks"), /*#__PURE__*/React.createElement("ul", {
+    className: "beginner-learn-list"
+  }, LEARN.map(function (x, i) {
+    return /*#__PURE__*/React.createElement("li", {
+      key: i
+    }, /*#__PURE__*/React.createElement("h3", null, x.t), /*#__PURE__*/React.createElement("p", null, x.d));
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: SIGNUP,
+    variant: "primary"
+  }, "Sign up"))))), friendOn && /*#__PURE__*/React.createElement("section", {
     className: "beginner-friend",
     id: "bring-a-friend"
   }, /*#__PURE__*/React.createElement("div", {
@@ -200,7 +277,44 @@ function BeginnerLanding() {
   }, /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
     variant: "primary"
-  }, "Sign up with a friend"))))), /*#__PURE__*/React.createElement("section", {
+  }, "Sign up with a friend"))))), giftOn && /*#__PURE__*/React.createElement("section", {
+    className: "beginner-gift",
+    id: "gift"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-friend-inner"
+  }, /*#__PURE__*/React.createElement("svg", {
+    className: "beginner-gift-icon",
+    viewBox: "0 0 24 24",
+    "aria-hidden": "true",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.8",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("rect", {
+    x: "3",
+    y: "8",
+    width: "18",
+    height: "4",
+    rx: "1"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M12 8v13"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: "M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "beginner-friend-body"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-friend-title"
+  }, "Give it for Christmas"), /*#__PURE__*/React.createElement("p", null, "A present for two: sign up yourself and someone you love, keep it a surprise, and print a gift card to hand over on the 24th."), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: "/gift/",
+    variant: "ghost"
+  }, "Give the course"))))), /*#__PURE__*/React.createElement("section", {
     className: "beginner-faq",
     id: "faq"
   }, /*#__PURE__*/React.createElement("div", {
@@ -220,7 +334,26 @@ function BeginnerLanding() {
     href: "https://ig.me/m/salsalastyle",
     target: "_blank",
     rel: "noreferrer"
-  }, "Message us on Instagram"), " \u2014 we're happy to help."))), /*#__PURE__*/React.createElement(Footer, null));
+  }, "Message us on Instagram"), " \u2014 we're happy to help."))), /*#__PURE__*/React.createElement("section", {
+    className: "beginner-final"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-final-inner"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "Thursdays at 19:00. ", datesText, "."), /*#__PURE__*/React.createElement("p", null, location, ". ", priceText, "."), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row hero-cta-center"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: SIGNUP,
+    variant: "primary"
+  }, "Sign up"), friendOn && /*#__PURE__*/React.createElement(Button, {
+    href: "/registration_friend",
+    variant: "ghost-light"
+  }, "With a friend \u2014 ", fd.percent, "% off")))), /*#__PURE__*/React.createElement(Footer, null), /*#__PURE__*/React.createElement("div", {
+    className: "beginner-sticky" + (stuck ? " is-on" : "")
+  }, /*#__PURE__*/React.createElement("span", null, "Beginners \xB7 Thursdays 19:00"), /*#__PURE__*/React.createElement(Button, {
+    href: SIGNUP,
+    variant: "primary"
+  }, "Sign up")));
 }
 Object.assign(window, {
   HeroFullbleed,
