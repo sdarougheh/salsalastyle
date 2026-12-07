@@ -49,7 +49,7 @@ function roleText(role) {
 }
 
 // lines: [{ label, role, amount }]
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, inviteCode = null, invitedBy = null }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -58,7 +58,11 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
       return `  • ${l.label}${role ? ` (${role})` : ""}${price}${cal}`;
     })
     .join("\n");
-  const pairText = pairRef
+  const pairText = pairRef && gift
+    ? `\nThis is a gift for ${partnerName}, so we have NOT emailed ${partnerName.split(" ")[0] || partnerName}: ` +
+      `this mail went only to you. Please pay for both of you in one payment, ` +
+      `and write ${pairRef} in the MobilePay comment.\n`
+    : pairRef
     ? `\nYou signed up together with ${partnerName}. One of you pays for both, in one payment, ` +
       `and please write ${pairRef} in the MobilePay comment.\n`
     : "";

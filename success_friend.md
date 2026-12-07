@@ -22,6 +22,11 @@ We've registered both of you for the Beginners class ({{ site.season.name }}), w
   <strong id="pairTotalValue"></strong>
 </div>
 
+<p id="giftNote" class="role-notice" hidden>
+  <strong>This is a surprise gift,</strong> so we have not emailed person 2.
+  The confirmation went only to you.
+</p>
+
 <p>Your registration is only valid after payment.</p>
 
 {% capture pay %}
@@ -48,6 +53,7 @@ Please don't pay separately: the pair price only applies when the two of you are
     document.getElementById('pairTotalValue').textContent = amount + ' DKK';
     document.getElementById('pairTotalBox').hidden = false;
   }
+  if (q.get('gift') === '1') document.getElementById('giftNote').hidden = false;
   var ref = q.get('ref');
   if (!ref) return;
   document.getElementById('pairRefValue').textContent = ref;

@@ -236,7 +236,12 @@ export async function handleRegistration(request, env, data) {
   if (labels.length === 0) throw new HttpError(400, "Please select at least one class");
   if (labels.length > 10) throw new HttpError(400, "Too many classes");
 
-  const comments = cleanMultiline(data.comments);
+  // "This is a gift (surprise)" on the With a Friend form: person 1 is giving
+  // the course to person 2, so person 2 gets no confirmation mail. The flag is
+  // kept in the comment, which is where the admin page shows it.
+  const isGift = isPair && (data.gift === true || data.gift === "Yes");
+  const comments = [isGift ? "GIFT (surprise): no confirmation mail to person 2." : "", cleanMultiline(data.comments)]
+    .filter(Boolean).join("\n");
   const referral = clean(data.referral, 100);
   const form = isPair ? "friend" : FORMS.includes(data.form) ? data.form : "season";
 
@@ -377,12 +382,14 @@ export async function handleRegistration(request, env, data) {
       partnerName: isPair ? people[1 - i].name : null,
       payNow,
       pairTotal,
+      gift: isGift,
       inviteCode: myInviteCode,
       invitedBy: inviteApplied && !isPair ? { name: referrer.full_name, amount: discountDkk } : null,
     });
     // A resubmit of something already registered sends nothing again, and no
     // address gets more than a few mails a day through the form.
-    if (inserted > 0) {
+    // A surprise gift: the receiver (person 2) must not hear from us.
+    if (inserted > 0 && !(isGift && i === 1)) {
       const recent = await db
         .prepare(`SELECT COUNT(*) AS n FROM email_outbox WHERE to_address = ? AND created_at > datetime('now', '-1 day')`)
         .bind(p.email)
@@ -405,5 +412,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied, gift: isGift };
 }

@@ -116,6 +116,22 @@ test("With a Friend: one under 30 + one 30+, 20% off each own price, one pair re
   assert.equal(regsFor(ov, a)[0].pair_ref, r.body.pairId);
 });
 
+test("With a Friend as a surprise gift: only the giver gets mail", async () => {
+  const giver = mail("gift.giver"), receiver = mail("gift.receiver");
+  const r = await post({
+    type: "pair", gift: true, classes: ["Beginners New Year 2027"],
+    people: [{ name: "Gift Giver", email: giver, young: "No", role: "" }, { name: "Gift Receiver", email: receiver, young: "No", role: "" }],
+  });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.gift, true);
+  assert.equal(r.body.amount, 1200);
+  const ov = (await admin("/overview")).body;
+  assert.equal(regsFor(ov, receiver).length, 1); // still registered
+  const toGiver = ov.recentMail.filter((m) => m.to_address === giver);
+  assert.equal(toGiver.length, 1);
+  assert.equal(ov.recentMail.filter((m) => m.to_address === receiver).length, 0);
+});
+
 test("the same class twice is one class, no multi-class discount", async () => {
   const r = await post({ name: "Twice Same", email: mail("twice"), young: "No", classes: ["Improver New Year 2027", "Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
   assert.equal(r.body.amount, 750);
