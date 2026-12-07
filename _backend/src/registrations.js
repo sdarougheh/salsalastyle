@@ -19,7 +19,7 @@ import {
   copenhagenToday, nowIso, randomRef,
 } from "./util.js";
 import { priceSignup } from "./pricing.js";
-import { queueEmail, confirmationEmail, ownerCopyEmail } from "./email.js";
+import { GIFT_GIVER_MARK, GIFT_RECEIVER_MARK, queueEmail, confirmationEmail, ownerCopyEmail } from "./email.js";
 
 const ROLE = { lead: "lead", leader: "lead", follow: "follow", follower: "follow", either: "either", "either role": "either" };
 const FORMS = ["season", "beginner", "friend", "workshop", "dropin", "manual"];
@@ -237,11 +237,14 @@ export async function handleRegistration(request, env, data) {
   if (labels.length > 10) throw new HttpError(400, "Too many classes");
 
   // "This is a gift (surprise)" on the With a Friend form: person 1 is giving
-  // the course to person 2, so person 2 gets no confirmation mail. The flag is
-  // kept in the comment, which is where the admin page shows it.
+  // the course to person 2, so person 2 gets no mail from us at all: neither
+  // the confirmation nor the "payment is open" reminder (that goes to person 1
+  // for both). The marker is kept at the start of each registration's comment,
+  // which is where the admin page shows it and where the reminder job reads it.
   const isGift = isPair && (data.gift === true || data.gift === "Yes");
-  const comments = [isGift ? "GIFT (surprise): no confirmation mail to person 2." : "", cleanMultiline(data.comments)]
-    .filter(Boolean).join("\n");
+  const userComments = cleanMultiline(data.comments);
+  const commentsFor = (i) =>
+    [isGift ? (i === 1 ? GIFT_RECEIVER_MARK : GIFT_GIVER_MARK) : "", userComments].filter(Boolean).join("\n");
   const referral = clean(data.referral, 100);
   const form = isPair ? "friend" : FORMS.includes(data.form) ? data.form : "season";
 
@@ -355,7 +358,7 @@ export async function handleRegistration(request, env, data) {
         await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
           pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
-          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined }, comments, postedLabel: label,
+          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined }, comments: commentsFor(i), postedLabel: label,
         });
       }
       if (invited) {
@@ -407,7 +410,7 @@ export async function handleRegistration(request, env, data) {
 
   if (env.NOTIFY_EMAIL && newRegistrations > 0) {
     const copy = ownerCopyEmail({
-      form, people, lines: ownerLines, totalDue: anyUnpriced ? null : grandTotal, comments, referral,
+      form, people, lines: ownerLines, totalDue: anyUnpriced ? null : grandTotal, comments: commentsFor(0), referral,
     });
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }

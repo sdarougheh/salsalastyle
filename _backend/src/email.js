@@ -7,6 +7,38 @@
 
 import { copenhagenToday } from "./util.js";
 
+// A With a Friend pair signed up as a surprise gift: these open the comment of
+// the giver's and the receiver's registration. The receiver gets no mail.
+export const GIFT_GIVER_MARK = "GIFT (surprise): giver. No mail to person 2.";
+export const GIFT_RECEIVER_MARK = "GIFT (surprise): receiver. Send no mail.";
+
+// Who gets a "payment is open" reminder, and for what. rows: unpaid-or-not
+// registrations with { person_id, full_name, email, label, amount_due_dkk,
+// paid, pair_id, comments }. A gift receiver is never mailed: what they owe is
+// added to the giver's reminder instead.
+export function groupPaymentReminders(rows) {
+  const isReceiver = (r) => (r.comments || "").startsWith(GIFT_RECEIVER_MARK);
+  const giverOf = new Map(); // pair_id -> the giver's row
+  for (const r of rows) if (r.pair_id && !isReceiver(r)) giverOf.set(r.pair_id, r);
+  const people = new Map();
+  for (const r of rows) {
+    if (r.amount_due_dkk !== null && r.paid >= r.amount_due_dkk) continue;
+    let to = r;
+    let label = r.label;
+    if (isReceiver(r)) {
+      to = giverOf.get(r.pair_id);
+      if (!to) continue; // no giver to ask: stay silent rather than spoil the gift
+      label = `${r.label} (your gift to ${r.full_name.split(" ")[0] || r.full_name})`;
+    }
+    const p = people.get(to.person_id) || { name: to.full_name, email: to.email, lines: [], total: 0, unknown: false };
+    p.lines.push({ label, amount: r.amount_due_dkk });
+    if (r.amount_due_dkk === null) p.unknown = true;
+    else p.total += r.amount_due_dkk - r.paid;
+    people.set(to.person_id, p);
+  }
+  return people;
+}
+
 export async function queueEmail(db, { kind, to, subject, body, personId = null, dedupeKey = null }) {
   if (!to) return;
   await db

@@ -132,6 +132,21 @@ test("With a Friend as a surprise gift: only the giver gets mail", async () => {
   assert.equal(ov.recentMail.filter((m) => m.to_address === receiver).length, 0);
 });
 
+test("gift: the payment reminder goes to the giver for both, never to the receiver", async () => {
+  const { groupPaymentReminders, GIFT_GIVER_MARK, GIFT_RECEIVER_MARK } = await import("../src/email.js");
+  const row = (id, name, comments, pair = 7) => ({ person_id: id, full_name: name, email: `${id}@x.dk`, label: "Beginners", amount_due_dkk: 600, paid: 0, pair_id: pair, comments });
+  const people = groupPaymentReminders([
+    row(1, "Gift Giver", GIFT_GIVER_MARK),
+    row(2, "Gift Receiver", GIFT_RECEIVER_MARK + "\nsee you"),
+    row(3, "Plain One", null, 8), row(4, "Plain Two", null, 8),
+  ]);
+  assert.deepEqual([...people.keys()], [1, 3, 4]);
+  assert.equal(people.get(1).total, 1200);
+  assert.equal(people.get(1).lines.length, 2);
+  assert.match(people.get(1).lines[1].label, /your gift to Gift/);
+  assert.equal(people.get(3).total, 600);
+});
+
 test("the same class twice is one class, no multi-class discount", async () => {
   const r = await post({ name: "Twice Same", email: mail("twice"), young: "No", classes: ["Improver New Year 2027", "Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
   assert.equal(r.body.amount, 750);

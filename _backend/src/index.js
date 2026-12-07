@@ -11,7 +11,7 @@
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
 import { handleRegistration, inviteInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
-import { paymentOpenEmail, sendQueued } from "./email.js";
+import { groupPaymentReminders, paymentOpenEmail, sendQueued } from "./email.js";
 
 export default {
   async fetch(request, env) {
@@ -78,7 +78,7 @@ export async function queuePaymentOpenReminders(env, now = new Date()) {
   const hour = Number(now.toLocaleString("en-GB", { timeZone: "Europe/Copenhagen", hour: "2-digit", hour12: false }));
   if (copenhagenToday(now) === env.PAYMENT_OPENS && hour < 9) return 0;
   const { results } = await env.DB.prepare(
-    `SELECT r.person_id, i.full_name, e.email, c.label, r.amount_due_dkk,
+    `SELECT r.person_id, i.full_name, e.email, c.label, r.amount_due_dkk, r.pair_id, r.comments,
             COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) AS paid
      FROM registration r
      JOIN course c ON c.course_id = r.course_id
@@ -91,15 +91,8 @@ export async function queuePaymentOpenReminders(env, now = new Date()) {
     .bind(env.CURRENT_SEASON, env.PAYMENT_OPENS)
     .all();
 
-  const people = new Map();
-  for (const r of results) {
-    if (r.amount_due_dkk !== null && r.paid >= r.amount_due_dkk) continue;
-    const p = people.get(r.person_id) || { name: r.full_name, email: r.email, lines: [], total: 0, unknown: false };
-    p.lines.push({ label: r.label, amount: r.amount_due_dkk });
-    if (r.amount_due_dkk === null) p.unknown = true;
-    else p.total += r.amount_due_dkk - r.paid;
-    people.set(r.person_id, p);
-  }
+  // A surprise-gift receiver is never mailed; the giver is asked for both.
+  const people = groupPaymentReminders(results);
   // One batch per 40 people, to stay well inside D1's per-invocation limits.
   const stmts = [];
   for (const [personId, p] of people) {
