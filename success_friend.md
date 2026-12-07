@@ -31,7 +31,7 @@ Box {{ site.mobilepay.classes.box }} (<a href="{{ site.mobilepay.classes.url }}"
 Please don't pay separately: the pair price only applies when the two of you are paid for together.
 </p>
 {% endcapture %}
-{% include payment_window.html pay=pay %}
+{{ pay }}
 
 <p id="pairRef" class="pair-ref" style="display:none">
   Please write this reference in the MobilePay comment: <strong id="pairRefValue"></strong>

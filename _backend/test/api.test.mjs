@@ -108,6 +108,7 @@ test("With a Friend: one under 30 + one 30+, 20% off each own price, one pair re
   });
   assert.equal(r.body.result, "success");
   assert.match(r.body.pairId, /^P-[A-Z2-9]{6}$/);
+  assert.equal(r.body.payNow, true);
   assert.equal(r.body.amount, 480 + 600);
   const ov = (await admin("/overview")).body;
   assert.equal(regsFor(ov, a)[0].amount_due_dkk, 480);
@@ -252,6 +253,16 @@ test("add to calendar: page and .ics for a class; confirmation links to it", asy
   assert.equal((await fetch(`${BASE}/v1/calendar/nope`)).status, 404);
   const ov = (await admin("/overview")).body;
   assert.ok(ov.recentMail.length > 0);
+});
+
+test("pay now: Beginners-only and pairs pay straight away, mixed sign-ups wait", async () => {
+  const beg = await post({ name: "Beg Only", email: mail("begonly"), young: "No", classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Lead" } });
+  assert.equal(beg.body.payNow, true);
+  const mixed = await post({ name: "Mixed One", email: mail("mixed"), young: "No", classes: ["Beginners New Year 2027", "Improver New Year 2027"],
+    roles: { "Beginners New Year 2027": "Lead", "Improver New Year 2027": "Lead" } });
+  assert.equal(mixed.body.payNow, false);
+  const other = await post({ name: "Other One", email: mail("other"), young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  assert.equal(other.body.payNow, false);
 });
 
 test("CSV export", async () => {

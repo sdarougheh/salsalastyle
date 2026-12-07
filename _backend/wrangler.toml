@@ -57,6 +57,9 @@ PAIR_DISCOUNT_PCT = "20"
 # With a Friend is accepted only for these course codes (empty = switched off).
 # Keep in step with friend_discount in _config.yml.
 PAIR_COURSES = "newyear-2027-beginners"
+# A sign-up made ONLY of these courses (and every With a Friend pair) pays
+# straight away, before PAYMENT_OPENS; mixed sign-ups wait for the window.
+PAY_NOW_COURSES = "newyear-2027-beginners"
 
 # Per-IP limit on POST /v1/registrations (spam / mail abuse). A family on one
 # connection signing up one by one stays far below it.

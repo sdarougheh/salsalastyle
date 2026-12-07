@@ -19,10 +19,19 @@ export async function queueEmail(db, { kind, to, subject, body, personId = null,
     .run();
 }
 
-function paymentParagraph(env, totalDue) {
+// payNow: a Beginners-only sign-up or a With a Friend pair pays straight away,
+// even before PAYMENT_OPENS (Saman's decision, 7 Dec 2026). Everyone else waits
+// for the payment window.
+function paymentParagraph(env, totalDue, { payNow = false, pairTotal = null } = {}) {
   const amount = totalDue !== null ? `${totalDue} DKK` : "the amount for your classes";
+  if (pairTotal !== null && payNow) {
+    return (
+      `Please pay ${pairTotal} DKK for both of you now, in one payment, by MobilePay to Box ${env.MOBILEPAY_BOX}:\n` +
+      `${env.MOBILEPAY_URL}\nYour places are confirmed once we have received your payment.`
+    );
+  }
   const paymentOpen = copenhagenToday() >= env.PAYMENT_OPENS;
-  if (paymentOpen) {
+  if (paymentOpen || payNow) {
     return (
       `Please pay ${amount} by MobilePay to Box ${env.MOBILEPAY_BOX}:\n${env.MOBILEPAY_URL}\n` +
       `Your place is confirmed once we have received your payment.`
@@ -40,7 +49,7 @@ function roleText(role) {
 }
 
 // lines: [{ label, role, amount }]
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -57,7 +66,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `Hi ${name.split(" ")[0] || name},\n\n` +
     `Thank you for signing up with Salsa LA-Style! You are registered for:\n\n${classLines}\n` +
     pairText +
-    `\n${paymentParagraph(env, totalDue)}\n\n` +
+    `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
     `Classes are at Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +
     `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;

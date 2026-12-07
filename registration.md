@@ -159,7 +159,10 @@ document.addEventListener('DOMContentLoaded', function() {
                             });
                         } catch (e) { /* analytics push must not block redirect */ }
                         // The total due, as computed by the server, for the success page.
-                        window.location.href = 'success.html' + (typeof data.amount === 'number' ? '?amount=' + data.amount : '');
+                        const next = new URLSearchParams();
+                        if (typeof data.amount === 'number') next.set('amount', data.amount);
+                        if (data.payNow) next.set('pay', 'now');   // Beginners only: pay straight away
+                        window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
                         throw new Error(data.error || 'Submission failed');
                     }

@@ -219,6 +219,18 @@ export async function handleRegistration(request, env, data) {
     }
   }
 
+  // Pay straight away: every With a Friend pair, and a sign-up made only of
+  // PAY_NOW_COURSES (Beginners). Anything mixed pays in the normal window.
+  const payNowCodes = clean(env.PAY_NOW_COURSES).split(",").map((x) => x.trim()).filter(Boolean);
+  const payNow = isPair || (courses.length > 0 && courses.every((c) => c && payNowCodes.includes(c.code)));
+
+  // The pair's combined price, for "one payment for both of you" in the mail.
+  let pairTotal = null;
+  if (isPair) {
+    const each = people.map((p) => priceSignup([{ course: courses[0], young: p.young }], env, { pair: true })[0].amount);
+    pairTotal = each.every((a) => a !== null) ? each.reduce((s, a) => s + a, 0) : null;
+  }
+
   let pairId = null;
   let pairRef = null;
   if (isPair) {
@@ -288,6 +300,8 @@ export async function handleRegistration(request, env, data) {
       totalDue: lines.some((l) => l.amount === null) ? null : total,
       pairRef,
       partnerName: isPair ? people[1 - i].name : null,
+      payNow,
+      pairTotal,
     });
     // A resubmit of something already registered sends nothing again, and no
     // address gets more than a few mails a day through the form.
@@ -314,5 +328,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow };
 }
