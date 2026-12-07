@@ -687,3 +687,8 @@ button[type="submit"]:disabled,
   opacity: 0.75;
 }
 #invite::placeholder { text-transform: none; }
+
+/* "You were invited by NAME" under the refer-a-friend code field. */
+.invite-note { margin: 8px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 15px; }
+.invite-note.ok { background: var(--chip, #FFE8D6); }
+.invite-note.bad { background: #fdecea; color: #8a1c12; }
