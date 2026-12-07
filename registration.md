@@ -158,7 +158,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                 referral: window.SLSReferral || ''
                             });
                         } catch (e) { /* analytics push must not block redirect */ }
-                        window.location.href = 'success.html';
+                        // The total due, as computed by the server, for the success page.
+                        window.location.href = 'success.html' + (typeof data.amount === 'number' ? '?amount=' + data.amount : '');
                     } else {
                         throw new Error(data.error || 'Submission failed');
                     }
