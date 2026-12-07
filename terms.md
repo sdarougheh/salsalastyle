@@ -7,7 +7,7 @@ title: Terms and Conditions
 
 <h1>Terms and Conditions</h1>
 
-<p><strong>Last updated: December 14, 2024</strong></p>
+<p><strong>Last updated: December 7, 2026</strong></p>
 
 <p>By registering for classes at Salsa LA Style, you agree to the following terms and conditions:</p>
 
@@ -15,9 +15,11 @@ title: Terms and Conditions
 
 <p>Registration for classes is confirmed upon receipt of full payment. Prices are listed on our website and depend on age: prices for participants aged 30 and over include 25% Danish VAT, while dance teaching for participants under 30 is VAT-exempt.</p>
 
-<h2>2. Refunds and Transfers</h2>
+<h2>2. Right of Withdrawal, Refunds and Transfers</h2>
 
-<p><strong>All class payments are non-refundable.</strong> You may transfer your class registration to another person that has the same age status (younger/older than 30 years). This transferal has to occur before the first date of the class. Please inform us by email at <a href="mailto:salsalastyledk@gmail.com">salsalastyledk@gmail.com</a> if that happens.</p>
+<p><strong>No right of withdrawal.</strong> Our classes, workshops and social events are leisure activities held on specific dates or in a specific period. Under the Danish Consumer Contracts Act (forbrugeraftaleloven) § 18, stk. 2, nr. 12, the 14-day right of withdrawal therefore does not apply once your registration is confirmed.</p>
+
+<p><strong>All class payments are non-refundable.</strong> You may transfer your class registration to another person that has the same age status (younger/older than 30 years). This transferal has to occur before the first date of the class. Please inform us by email at <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a> if that happens.</p>
 
 <h2>3. Liability and Assumption of Risk</h2>
 
@@ -60,20 +62,26 @@ title: Terms and Conditions
 
 <p>We reserve the right to modify these terms and conditions at any time. Changes will be posted on our website with an updated date. Continued participation in classes after changes are posted constitutes acceptance of the modified terms.</p>
 
-<h2>7. Governing Law</h2>
+<h2>7. Complaints</h2>
+
+<p>If you are unhappy with a class or with your purchase, please write to us first at <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a>. We will reply as soon as possible and try to find a solution with you.</p>
+
+<p>If we cannot agree, you can complain to <a href="https://naevneneshus.dk" target="_blank" rel="noopener">Nævnenes Hus</a>, Toldboden 2, 8800 Viborg, the Danish public body for consumer complaints.</p>
+
+<h2>8. Governing Law</h2>
 
 <p>These terms and conditions are governed by Danish law. Any disputes arising from these terms shall be subject to the exclusive jurisdiction of Danish courts.</p>
 
-<h2>8. Contact</h2>
+<h2>9. Contact</h2>
 
 <p>If you have any questions about these terms and conditions, please contact us:</p>
 
 <p>
 <strong>Salsa LA Style</strong><br>
-Email: <a href="mailto:salsalastyledk@gmail.com">salsalastyledk@gmail.com</a>
+Email: <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a>
 </p>
 
-<h2>9. Acceptance</h2>
+<h2>10. Acceptance</h2>
 
 <p>By registering for classes and making payment, you acknowledge that you have read, understood, and agree to be bound by these terms and conditions.</p>
 
