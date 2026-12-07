@@ -15,7 +15,6 @@ function Nav() {
         <a href="/#schedule">Classes</a>
         <a href="/#events">Events</a>
         <a href="/faq">FAQ</a>
-        <a href="/payments">Payments</a>
         <a href="/about">About</a>
         <a href="/registration" className="nav-link-register">Register</a>
       </div>
@@ -34,7 +33,6 @@ function Nav() {
         </a>
       </div>
       <div className="nav-mobile-links">
-        <a href="/payments">Payments</a>
         <a href="/about">About</a>
         <a className="nav-mobile-soc" href="https://instagram.com/salsalastyle" aria-label="Instagram" target="_blank" rel="noreferrer">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

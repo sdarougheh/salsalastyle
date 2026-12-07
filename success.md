@@ -24,7 +24,19 @@ Please MobilePay the total to Box {{ site.mobilepay.classes.box }}
 (<a href="{{ site.mobilepay.classes.url }}" target="_blank">link</a>).
 </p>
 {% endcapture %}
+{%- comment -%}
+A Beginners-only sign-up pays straight away (?pay=now from the form); every
+other sign-up waits for the payment window.
+{%- endcomment -%}
+<div id="payNowBox" hidden>
+<p class="payment-now-note">
+<strong>Please pay now</strong> to keep your place: MobilePay the total to
+Box {{ site.mobilepay.classes.box }} (<a href="{{ site.mobilepay.classes.url }}" target="_blank">link</a>).
+</p>
+</div>
+<div id="payLaterBox">
 {% include payment_window.html pay=pay %}
+</div>
 
 <p>
 To register for more courses, please return to <a href="/registration">registration</a>.
@@ -33,7 +45,12 @@ To register for more courses, please return to <a href="/registration">registrat
 <script>
 // The registration form passes the total the server computed as ?amount=.
 (function () {
-  var amount = parseInt(new URLSearchParams(window.location.search).get('amount'), 10);
+  var q = new URLSearchParams(window.location.search);
+  if (q.get('pay') === 'now') {
+    document.getElementById('payNowBox').hidden = false;
+    document.getElementById('payLaterBox').hidden = true;
+  }
+  var amount = parseInt(q.get('amount'), 10);
   if (amount > 0) {
     document.getElementById('totalValue').textContent = amount + ' DKK';
     document.getElementById('totalBox').hidden = false;

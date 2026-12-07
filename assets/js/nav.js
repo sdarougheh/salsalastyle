@@ -27,8 +27,6 @@ function Nav() {
   }, "Events"), /*#__PURE__*/React.createElement("a", {
     href: "/faq"
   }, "FAQ"), /*#__PURE__*/React.createElement("a", {
-    href: "/payments"
-  }, "Payments"), /*#__PURE__*/React.createElement("a", {
     href: "/about"
   }, "About"), /*#__PURE__*/React.createElement("a", {
     href: "/registration",
@@ -84,8 +82,6 @@ function Nav() {
   })))), /*#__PURE__*/React.createElement("div", {
     className: "nav-mobile-links"
   }, /*#__PURE__*/React.createElement("a", {
-    href: "/payments"
-  }, "Payments"), /*#__PURE__*/React.createElement("a", {
     href: "/about"
   }, "About"), /*#__PURE__*/React.createElement("a", {
     className: "nav-mobile-soc",
