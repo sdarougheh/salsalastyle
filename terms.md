@@ -9,6 +9,10 @@ title: Terms and Conditions
 
 <p><strong>Last updated: December 7, 2026</strong></p>
 
+<p>These terms apply to agreements between you and <strong>Salsa LA Style</strong>, Kronprinsesse Sofies Vej 20, 4. 4, 2000 Frederiksberg, CVR 46104986, phone +45 21 24 63 59, email <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a>.</p>
+
+<p>Classes, workshops and social events take place at Inflow Studio, Heimdalsgade 35, 2200 København N, unless the class or event page says otherwise. Dates and times are listed on each class or event page and in your confirmation email.</p>
+
 <p>By registering for classes at Salsa LA Style, you agree to the following terms and conditions:</p>
 
 <h2>1. Class Registration and Payment</h2>
