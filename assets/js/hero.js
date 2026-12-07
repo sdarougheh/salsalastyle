@@ -272,7 +272,7 @@ function BeginnerLanding() {
     className: "beginner-friend-body"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "beginner-friend-title"
-  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together and you each pay ", fd.percent, "% less:", " ", /*#__PURE__*/React.createElement("strong", null, friendEachYoung, " DKK"), " instead of ", fd.base_young, " if you are under 30,", " ", /*#__PURE__*/React.createElement("strong", null, friendEach, " DKK"), " instead of ", fd.base, " if you are 30+. Beginners class only."), /*#__PURE__*/React.createElement("div", {
+  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together and both of you get a ", fd.percent, "% discount! This is valid for the beginners class only."), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
