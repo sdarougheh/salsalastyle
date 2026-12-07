@@ -2217,3 +2217,101 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 }
 .beginner-faq-more { margin: 1.6rem 0 0; color: var(--ink-soft); }
 .beginner-faq-more a { color: var(--accent); }
+
+/* ── Beginner landing — first class, what you learn, final call, sticky bar ── */
+.hero-cta-note { margin: 14px 0 0; font-size: 14px; color: rgba(255, 248, 239, 0.85); }
+.beginner-wide { max-width: 1100px; margin: 0 auto; }
+.beginner-h2 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-style: var(--display-italic);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(28px, 4.4vw, 44px);
+  line-height: 1.08;
+  margin: 0 0 clamp(22px, 3vw, 36px);
+}
+.beginner-steps { background: var(--bg); padding: clamp(48px, 7vw, 96px) var(--pad-x); }
+.beginner-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(18px, 2.4vw, 32px);
+}
+.beginner-steps-list li { border-top: 2px solid var(--ink); padding-top: 16px; }
+.beginner-steps-n {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.beginner-steps-list h3,
+.beginner-learn-list h3 { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+.beginner-steps-list p,
+.beginner-learn-list p { margin: 0; line-height: 1.55; color: var(--ink-soft); }
+
+.beginner-learn { background: var(--surface); padding: clamp(48px, 7vw, 96px) var(--pad-x); }
+.beginner-learn-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+}
+.beginner-learn-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.beginner-learn-list { list-style: none; margin: 0; padding: 0; }
+.beginner-learn-list li { padding: 16px 0; border-top: 1px solid var(--line); }
+.beginner-learn-list li:last-child { border-bottom: 1px solid var(--line); }
+
+.beginner-gift { background: var(--bg); padding: clamp(22px, 3.5vw, 40px) var(--pad-x); border-top: 1px solid var(--line); }
+.beginner-gift-icon { flex: 0 0 auto; width: 54px; height: 54px; color: var(--accent); }
+.beginner-gift .hero-cta-row { margin-top: 20px; }
+
+.beginner-final { background: var(--ink); color: #FFF8EF; padding: clamp(56px, 8vw, 110px) var(--pad-x); text-align: center; }
+.beginner-final-inner { max-width: 820px; margin: 0 auto; }
+.beginner-final .beginner-h2 { margin-bottom: 14px; }
+.beginner-final p { margin: 0; color: rgba(255, 248, 239, 0.8); line-height: 1.6; }
+
+.beginner-sticky { display: none; }
+
+@media (max-width: 900px) {
+  .beginner-steps-list { grid-template-columns: repeat(2, 1fr); }
+  .beginner-learn-grid { grid-template-columns: 1fr; }
+  .beginner-learn-photo img { aspect-ratio: 3 / 2; }
+}
+@media (max-width: 760px) {
+  .beginner-steps-list { grid-template-columns: 1fr; }
+  /* The sign-up button first and full width on a phone. */
+  .hero-beginner .hero-cta-row { flex-direction: column; align-items: stretch; }
+  .hero-beginner .hero-cta-row .btn,
+  .beginner-final .hero-cta-row .btn { justify-content: center; }
+  .beginner-final .hero-cta-row { flex-direction: column; align-items: stretch; }
+  .beginner-sticky {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 50;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 24px rgba(31, 20, 16, 0.12);
+    font-size: 14px;
+    font-weight: 600;
+    transform: translateY(110%);
+    transition: transform 0.25s ease;
+  }
+  .beginner-sticky.is-on { transform: none; }
+  .beginner-sticky .btn { padding: 11px 20px; }
+  .app:has(.beginner-sticky) .footer { padding-bottom: 84px; }
+}
