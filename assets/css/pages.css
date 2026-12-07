@@ -650,14 +650,16 @@ button[type="submit"]:disabled,
    once the class is ticked. */
 .class-option {
   display: flex;
+  flex-wrap: wrap;            /* on a narrow phone the picker drops below the class */
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   min-height: 40px;
 }
 .class-option .class-role {
-  flex: 0 0 160px;
-  width: 160px;
+  flex: 0 0 auto;
+  width: auto;                /* as wide as its longest option, never clipped */
+  min-width: 150px;
   margin: 0;
 }
 .class-option .class-role[hidden] { display: none !important; }
