@@ -78,6 +78,12 @@ friend_discount:
   base_young: 600              # DKK, under 30, before the discount
   class: "Beginners New Year 2027"   # value written to the registrations sheet
 
+# Refer a friend: the amount a new friend gets off, and the inviting student
+# gets back once the friend has paid. Keep in step with REFERRAL_DISCOUNT_DKK
+# in _backend/wrangler.toml.
+referral:
+  discount: 150
+
 # Where every registration form posts: the Cloudflare Worker in _backend/
 # (database D1, admin page on Saman's Mac). The old Apps Script accepts the
 # same payloads and answers {result, error, pairId}.
