@@ -353,6 +353,9 @@ function GiftLanding() {
   const eachYoung = Math.round((((fd.base_young || fd.base) || 0) * (100 - (fd.percent || 0))) / 100);
   const perClass = function (amount) { return weeks ? Math.round(amount / weeks) : 0; };
   const GIVE = "/registration_friend?gift=1";
+  const instagram =
+    (((window.COPY || {}).footer || {}).social || {}).instagram ||
+    "https://instagram.com/salsalastyle";
 
   const [stuck, setStuck] = React.useState(false);
   React.useEffect(function () {
@@ -403,7 +406,7 @@ function GiftLanding() {
             </ul>
             <div className="hero-cta-row">
               <Button href={GIVE} variant="primary">Give the course</Button>
-              <Button href="/beginner/" variant="ghost" arrow={false}>What the class is like</Button>
+              <Button href={instagram} variant="ghost" target="_blank" arrow={false}>What the class is like</Button>
             </div>
             <p className="gift-cta-note">No experience and no dance shoes needed. Partners rotate in class, so you dance with everyone, and with each other.</p>
           </div>
