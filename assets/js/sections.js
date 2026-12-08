@@ -377,10 +377,10 @@ function Register() {
     className: "register-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: (c.cta_primary || {}).href
-  }, (c.cta_primary || {}).label), /*#__PURE__*/React.createElement(Button, {
-    href: (c.cta_secondary || {}).href,
+  }, (c.cta_primary || {}).label), c.cta_secondary && /*#__PURE__*/React.createElement(Button, {
+    href: c.cta_secondary.href,
     variant: "ghost-light"
-  }, (c.cta_secondary || {}).label))));
+  }, c.cta_secondary.label))));
 }
 function Footer() {
   const f = window.COPY && window.COPY.footer || {};
