@@ -383,6 +383,7 @@ function GiftLanding() {
     return weeks ? Math.round(amount / weeks) : 0;
   };
   const GIVE = "/registration_friend?gift=1";
+  const instagram = (((window.COPY || {}).footer || {}).social || {}).instagram || "https://instagram.com/salsalastyle";
   const [stuck, setStuck] = React.useState(false);
   React.useEffect(function () {
     const onScroll = function () {
@@ -457,8 +458,9 @@ function GiftLanding() {
     href: GIVE,
     variant: "primary"
   }, "Give the course"), /*#__PURE__*/React.createElement(Button, {
-    href: "/beginner/",
+    href: instagram,
     variant: "ghost",
+    target: "_blank",
     arrow: false
   }, "What the class is like")), /*#__PURE__*/React.createElement("p", {
     className: "gift-cta-note"
