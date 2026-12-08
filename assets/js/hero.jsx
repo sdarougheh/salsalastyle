@@ -92,6 +92,13 @@ function BeginnerLanding() {
   const friendEach = friendOn ? Math.round((fd.base * (100 - fd.percent)) / 100) : 0;
   const friendEachYoung = friendOn ? Math.round(((fd.base_young || fd.base) * (100 - fd.percent)) / 100) : 0;
 
+  // What one class costs: the course price spread over its weeks. Shown next
+  // to the full price, because "100 DKK a class" is easier to say yes to.
+  const perClass = function (amount) { return taught ? Math.round(amount / taught) : 0; };
+  const classYoung = single ? perClass(parseInt(single.student, 10)) : 0;
+  const class30 = single ? perClass(parseInt(single.regular, 10)) : 0;
+  const perClassOn = classYoung > 0 && class30 > 0;
+
   // An ad can pick the headline it lands on with ?h=<key>, so the page says
   // what the ad said. Unknown or missing keys get the default.
   const HEADLINES = {
@@ -162,13 +169,19 @@ function BeginnerLanding() {
             </li>
             <li>
               <span className="hero-facts-label">Price</span>
-              <span>{priceText}</span>
+              <span>
+                {priceText}
+                {perClassOn && (
+                  <strong className="hero-facts-per"> That is {classYoung} DKK per class under 30, {class30} DKK for 30+.</strong>
+                )}
+              </span>
             </li>
             {friendOn && (
               <li>
                 <span className="hero-facts-label">With a friend</span>
                 <span>
                   {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together
+                  {perClassOn && (" (" + perClass(friendEachYoung) + " / " + perClass(friendEach) + " DKK per class)")}
                 </span>
               </li>
             )}
@@ -192,7 +205,10 @@ function BeginnerLanding() {
               See a class on Instagram
             </Button>
           </div>
-          <p className="hero-cta-note">Name and email, one minute. No partner needed.</p>
+          <p className="hero-cta-note">
+            {perClassOn && (taught + " weeks, one hour a week, from " + classYoung + " DKK per class. ")}
+            Name and email, one minute.
+          </p>
         </div>
       </header>
 
@@ -301,6 +317,11 @@ function BeginnerLanding() {
         <div className="beginner-final-inner">
           <h2 className="beginner-h2">Thursdays at 19:00. {datesText}.</h2>
           <p>{location}. {priceText}.</p>
+          {perClassOn && (
+            <p className="beginner-final-per">
+              {taught} one-hour classes: {classYoung} DKK per class under 30, {class30} DKK for 30+.
+            </p>
+          )}
           <div className="hero-cta-row hero-cta-center">
             <Button href={SIGNUP} variant="primary">Sign up</Button>
             {friendOn && (

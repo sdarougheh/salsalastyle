@@ -2315,3 +2315,7 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   .beginner-sticky .btn { padding: 11px 20px; }
   .app:has(.beginner-sticky) .footer { padding-bottom: 84px; }
 }
+
+/* Beginner landing — the per-class price */
+.hero-facts-per { display: block; font-weight: 600; color: #FFD9B0; }
+.beginner-final p.beginner-final-per { margin-top: 10px; font-size: 18px; font-weight: 600; color: #FFD9B0; }
