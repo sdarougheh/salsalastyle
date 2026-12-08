@@ -2319,3 +2319,73 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 /* Beginner landing — the per-class price */
 .hero-facts-per { display: block; font-weight: 600; color: #FFD9B0; }
 .beginner-final p.beginner-final-per { margin-top: 10px; font-size: 18px; font-weight: 600; color: #FFD9B0; }
+
+/* ── /gift — the Christmas landing page ────────────────────────────── */
+.gift-app { --gold: #C9993B; --pine: #1F3B2D; }
+.gift-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 55% at 78% 42%, #FFE9D2 0%, rgba(255, 233, 210, 0) 70%),
+    #FCF8F2;
+}
+.gift-hero-body {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 40px) var(--pad-x) clamp(48px, 7vw, 96px);
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+.gift-kicker {
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.gift-title { color: var(--ink); font-size: clamp(44px, 6.2vw, 96px); margin-top: 0; }
+.gift-title-accent { color: var(--accent); }
+.gift-hero-lede { margin: 22px 0 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; max-width: 46ch; }
+.gift-hero .gift-facts { color: var(--ink); margin-top: 26px; }
+.gift-per { display: block; font-weight: 700; color: var(--accent); }
+.gift-cta-note { margin: 16px 0 0; font-size: 14px; color: var(--ink-soft); max-width: 52ch; line-height: 1.5; }
+.gift-hero-art { position: relative; }
+.gift-hero-art img { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; }
+.gift-star { position: absolute; color: var(--gold); line-height: 1; pointer-events: none; animation: gift-twinkle 3.2s ease-in-out infinite; }
+.gift-hero-art .gift-star-1 { top: 2%;  left: 6%;  font-size: 30px; }
+.gift-hero-art .gift-star-2 { top: 14%; right: 4%; font-size: 20px; animation-delay: 0.8s; }
+.gift-hero-art .gift-star-3 { top: 46%; left: 0;   font-size: 16px; animation-delay: 1.6s; }
+.gift-hero-art .gift-star-4 { bottom: 22%; right: 2%; font-size: 26px; animation-delay: 0.4s; }
+.gift-hero-art .gift-star-5 { bottom: 4%; left: 14%; font-size: 14px; animation-delay: 2.2s; }
+@keyframes gift-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.gift-how { background: var(--surface); }
+.gift-how .beginner-steps-n { color: var(--gold); }
+.gift-card-section { background: var(--bg); padding: clamp(48px, 7vw, 96px) var(--pad-x); }
+.gift-card-shot img {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(31, 20, 16, 0.18);
+  transform: rotate(-2deg);
+}
+.gift-card-text { margin: 0; line-height: 1.6; color: var(--ink-soft); font-size: 17px; }
+.gift-final { position: relative; overflow: hidden; background: var(--pine); }
+.gift-final .gift-star-1 { top: 16%; left: 10%; font-size: 26px; }
+.gift-final .gift-star-2 { top: 30%; right: 12%; font-size: 18px; animation-delay: 1s; }
+.gift-final .gift-star-3 { bottom: 20%; left: 20%; font-size: 14px; animation-delay: 1.8s; }
+.gift-final .gift-star-4 { bottom: 26%; right: 22%; font-size: 24px; animation-delay: 0.5s; }
+
+@media (max-width: 900px) {
+  .gift-hero-body { grid-template-columns: 1fr; }
+  .gift-hero-art { order: -1; }
+  .gift-hero-art img { max-width: 300px; }
+}
+@media (max-width: 760px) {
+  .gift-hero .hero-cta-row { flex-direction: column; align-items: stretch; }
+  .gift-hero .hero-cta-row .btn { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .gift-star { animation: none; opacity: 0.8; } }

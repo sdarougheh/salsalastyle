@@ -368,7 +368,160 @@ function BeginnerLanding() {
     variant: "primary"
   }, "Sign up")));
 }
+
+// The Christmas gift landing page (/gift): the With a Friend pair price, sold
+// as a present. Light and festive rather than the photo hero, built around the
+// ribbon drawing from the printable gift card.
+function GiftLanding() {
+  const fd = window.FRIEND_DISCOUNT || {};
+  const season = window.SEASON || {};
+  const location = ((window.COPY || {}).location || {}).address || "";
+  const weeks = (season.weeks || 6) - (season.exdates || []).length;
+  const each = Math.round((fd.base || 0) * (100 - (fd.percent || 0)) / 100);
+  const eachYoung = Math.round((fd.base_young || fd.base || 0) * (100 - (fd.percent || 0)) / 100);
+  const perClass = function (amount) {
+    return weeks ? Math.round(amount / weeks) : 0;
+  };
+  const GIVE = "/registration_friend?gift=1";
+  const [stuck, setStuck] = React.useState(false);
+  React.useEffect(function () {
+    const onScroll = function () {
+      setStuck(window.scrollY > 520);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, {
+      passive: true
+    });
+    return function () {
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+  const HOW = [{
+    t: "Sign up both of you",
+    d: "One short form for the two of you. Tick “This is a gift (surprise)”."
+  }, {
+    t: "Only you hear from us",
+    d: "The confirmation goes to you alone. The person you are giving it to gets no email."
+  }, {
+    t: "Print the gift card",
+    d: "You get a card to print and fold, with the dates and the place, and room for your names."
+  }, {
+    t: "Dance together in January",
+    d: "Six Thursday evenings, starting 7 January. No experience needed, for either of you."
+  }];
+  const stars = function (n) {
+    return Array.from({
+      length: n
+    }).map(function (_, i) {
+      return /*#__PURE__*/React.createElement("span", {
+        key: i,
+        className: "gift-star gift-star-" + (i + 1),
+        "aria-hidden": "true"
+      }, "\u2726");
+    });
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "app gift-app"
+  }, /*#__PURE__*/React.createElement("header", {
+    className: "gift-hero",
+    id: "top"
+  }, /*#__PURE__*/React.createElement(Nav, null), /*#__PURE__*/React.createElement("div", {
+    className: "gift-hero-body"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "gift-hero-text"
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "gift-kicker"
+  }, "\u2726 A Christmas present for two"), /*#__PURE__*/React.createElement("h1", {
+    className: "hero-title gift-title"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "hero-title-line"
+  }, "Give salsa"), /*#__PURE__*/React.createElement("span", {
+    className: "hero-title-line gift-title-accent"
+  }, "for Christmas")), /*#__PURE__*/React.createElement("p", {
+    className: "gift-hero-lede"
+  }, "A present you open together: six Thursday evenings learning to dance salsa, you and a friend (or special someone)."), /*#__PURE__*/React.createElement("ul", {
+    className: "hero-facts gift-facts"
+  }, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+    className: "hero-facts-label"
+  }, "What"), /*#__PURE__*/React.createElement("span", null, "Beginners salsa course for two, ", weeks, " weeks, one hour a week")), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+    className: "hero-facts-label"
+  }, "When"), /*#__PURE__*/React.createElement("span", null, "Thursdays 19:00\u201320:00, from 7 January")), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+    className: "hero-facts-label"
+  }, "Where"), /*#__PURE__*/React.createElement("span", null, location)), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+    className: "hero-facts-label"
+  }, "Price"), /*#__PURE__*/React.createElement("span", null, eachYoung, " DKK per person under 30 \xB7 ", each, " DKK per person 30+ (incl. VAT), ", fd.percent, "% off for both of you.", /*#__PURE__*/React.createElement("strong", {
+    className: "gift-per"
+  }, " That is ", perClass(eachYoung), " DKK per class under 30, ", perClass(each), " DKK for 30+.")))), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: GIVE,
+    variant: "primary"
+  }, "Give the course"), /*#__PURE__*/React.createElement(Button, {
+    href: "/beginner/",
+    variant: "ghost",
+    arrow: false
+  }, "What the class is like")), /*#__PURE__*/React.createElement("p", {
+    className: "gift-cta-note"
+  }, "No experience and no dance shoes needed. Partners rotate in class, so you dance with everyone, and with each other.")), /*#__PURE__*/React.createElement("div", {
+    className: "gift-hero-art"
+  }, stars(5), /*#__PURE__*/React.createElement("img", {
+    src: "/assets/gift/ribbon-dancers.webp",
+    alt: "A gift ribbon unwinding into a couple dancing salsa above a wrapped present"
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "beginner-steps gift-how",
+    id: "how"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-wide"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "How the gift works"), /*#__PURE__*/React.createElement("ol", {
+    className: "beginner-steps-list"
+  }, HOW.map(function (x, i) {
+    return /*#__PURE__*/React.createElement("li", {
+      key: i
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "beginner-steps-n"
+    }, i + 1), /*#__PURE__*/React.createElement("h3", null, x.t), /*#__PURE__*/React.createElement("p", null, x.d));
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "gift-card-section",
+    id: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-wide beginner-learn-grid"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "gift-card-shot"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: "/assets/gift/gift-card-preview.jpg",
+    alt: "The printable gift card: a folded card with the ribbon dancers on the front and the course dates inside",
+    loading: "lazy"
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "Something to put under the tree"), /*#__PURE__*/React.createElement("p", {
+    className: "gift-card-text"
+  }, "Right after you sign up you can download the gift card. Print it on one sheet of A4, fold it in half, and write your names on the back. It has the dates, the time and the place, and no price."), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: GIVE,
+    variant: "primary"
+  }, "Give the course"))))), /*#__PURE__*/React.createElement("section", {
+    className: "beginner-final gift-final"
+  }, stars(4), /*#__PURE__*/React.createElement("div", {
+    className: "beginner-final-inner"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "Merry Christmas. You\u2019re going dancing."), /*#__PURE__*/React.createElement("p", null, "Thursdays at 19:00, ", weeks, " weeks from 7 January. ", location, "."), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row hero-cta-center"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: GIVE,
+    variant: "primary"
+  }, "Give the course")))), /*#__PURE__*/React.createElement(Footer, null), /*#__PURE__*/React.createElement("div", {
+    className: "beginner-sticky" + (stuck ? " is-on" : "")
+  }, /*#__PURE__*/React.createElement("span", null, "Salsa for two \xB7 from 7 January"), /*#__PURE__*/React.createElement(Button, {
+    href: GIVE,
+    variant: "primary"
+  }, "Give the course")));
+}
 Object.assign(window, {
   HeroFullbleed,
-  BeginnerLanding
+  BeginnerLanding,
+  GiftLanding
 });
