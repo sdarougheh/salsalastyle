@@ -296,6 +296,11 @@ function Pricing() {
     dangerouslySetInnerHTML: {
       __html: c.dropin_callout
     }
+  }), c.vat_callout && /*#__PURE__*/React.createElement("p", {
+    className: "pricing-dropin",
+    dangerouslySetInnerHTML: {
+      __html: c.vat_callout
+    }
   })), /*#__PURE__*/React.createElement("div", {
     className: "pricing-grid"
   }, PRICING.map(p => /*#__PURE__*/React.createElement("article", {

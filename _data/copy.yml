@@ -55,6 +55,8 @@ pricing:
   title: "New Year 2027 pricing."
   dropin_callout: >
     Drop in for a single class — 100 DKK under 30 / 125 DKK for 30+ (incl. VAT).
+  vat_callout: >
+    30 or over and paying from 1 January? You can deduct the course fee in your taxes. <a href="/faq#vat-deduction">Here's how</a>.
 
 register:
   kicker: "Ready when you are"

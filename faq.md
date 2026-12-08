@@ -4,7 +4,8 @@ title: FAQ
 ---
 
 {% for item in site.data.faq %}
-## {{ item.q }}
+## {{ item.q }}{% if item.id %}
+{: #{{ item.id }}}{% endif %}
 
 {{ item.a }}
 
@@ -22,7 +23,7 @@ title: FAQ
     {
       "@type": "Question",
       "name": {{ item.q | jsonify }},
-      "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | jsonify }} }
+      "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | markdownify | strip_html | strip | jsonify }} }
     }{%- unless forloop.last -%},{%- endunless -%}
     {%- endfor -%}
   ]

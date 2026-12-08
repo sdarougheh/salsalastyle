@@ -16,3 +16,19 @@
   # Kept off the /beginner landing page so it doesn't undercut season sign-ups
   # (single-class seekers are routed to ask us via Instagram DM instead).
   hide_on_beginner: true
+- id: "vat-deduction"
+  q: "I'm 30 or over. Can I deduct the course fee in my taxes?"
+  # Kept off the /beginner accordion: tax detail, not a reason to sign up.
+  hide_on_beginner: true
+  # Checked 8 Dec 2026 against skat.dk and ligningsloven § 8 Z (LOV nr. 1000 of
+  # 17 Nov 2026). Review every January: the cap is indexed each year.
+  a: |
+    Yes, if you pay in 2027. Adults can deduct what they pay for exercise classes at commercial, VAT-registered providers, and dance classes at a dance school like ours count. In Danish it is called *fradrag for motion og musikundervisning*.
+
+    - **Who:** you turn 30 or are older by 31 December of the year you pay. (Under 30 when you sign up? You pay our lower, VAT-free price.)
+    - **When you pay matters:** the deduction belongs to the year you pay, not the year of the classes, and we must be VAT-registered on the day you pay. We are VAT-registered from 1 January 2027, so payments from that date count. Payments made in December 2026 cannot be deducted.
+    - **How much:** up to 1,800 kr per person for 2027. That is one limit for everything together: dance classes, gym and music lessons. It is a deduction, not a refund: it lowers your tax by about 26% of the amount, so a 750 kr course saves you about 195 kr.
+    - **How:** log in to [TastSelv on skat.dk](https://skat.dk), open your *forskudsopgørelse* (preliminary income assessment), choose 2027, search for field **421** "Fradrag for motion og musikundervisning", enter what you paid including VAT (at most 1,800 kr), then click *Beregn* and *Godkend*. You must also enter it yourself on your *årsopgørelse* (annual tax statement) the following spring; you can also skip the forskudsopgørelse and enter it only there.
+    - **Proof:** pay electronically (MobilePay is fine) and keep our confirmation email and your MobilePay receipt. Need a statement with our CVR number, the course and what you paid? Email us at info@salsalastyle.dk.
+
+    General information, not tax advice. See [skat.dk](https://skat.dk/borger/fradrag/fradrag-for-motion-og-musikundervisning) for the full rules (checked December 2026).

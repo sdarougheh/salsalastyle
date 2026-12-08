@@ -270,6 +270,9 @@ function Pricing() {
         {c.dropin_callout && (
           <p className="pricing-dropin" dangerouslySetInnerHTML={{ __html: c.dropin_callout }} />
         )}
+        {c.vat_callout && (
+          <p className="pricing-dropin" dangerouslySetInnerHTML={{ __html: c.vat_callout }} />
+        )}
       </div>
       <div className="pricing-grid">
         {PRICING.map((p) => (
