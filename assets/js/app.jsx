@@ -54,6 +54,7 @@ function App() {
             <div className="mobile-frame-screen">
               <div className="mobile-frame-notch" />
               <HeroFullbleed />
+              <Reviews />
               <WednesdayClasses />
               <Classes />
               <Location />
@@ -67,6 +68,7 @@ function App() {
       ) : (
         <>
           <HeroFullbleed />
+          <Reviews />
           <WednesdayClasses />
           <Classes />
           <Location />

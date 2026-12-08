@@ -1,0 +1,27 @@
+# Google reviews for the small "What our students say" strip under the hero
+# (home and /beginner). Each visit shows ONE quote picked at random from the
+# list below, plus a link to the full list on Google.
+#
+# Typed in from the Google Business Profile. Keep every review that has text
+# (not only favourites) and update `rating` and `count` when they change.
+# Quotes are word for word; `translated: true` marks Google's English
+# translation of a Danish review.
+rating: "5.0"
+count: 10
+checked: 2026-12-08
+url: "https://search.google.com/local/reviews?placeid=ChIJW_bUwtphw2sRk3ETUtds0iI"
+quotes:
+  - text: "So glad I joined, this is so much fun! Great teaching and a very inviting learning environment for beginners and intermediates."
+    name: "Oriol"
+  - text: "Love the place, great instructors – of course I’m gonna sign up for the next classes!"
+    name: "Antonie"
+  - text: "Good attention to details, and good teaching, recommended."
+    name: "Abdelaziz"
+  - text: "Best LA school in Copenhagen!"
+    name: "Alexandre"
+  - text: "Excellent teaching where you really feel like you’re moving forward! Highly recommended."
+    name: "Jesper"
+    translated: true
+  - text: "Super cool and fun, definitely recommended from here."
+    name: "Anders"
+    translated: true

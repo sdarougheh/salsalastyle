@@ -212,6 +212,8 @@ function BeginnerLanding() {
         </div>
       </header>
 
+      <Reviews />
+
       <section className="beginner-steps" id="first-class">
         <div className="beginner-wide">
           <h2 className="beginner-h2">Your first class</h2>

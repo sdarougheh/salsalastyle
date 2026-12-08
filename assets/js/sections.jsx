@@ -193,6 +193,42 @@ function Location() {
   );
 }
 
+// ---------- Google reviews strip ----------
+// A slim band under the hero: one Google review, picked at random on each
+// visit, the rating, and a link to the full list on Google. Content lives in
+// _data/reviews.yml.
+function Reviews() {
+  const r = window.REVIEWS || {};
+  const quotes = r.quotes || [];
+  // Picked once per page load, so it does not change while the visitor reads.
+  const [pick] = React.useState(() => Math.floor(Math.random() * quotes.length));
+  if (!r.url || !r.rating || !r.count || !quotes.length) return null;
+  const q = quotes[pick];
+  const stars = "★★★★★".slice(0, Math.round(parseFloat(r.rating)) || 5);
+  return (
+    <section className="reviews" aria-label="What our students say">
+      <div className="reviews-inner">
+        <div className="reviews-main">
+          <h2 className="reviews-title">What our students say</h2>
+          <p className="reviews-quote">
+            <q>{q.text}</q>
+            <cite>
+              {q.name}
+              {q.translated && <span className="reviews-translated"> · translated from Danish</span>}
+            </cite>
+          </p>
+        </div>
+        <a className="reviews-all" href={r.url} target="_blank" rel="noopener">
+          <span className="reviews-score">
+            <span className="reviews-stars" role="img" aria-label={r.rating + " out of 5 stars"}>{stars}</span> {r.rating}
+          </span>
+          <span className="reviews-all-text">All {r.count} reviews on Google <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 // ---------- Levels strip ----------
 function Classes() {
   return (

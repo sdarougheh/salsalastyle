@@ -199,6 +199,49 @@ function Location() {
   }, c.cta_label)));
 }
 
+// ---------- Google reviews strip ----------
+// A slim band under the hero: one Google review, picked at random on each
+// visit, the rating, and a link to the full list on Google. Content lives in
+// _data/reviews.yml.
+function Reviews() {
+  const r = window.REVIEWS || {};
+  const quotes = r.quotes || [];
+  // Picked once per page load, so it does not change while the visitor reads.
+  const [pick] = React.useState(() => Math.floor(Math.random() * quotes.length));
+  if (!r.url || !r.rating || !r.count || !quotes.length) return null;
+  const q = quotes[pick];
+  const stars = "★★★★★".slice(0, Math.round(parseFloat(r.rating)) || 5);
+  return /*#__PURE__*/React.createElement("section", {
+    className: "reviews",
+    "aria-label": "What our students say"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "reviews-inner"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "reviews-main"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "reviews-title"
+  }, "What our students say"), /*#__PURE__*/React.createElement("p", {
+    className: "reviews-quote"
+  }, /*#__PURE__*/React.createElement("q", null, q.text), /*#__PURE__*/React.createElement("cite", null, q.name, q.translated && /*#__PURE__*/React.createElement("span", {
+    className: "reviews-translated"
+  }, " \xB7 translated from Danish")))), /*#__PURE__*/React.createElement("a", {
+    className: "reviews-all",
+    href: r.url,
+    target: "_blank",
+    rel: "noopener"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "reviews-score"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "reviews-stars",
+    role: "img",
+    "aria-label": r.rating + " out of 5 stars"
+  }, stars), " ", r.rating), /*#__PURE__*/React.createElement("span", {
+    className: "reviews-all-text"
+  }, "All ", r.count, " reviews on Google ", /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true"
+  }, "\u2192")))));
+}
+
 // ---------- Levels strip ----------
 function Classes() {
   return /*#__PURE__*/React.createElement("section", {
