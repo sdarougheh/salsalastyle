@@ -2389,3 +2389,63 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   .gift-hero .hero-cta-row .btn { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .gift-star { animation: none; opacity: 0.8; } }
+
+/* ---------- Google reviews strip (under the hero) ---------- */
+.reviews {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 16px var(--pad-x);
+}
+.reviews-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+.reviews-title {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.reviews-quote {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.reviews-quote q { quotes: "“" "”"; }
+.reviews-quote cite {
+  margin-left: 8px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.reviews-quote cite::before { content: "— "; font-weight: 400; color: var(--ink-soft); }
+.reviews-translated { font-weight: 400; color: var(--ink-soft); }
+.reviews-all {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.reviews-score { font-weight: 600; }
+.reviews-stars { color: var(--accent-2); letter-spacing: 2px; }
+.reviews-all-text { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.reviews-all:hover .reviews-all-text { color: var(--accent); text-decoration-color: var(--accent); }
+@media (max-width: 760px) {
+  .reviews { padding: 14px var(--pad-x); }
+  .reviews-inner { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .reviews-all { flex-direction: row; align-items: baseline; gap: 10px; }
+}

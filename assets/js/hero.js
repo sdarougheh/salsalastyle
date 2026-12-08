@@ -233,7 +233,7 @@ function BeginnerLanding() {
     stroke: "none"
   })), "See a class on Instagram")), /*#__PURE__*/React.createElement("p", {
     className: "hero-cta-note"
-  }, perClassOn && taught + " weeks, one hour a week, from " + classYoung + " DKK per class. ", "Name and email, one minute."))), /*#__PURE__*/React.createElement("section", {
+  }, perClassOn && taught + " weeks, one hour a week, from " + classYoung + " DKK per class. ", "Name and email, one minute."))), /*#__PURE__*/React.createElement(Reviews, null), /*#__PURE__*/React.createElement("section", {
     className: "beginner-steps",
     id: "first-class"
   }, /*#__PURE__*/React.createElement("div", {
