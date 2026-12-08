@@ -178,10 +178,12 @@ function readPerson(raw) {
 }
 
 // ---------- Refer a friend (decided 7 Dec 2026) ----------
-// Every person gets a personal invite code, shown in their confirmation mail.
-// A NEW person (email never seen before) signing up with someone's code gets
-// REFERRAL_DISCOUNT_DKK off; once they have paid, the code's owner is owed the
-// same amount back (admin page: referral payouts). Not for With a Friend pairs.
+// Every person gets a personal invite code (sent to current students in a
+// separate mail, not in the confirmation). A NEW person (email never seen
+// before) signing up with someone's code gets REFERRAL_DISCOUNT_DKK off; once
+// they have paid, the code's owner is owed the same amount ("owed"), and it is
+// taken off their next sign-up automatically ("credited", 8 Dec 2026). Paying
+// it out by hand stays for exceptions (admin page). Not for With a Friend pairs.
 
 export async function ensureInviteCode(db, personId) {
   const have = await db.prepare(`SELECT code FROM invite_code WHERE person_id = ?`).bind(personId).first();
@@ -320,6 +322,7 @@ export async function handleRegistration(request, env, data) {
     ? !!(await db.prepare(`SELECT 1 FROM person_email WHERE email = ?`).bind(people[0].email).first())
     : true;
   let inviteApplied = false;
+  let totalCredit = 0;
 
   let newRegistrations = 0;
   const ownerLines = [];
@@ -334,6 +337,16 @@ export async function handleRegistration(request, env, data) {
     const myInviteCode = await ensureInviteCode(db, personId);
     // The invite discount comes off the first newly booked, priced class.
     let inviteOpen = !isPair && referrer && !wasKnown && referrer.person_id !== personId;
+    // What this person is owed for friends they invited comes off their newly
+    // booked classes, oldest first, whole credits only (a 150 credit is never
+    // split). Not in pairs: their price is one shared payment.
+    const credits = isPair ? [] : (await db
+      .prepare(`SELECT f.referral_id, f.amount_dkk, i.full_name AS friend_name FROM referral f
+                JOIN person_identity i ON i.person_id = f.referee_person_id
+                WHERE f.referrer_person_id = ? AND f.status = 'owed' ORDER BY f.owed_at, f.referral_id`)
+      .bind(personId).all()).results;
+    const creditedNames = [];
+    let creditTotal = 0;
 
     const lines = [];
     let total = 0;
@@ -353,13 +366,36 @@ export async function handleRegistration(request, env, data) {
         rule += `+invite-${discountDkk}`;
         inviteOpen = false;
       }
+      const claimed = [];
+      if (!existing && course && course.kind === "class" && amount !== null) {
+        while (credits.length && amount >= credits[0].amount_dkk) {
+          const c = credits.shift();
+          // Claim it first, so two sign-ups at once cannot both use it.
+          const ok = await db
+            .prepare(`UPDATE referral SET status = 'credited', credited_at = datetime('now') WHERE referral_id = ? AND status = 'owed' RETURNING referral_id`)
+            .bind(c.referral_id).first();
+          if (!ok) continue;
+          amount -= c.amount_dkk;
+          claimed.push(c);
+        }
+        if (claimed.length) {
+          const sum = claimed.reduce((t, c) => t + c.amount_dkk, 0);
+          rule += `+credit-${sum}`;
+          creditTotal += sum;
+          creditedNames.push(...claimed.map((c) => (c.friend_name || "").split(" ")[0]));
+        }
+      }
       if (!existing) {
         inserted++;
-        await insertRegistration(db, {
+        const regId = await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
           pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
-          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined }, comments: commentsFor(i), postedLabel: label,
+          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
+          comments: commentsFor(i), postedLabel: label,
         });
+        for (const c of claimed) {
+          await db.prepare(`UPDATE referral SET credited_registration_id = ? WHERE referral_id = ?`).bind(regId, c.referral_id).run();
+        }
       }
       if (invited) {
         await db
@@ -388,7 +424,9 @@ export async function handleRegistration(request, env, data) {
       gift: isGift,
       inviteCode: myInviteCode,
       invitedBy: inviteApplied && !isPair ? { name: referrer.full_name, amount: discountDkk } : null,
+      credit: creditTotal ? { amount: creditTotal, friends: creditedNames } : null,
     });
+    totalCredit += creditTotal;
     // A resubmit of something already registered sends nothing again, and no
     // address gets more than a few mails a day through the form.
     // A surprise gift: the receiver (person 2) must not hear from us.
@@ -415,5 +453,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied, gift: isGift };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied, credit: totalCredit, gift: isGift };
 }

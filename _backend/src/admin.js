@@ -106,7 +106,7 @@ async function overview(env, url) {
   const referrals = (
     await db
       .prepare(
-        `SELECT f.referral_id, f.code, f.status, f.amount_dkk, f.created_at, f.owed_at, f.paid_out_at, f.note,
+        `SELECT f.referral_id, f.code, f.status, f.amount_dkk, f.created_at, f.owed_at, f.paid_out_at, f.credited_at, f.note,
                 ri.full_name AS referrer_name, re.email AS referrer_email,
                 fi.full_name AS friend_name,
                 (SELECT r.is_young FROM registration r WHERE r.person_id = f.referrer_person_id
@@ -116,7 +116,7 @@ async function overview(env, url) {
          LEFT JOIN person_email re ON re.person_id = f.referrer_person_id AND re.is_primary = 1
          JOIN person_identity fi ON fi.person_id = f.referee_person_id
          WHERE f.season_code = ?
-         ORDER BY CASE f.status WHEN 'owed' THEN 0 WHEN 'pending' THEN 1 WHEN 'paid_out' THEN 2 ELSE 3 END, f.created_at`
+         ORDER BY CASE f.status WHEN 'owed' THEN 0 WHEN 'pending' THEN 1 WHEN 'credited' THEN 2 WHEN 'paid_out' THEN 3 ELSE 4 END, f.created_at`
       )
       .bind(season)
       .all()
@@ -192,13 +192,14 @@ async function settleReferrals(db, personIds) {
 }
 
 // Referral payouts: mark paid out, reject, or put back to owed/pending.
+// "credited" is set only by a sign-up (and undone by cancelling it), never here.
 async function setReferral(env, body) {
   const status = clean(body.status);
   if (!["pending", "owed", "paid_out", "rejected"].includes(status)) throw new HttpError(400, "Bad status");
   const id = Number(body.referral_id);
   await env.DB.prepare(
     `UPDATE referral SET status = ?, paid_out_at = CASE WHEN ? = 'paid_out' THEN datetime('now') ELSE NULL END,
-            note = COALESCE(?, note) WHERE referral_id = ?`
+            note = COALESCE(?, note) WHERE referral_id = ? AND status <> 'credited'`
   ).bind(status, status, clean(body.note, 300) || null, id).run();
   await audit(env.DB, "set_referral", { referral_id: id, status });
   return { ok: true };
@@ -228,6 +229,17 @@ async function setStatus(env, body) {
   if (!["registered", "cancelled", "waitlist", "noshow"].includes(status)) throw new HttpError(400, "Bad status");
   const id = Number(body.registration_id);
   await env.DB.prepare(`UPDATE registration SET status = ? WHERE registration_id = ?`).bind(status, id).run();
+  if (status === "cancelled") {
+    // Credit from invited friends that was used on this class is not lost: it
+    // goes back to "owed" for the next sign-up, and the class's price goes back
+    // up, so re-opening it later cannot use the same credit twice.
+    const back = (await env.DB.prepare(
+      `UPDATE referral SET status = 'owed', credited_at = NULL, credited_registration_id = NULL
+       WHERE credited_registration_id = ? AND status = 'credited' RETURNING amount_dkk`
+    ).bind(id).all()).results;
+    const sum = back.reduce((t, r) => t + r.amount_dkk, 0);
+    if (sum) await env.DB.prepare(`UPDATE registration SET amount_due_dkk = amount_due_dkk + ? WHERE registration_id = ?`).bind(sum, id).run();
+  }
   await audit(env.DB, "set_status", { registration_id: id, status });
   return { ok: true };
 }

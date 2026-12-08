@@ -95,15 +95,19 @@ go out as soon as it is.
 
 ## Refer a friend
 
-Every confirmation mail carries the person's invite link
-(`/registration?invite=CODE`, table `invite_code`). A person whose email has
-never signed up before gets `REFERRAL_DISCOUNT_DKK` (150) off their first class
-when they use a code (not for With a Friend pairs). The `referral` row is
-`pending` until the friend has paid everything for that season (marked on the
-admin page), then `owed`: send the student the amount by MobilePay and click
-"Paid out". At most `REFERRAL_CAP` (4) friends per student per season. For a
-30+ student the payback lowers their VAT-inclusive price (VAT part shown).
-With MobilePay Erhverv the payback can become an automatic refund.
+Insiders only (8 Dec 2026): the invite link (`/registration?invite=CODE`, table
+`invite_code`) is NOT in the confirmation mail; current students get it in a
+separate mail. A person whose email has never signed up before gets
+`REFERRAL_DISCOUNT_DKK` (150) off their first class when they use a code (not
+for With a Friend pairs). The `referral` row is `pending` until the friend has
+paid everything for that season (marked on the admin page), then `owed`.
+Owed credit comes off the student's next sign-up automatically, whole 150s
+only, oldest first, not in pairs: the row becomes `credited` and the mail says
+so. Cancelling that class puts the credit back to `owed` and the price back up.
+Paying out by MobilePay ("Paid out") is only for exceptions. At most
+`REFERRAL_CAP` (4) friends per student per season. For a 30+ student the credit
+lowers their VAT-inclusive price (VAT part shown). Migration 0005 adds
+`credited`.
 
 ## Backups
 

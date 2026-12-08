@@ -339,6 +339,44 @@ test("refer a friend: new friend gets 150 off; student is owed 150 once the frie
   assert.equal(ref.status, "paid_out");
 });
 
+test("refer a friend: what the student is owed comes off their next sign-up; cancelling gives it back", async () => {
+  const studentEmail = mail("credstudent");
+  await post({ name: "Cred Student", email: studentEmail, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  const code = (await admin("/invite-code?email=" + encodeURIComponent(studentEmail))).body.code;
+  const friendEmail = mail("credfriend");
+  await post({ name: "Credy Friend", email: friendEmail, young: "No", invite: code, classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Lead" } });
+
+  // Friend has not paid yet: nothing off for the student.
+  const early = await post({ name: "Cred Student", email: studentEmail, young: "No", classes: ["Intermediate 2 New Year 2027"], roles: { "Intermediate 2 New Year 2027": "Lead" } });
+  assert.equal(early.body.amount, 750);
+  assert.equal(early.body.credit, 0);
+
+  const [freg] = regsFor((await admin("/overview")).body, friendEmail);
+  await admin("/mark-paid", { registration_ids: [freg.registration_id], method: "mobilepay" });
+  let ref = (await admin("/overview")).body.referrals.find((r) => r.referrer_email === studentEmail);
+  assert.equal(ref.status, "owed");
+  // Owed credit cannot be "paid out" twice by mistake once it is used; first use it.
+  const next = await post({ name: "Cred Student", email: studentEmail, young: "No", classes: ["Intermediate 1 New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead" } });
+  assert.equal(next.body.credit, 150);
+  assert.equal(next.body.amount, 600);
+  let ov = (await admin("/overview")).body;
+  ref = ov.referrals.find((r) => r.referrer_email === studentEmail);
+  assert.equal(ref.status, "credited");
+  const mailBody = ov.recentMail.find((m) => m.to_address === studentEmail);
+  assert.ok(mailBody);
+  // The admin page cannot turn a used credit into a payout as well.
+  await admin("/referral", { referral_id: ref.referral_id, status: "paid_out" });
+  assert.equal((await admin("/overview")).body.referrals.find((r) => r.referrer_email === studentEmail).status, "credited");
+
+  // Cancelling that class gives the credit back and restores the full price.
+  const reg = regsFor((await admin("/overview")).body, studentEmail).find((r) => /Intermediate 1/.test(r.course_label));
+  assert.equal(reg.amount_due_dkk, 600);
+  await admin("/status", { registration_id: reg.registration_id, status: "cancelled" });
+  ov = (await admin("/overview")).body;
+  assert.equal(ov.referrals.find((r) => r.referrer_email === studentEmail).status, "owed");
+  assert.equal(regsFor(ov, studentEmail).find((r) => r.registration_id === reg.registration_id).amount_due_dkk, 750);
+});
+
 test("CSV export", async () => {
   const r = await admin("/export.csv");
   assert.equal(r.status, 200);

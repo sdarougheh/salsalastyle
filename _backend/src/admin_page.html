@@ -215,17 +215,17 @@
     var owed = refs.filter(function (f) { return f.status === "owed"; });
     $("referrals").innerHTML = !refs.length ? "" :
       '<div class="card"><h3 style="margin-top:0">Refer a friend' +
-      (owed.length ? ' · <span class="tag due">' + owed.length + " to pay back</span>" : "") + "</h3>" +
-      '<p class="muted" style="font-size:13px;margin-top:0">Owed = the friend has paid: send the student the amount by MobilePay, then click "Paid out".</p>' +
+      (owed.length ? ' · <span class="tag">' + owed.length + " waiting for the student's next sign-up</span>" : "") + "</h3>" +
+      '<p class="muted" style="font-size:13px;margin-top:0">Owed = the friend has paid. It comes off the student's next sign-up automatically (then "credited"). Only as an exception: send it by MobilePay and click "Paid out".</p>' +
       "<table><tr><th>Student</th><th>Friend</th><th>Amount</th><th>Status</th><th></th></tr>" +
       refs.map(function (f) {
         var vat = f.referrer_young ? "" : ' <span class="muted">(incl. ' + Math.round(f.amount_dkk * 0.2) + " VAT)</span>";
-        var acts = f.status === "owed" ? '<button class="primary" data-ref="' + f.referral_id + '" data-to="paid_out">Paid out</button> ' : "";
+        var acts = f.status === "owed" ? '<button data-ref="' + f.referral_id + '" data-to="paid_out">Paid out</button> ' : "";
         if (f.status === "owed" || f.status === "pending") acts += '<button data-ref="' + f.referral_id + '" data-to="rejected">Reject</button>';
         if (f.status === "paid_out" || f.status === "rejected") acts += '<button data-ref="' + f.referral_id + '" data-to="owed">Undo</button>';
         return "<tr><td>" + esc(f.referrer_name) + '<div class="muted" style="font-size:12px">' + esc(f.referrer_email || "") + "</div></td><td>" +
           esc(f.friend_name) + "</td><td>" + money(f.amount_dkk) + vat + "</td><td>" + esc(f.status.replace("_", " ")) +
-          (f.paid_out_at ? '<div class="muted" style="font-size:12px">' + esc(f.paid_out_at.slice(0, 10)) + "</div>" : "") +
+          ((f.paid_out_at || f.credited_at) ? '<div class="muted" style="font-size:12px">' + esc((f.paid_out_at || f.credited_at).slice(0, 10)) + "</div>" : "") +
           "</td><td>" + acts + "</td></tr>";
       }).join("") + "</table></div>";
 

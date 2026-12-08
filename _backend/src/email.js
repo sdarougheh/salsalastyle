@@ -76,12 +76,18 @@ function paymentParagraph(env, totalDue, { payNow = false, pairTotal = null } = 
   );
 }
 
+const listNames = (names) => {
+  const n = names.filter(Boolean);
+  if (!n.length) return "your friends";
+  return n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+};
+
 function roleText(role) {
   return role === "lead" ? "lead" : role === "follow" ? "follow" : role === "either" ? "either role" : null;
 }
 
 // lines: [{ label, role, amount }]
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -104,6 +110,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `Thank you for signing up with Salsa LA-Style! You are registered for:\n\n${classLines}\n` +
     pairText +
     (invitedBy ? `\nThe price includes ${invitedBy.amount} DKK off because ${invitedBy.name.split(" ")[0]} invited you. Welcome!\n` : "") +
+    (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
     `Classes are at Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +
