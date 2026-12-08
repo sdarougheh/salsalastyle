@@ -107,12 +107,6 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
     `Classes are at Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +
-    (inviteCode
-      ? `Salsa is more fun with friends! Invite a friend who hasn't danced with us before. ` +
-        `They sign up with a ${env.REFERRAL_DISCOUNT_DKK || 150} DKK discount, and once they have signed up, ` +
-        `you get ${env.REFERRAL_DISCOUNT_DKK || 150} DKK back! Your personal link:\n` +
-        `${env.SITE_URL}/registration?invite=${inviteCode}\n\n`
-      : "") +
     `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
   return { subject: "You're signed up — Salsa LA-Style", body };
 }
