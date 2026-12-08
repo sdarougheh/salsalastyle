@@ -65,9 +65,6 @@ register:
   cta_primary:
     label: "Register now"
     href: "/registration"
-  cta_secondary:
-    label: "Payments"
-    href: "/payments"
 
 footer:
   brand_main: "Salsa LA-Style"
@@ -88,6 +85,5 @@ footer:
         - { label: "Teachers", href: "/teachers" }
         - { label: "FAQ",      href: "/faq"      }
         - { label: "Contact",  href: "/contact"  }
-        - { label: "Payments", href: "/payments" }
         - { label: "Terms",    href: "/terms"    }
         - { label: "Privacy",  href: "/privacy"  }

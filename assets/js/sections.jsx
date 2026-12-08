@@ -340,9 +340,11 @@ function Register() {
         <p className="register-lede">{c.lede}</p>
         <div className="register-cta-row">
           <Button href={(c.cta_primary   || {}).href}>{(c.cta_primary   || {}).label}</Button>
-          <Button href={(c.cta_secondary || {}).href} variant="ghost-light">
-            {(c.cta_secondary || {}).label}
-          </Button>
+          {c.cta_secondary && (
+            <Button href={c.cta_secondary.href} variant="ghost-light">
+              {c.cta_secondary.label}
+            </Button>
+          )}
         </div>
       </div>
     </section>
