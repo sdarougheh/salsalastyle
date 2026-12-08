@@ -42,14 +42,14 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('pairTotal').textContent = pairAmount() + ' DKK';
     }
 
-    // "This is a gift (surprise)": person 1 gives the course to person 2, who
+    // "This is a gift (surprise)": you (the first box) give the course to the friend, who
     // then gets no confirmation mail. /gift links here with ?gift=1.
     const giftBox = document.getElementById('gift');
     function submitLabel() { return giftBox.checked ? 'Give the course' : 'Register us both'; }
     function syncGift() {
         document.getElementById('giftNote').hidden = !giftBox.checked;
-        document.getElementById('legend1').textContent = giftBox.checked ? 'Person 1 (you)' : 'Person 1';
-        document.getElementById('legend2').textContent = giftBox.checked ? 'Person 2 (who the gift is for)' : 'Person 2';
+        document.getElementById('legend1').textContent = 'You';
+        document.getElementById('legend2').textContent = giftBox.checked ? 'Who the gift is for' : 'Your friend';
         document.getElementById('registrationForm').classList.toggle('is-gift', giftBox.checked);
         document.getElementById('submitBtn').textContent = submitLabel();
     }
@@ -210,15 +210,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 <svg class="gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z"/><path d="M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z"/></svg>
                 <div>
                 <strong class="gift-note-title">A gift for two <span class="gift-stars" aria-hidden="true">✦ ✦</span></strong>
-                You are person 1 and the person you are giving it to is person 2.
-                We will not email person 2: the confirmation goes only to you.
+                We will not email the person you are giving it to: the confirmation goes only to you.
                 We still need their email address for the course itself.
                 </div>
             </div>
         </div>
 
         <fieldset class="pair-person">
-            <legend id="legend1">Person 1</legend>
+            <legend id="legend1">You</legend>
 
             <div class="form-group">
                 <label for="name1">Full Name *</label>
@@ -266,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </fieldset>
 
         <fieldset class="pair-person">
-            <legend id="legend2">Person 2</legend>
+            <legend id="legend2">Your friend</legend>
 
             <div class="form-group">
                 <label for="name2">Full Name *</label>
@@ -276,7 +275,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="form-group">
                 <label for="email2">Email *</label>
                 <input type="email" id="email2" name="email2" required>
-                <div id="emailError" class="field-error">Please give each person their own email address</div>
+                <div id="emailError" class="field-error">You and your friend need different email addresses</div>
             </div>
 
             <div class="form-group checkbox-group">
