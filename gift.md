@@ -27,6 +27,9 @@ image: /assets/images/photo-class-1.png
     <strong>{{ fd.percent }}% off for both of you.</strong>
     <strong>{{ per_person_young }} DKK</strong> per person under 30,
     <strong>{{ per_person }} DKK</strong> per person 30+ (incl. VAT).
+    {%- assign weeks = site.season.weeks | minus: site.season.exdates.size %}
+    Six weeks of classes: that is {{ per_person_young | divided_by: weeks }} DKK per class under 30,
+    {{ per_person | divided_by: weeks }} DKK for 30+.
   </div>
 </div>
 
