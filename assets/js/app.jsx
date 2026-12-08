@@ -38,6 +38,10 @@ function App() {
   }, []);
 
   // Dedicated beginner landing page (same layout, different content).
+  // The Christmas gift landing page.
+  if (/\/gift\/?$/.test(window.location.pathname)) {
+    return <GiftLanding />;
+  }
   if (/\/beginner\/?$/.test(window.location.pathname)) {
     return <BeginnerLanding />;
   }

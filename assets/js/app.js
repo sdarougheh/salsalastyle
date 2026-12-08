@@ -55,6 +55,10 @@ function App() {
   }, []);
 
   // Dedicated beginner landing page (same layout, different content).
+  // The Christmas gift landing page.
+  if (/\/gift\/?$/.test(window.location.pathname)) {
+    return /*#__PURE__*/React.createElement(GiftLanding, null);
+  }
   if (/\/beginner\/?$/.test(window.location.pathname)) {
     return /*#__PURE__*/React.createElement(BeginnerLanding, null);
   }

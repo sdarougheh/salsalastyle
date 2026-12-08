@@ -341,4 +341,134 @@ function BeginnerLanding() {
   );
 }
 
-Object.assign(window, { HeroFullbleed, BeginnerLanding });
+// The Christmas gift landing page (/gift): the With a Friend pair price, sold
+// as a present. Light and festive rather than the photo hero, built around the
+// ribbon drawing from the printable gift card.
+function GiftLanding() {
+  const fd = window.FRIEND_DISCOUNT || {};
+  const season = window.SEASON || {};
+  const location = ((window.COPY || {}).location || {}).address || "";
+  const weeks = (season.weeks || 6) - (season.exdates || []).length;
+  const each = Math.round(((fd.base || 0) * (100 - (fd.percent || 0))) / 100);
+  const eachYoung = Math.round((((fd.base_young || fd.base) || 0) * (100 - (fd.percent || 0))) / 100);
+  const perClass = function (amount) { return weeks ? Math.round(amount / weeks) : 0; };
+  const GIVE = "/registration_friend?gift=1";
+
+  const [stuck, setStuck] = React.useState(false);
+  React.useEffect(function () {
+    const onScroll = function () { setStuck(window.scrollY > 520); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return function () { window.removeEventListener("scroll", onScroll); };
+  }, []);
+
+  const HOW = [
+    { t: "Sign up both of you", d: "One short form for the two of you. Tick “This is a gift (surprise)”." },
+    { t: "Only you hear from us", d: "The confirmation goes to you alone. The person you are giving it to gets no email." },
+    { t: "Print the gift card", d: "You get a card to print and fold, with the dates and the place, and room for your names." },
+    { t: "Dance together in January", d: "Six Thursday evenings, starting 7 January. No experience needed, for either of you." },
+  ];
+  const stars = function (n) {
+    return Array.from({ length: n }).map(function (_, i) {
+      return <span key={i} className={"gift-star gift-star-" + (i + 1)} aria-hidden="true">✦</span>;
+    });
+  };
+
+  return (
+    <div className="app gift-app">
+      <header className="gift-hero" id="top">
+        <Nav />
+        <div className="gift-hero-body">
+          <div className="gift-hero-text">
+            <p className="gift-kicker">✦ A Christmas present for two</p>
+            <h1 className="hero-title gift-title">
+              <span className="hero-title-line">Give salsa</span>
+              <span className="hero-title-line gift-title-accent">for Christmas</span>
+            </h1>
+            <p className="gift-hero-lede">
+              A present you open together: six Thursday evenings learning to dance salsa,
+              you and a friend (or special someone).
+            </p>
+            <ul className="hero-facts gift-facts">
+              <li><span className="hero-facts-label">What</span><span>Beginners salsa course for two, {weeks} weeks, one hour a week</span></li>
+              <li><span className="hero-facts-label">When</span><span>Thursdays 19:00–20:00, from 7 January</span></li>
+              <li><span className="hero-facts-label">Where</span><span>{location}</span></li>
+              <li>
+                <span className="hero-facts-label">Price</span>
+                <span>
+                  {eachYoung} DKK per person under 30 · {each} DKK per person 30+ (incl. VAT), {fd.percent}% off for both of you.
+                  <strong className="gift-per"> That is {perClass(eachYoung)} DKK per class under 30, {perClass(each)} DKK for 30+.</strong>
+                </span>
+              </li>
+            </ul>
+            <div className="hero-cta-row">
+              <Button href={GIVE} variant="primary">Give the course</Button>
+              <Button href="/beginner/" variant="ghost" arrow={false}>What the class is like</Button>
+            </div>
+            <p className="gift-cta-note">No experience and no dance shoes needed. Partners rotate in class, so you dance with everyone, and with each other.</p>
+          </div>
+          <div className="gift-hero-art">
+            {stars(5)}
+            <img src="/assets/gift/ribbon-dancers.webp" alt="A gift ribbon unwinding into a couple dancing salsa above a wrapped present" />
+          </div>
+        </div>
+      </header>
+
+      <section className="beginner-steps gift-how" id="how">
+        <div className="beginner-wide">
+          <h2 className="beginner-h2">How the gift works</h2>
+          <ol className="beginner-steps-list">
+            {HOW.map(function (x, i) {
+              return (
+                <li key={i}>
+                  <span className="beginner-steps-n">{i + 1}</span>
+                  <h3>{x.t}</h3>
+                  <p>{x.d}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <section className="gift-card-section" id="card">
+        <div className="beginner-wide beginner-learn-grid">
+          <div className="gift-card-shot">
+            <img src="/assets/gift/gift-card-preview.jpg" alt="The printable gift card: a folded card with the ribbon dancers on the front and the course dates inside" loading="lazy" />
+          </div>
+          <div>
+            <h2 className="beginner-h2">Something to put under the tree</h2>
+            <p className="gift-card-text">
+              Right after you sign up you can download the gift card. Print it on one sheet of A4,
+              fold it in half, and write your names on the back. It has the dates, the time and the place,
+              and no price.
+            </p>
+            <div className="hero-cta-row">
+              <Button href={GIVE} variant="primary">Give the course</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="beginner-final gift-final">
+        {stars(4)}
+        <div className="beginner-final-inner">
+          <h2 className="beginner-h2">Merry Christmas. You’re going dancing.</h2>
+          <p>Thursdays at 19:00, {weeks} weeks from 7 January. {location}.</p>
+          <div className="hero-cta-row hero-cta-center">
+            <Button href={GIVE} variant="primary">Give the course</Button>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+
+      <div className={"beginner-sticky" + (stuck ? " is-on" : "")}>
+        <span>Salsa for two · from 7 January</span>
+        <Button href={GIVE} variant="primary">Give the course</Button>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { HeroFullbleed, BeginnerLanding, GiftLanding });
