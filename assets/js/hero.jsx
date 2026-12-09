@@ -391,7 +391,7 @@ function GiftLanding() {
               <span className="hero-title-line gift-title-accent">for Christmas</span>
             </h1>
             <p className="gift-hero-lede">
-              A present you open together: six Thursday evenings learning to dance salsa,
+              A gift you open together: six Thursday evenings learning to dance salsa,
               you and a friend (or special someone).
             </p>
             <ul className="hero-facts gift-facts">
