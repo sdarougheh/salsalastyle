@@ -450,7 +450,7 @@ function GiftLanding() {
     className: "hero-facts-label"
   }, "Where"), /*#__PURE__*/React.createElement("span", null, location)), /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
-  }, "Price"), /*#__PURE__*/React.createElement("span", null, eachYoung, " DKK per person under 30 \xB7 ", each, " DKK per person 30+ (incl. VAT), ", fd.percent, "% off for both of you.", /*#__PURE__*/React.createElement("strong", {
+  }, "Price"), /*#__PURE__*/React.createElement("span", null, "Prices are ", fd.percent, "% off for both of you! ", eachYoung, " DKK per person under 30 (instead of ", fd.base_young || fd.base, "), and ", each, " DKK per person 30+ (instead of ", fd.base, "), incl. VAT.", /*#__PURE__*/React.createElement("strong", {
     className: "gift-per"
   }, " That is ", perClass(eachYoung), " DKK per class under 30, ", perClass(each), " DKK for 30+.")))), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
