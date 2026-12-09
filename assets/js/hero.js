@@ -440,7 +440,7 @@ function GiftLanding() {
     className: "hero-title-line gift-title-accent"
   }, "for Christmas")), /*#__PURE__*/React.createElement("p", {
     className: "gift-hero-lede"
-  }, "A present you open together: six Thursday evenings learning to dance salsa, you and a friend (or special someone)."), /*#__PURE__*/React.createElement("ul", {
+  }, "A gift you open together: six Thursday evenings learning to dance salsa, you and a friend (or special someone)."), /*#__PURE__*/React.createElement("ul", {
     className: "hero-facts gift-facts"
   }, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
