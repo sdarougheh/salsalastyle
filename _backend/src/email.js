@@ -87,7 +87,7 @@ function roleText(role) {
 }
 
 // lines: [{ label, role, amount }]
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -110,6 +110,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `Thank you for signing up with Salsa LA-Style! You are registered for:\n\n${classLines}\n` +
     pairText +
     (invitedBy ? `\nThe price includes ${invitedBy.amount} DKK off because ${invitedBy.name.split(" ")[0]} invited you. Welcome!\n` : "") +
+    (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
     `Classes are at Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +

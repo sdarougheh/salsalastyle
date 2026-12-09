@@ -35,6 +35,12 @@ async function admin(path, body, headers = {}) {
   return { status: res.status, body: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
 }
 
+// Before VAT_FROM (1 Jan 2027) pay-now sign-ups (Beginners only, pairs) are
+// priced without VAT for 30+: 750 -> 600, pair 600 -> 480.
+const PRE_VAT = new Date().toISOString().slice(0, 10) < "2027-01-01";
+const BEG_30 = PRE_VAT ? 600 : 750;
+const PAIR_30 = PRE_VAT ? 480 : 600;
+
 const regsFor = (overview, email) => overview.registrations.filter((r) => r.email === email);
 
 test("health", async () => {
@@ -83,7 +89,8 @@ test("beginner form, 30+: one class at the 30+ price", async () => {
   const email = mail("older.one");
   const r = await post({ form: "beginner", name: "Older One", email, young: "No", classes: ["Beginners New Year 2027"], role: "" });
   assert.equal(r.body.result, "success");
-  assert.equal(r.body.amount, 750);
+  assert.equal(r.body.amount, BEG_30);
+  assert.equal(r.body.exVat, PRE_VAT);
   const regs = regsFor((await admin("/overview")).body, email);
   assert.equal(regs[0].form, "beginner");
   assert.equal(regs[0].role, null);
@@ -109,10 +116,10 @@ test("With a Friend: one under 30 + one 30+, 20% off each own price, one pair re
   assert.equal(r.body.result, "success");
   assert.match(r.body.pairId, /^P-[A-Z2-9]{6}$/);
   assert.equal(r.body.payNow, true);
-  assert.equal(r.body.amount, 480 + 600);
+  assert.equal(r.body.amount, 480 + PAIR_30);
   const ov = (await admin("/overview")).body;
   assert.equal(regsFor(ov, a)[0].amount_due_dkk, 480);
-  assert.equal(regsFor(ov, b)[0].amount_due_dkk, 600);
+  assert.equal(regsFor(ov, b)[0].amount_due_dkk, PAIR_30);
   assert.equal(regsFor(ov, a)[0].pair_ref, r.body.pairId);
 });
 
@@ -124,7 +131,7 @@ test("With a Friend as a surprise gift: only the giver gets mail", async () => {
   });
   assert.equal(r.body.result, "success");
   assert.equal(r.body.gift, true);
-  assert.equal(r.body.amount, 1200);
+  assert.equal(r.body.amount, PAIR_30 * 2);
   const ov = (await admin("/overview")).body;
   assert.equal(regsFor(ov, receiver).length, 1); // still registered
   const toGiver = ov.recentMail.filter((m) => m.to_address === giver);
@@ -295,11 +302,14 @@ test("add to calendar: page and .ics for a class; confirmation links to it", asy
 });
 
 test("pay now: Beginners-only and pairs pay straight away, mixed sign-ups wait", async () => {
+  // Mixed sign-ups pay in January, with VAT: no ex-VAT price for them.
   const beg = await post({ name: "Beg Only", email: mail("begonly"), young: "No", classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Lead" } });
   assert.equal(beg.body.payNow, true);
   const mixed = await post({ name: "Mixed One", email: mail("mixed"), young: "No", classes: ["Beginners New Year 2027", "Improver New Year 2027"],
     roles: { "Beginners New Year 2027": "Lead", "Improver New Year 2027": "Lead" } });
   assert.equal(mixed.body.payNow, false);
+  assert.equal(mixed.body.amount, 1350);
+  assert.equal(mixed.body.exVat, false);
   const other = await post({ name: "Other One", email: mail("other"), young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
   assert.equal(other.body.payNow, false);
 });
@@ -321,7 +331,7 @@ test("refer a friend: new friend gets 150 off; student is owed 150 once the frie
   const friendEmail = mail("newfriend");
   const f = await post({ name: "New Friend", email: friendEmail, young: "No", invite: code.toLowerCase(), classes: ["Beginners New Year 2027"], roles: { "Beginners New Year 2027": "Follow" } });
   assert.equal(f.body.inviteApplied, true);
-  assert.equal(f.body.amount, 600);
+  assert.equal(f.body.amount, BEG_30 - 150);
 
   // Someone already known gets nothing off.
   const known = await post({ name: "Stu Dent", email: studentEmail, young: "No", invite: code, classes: ["Intermediate 1 New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead" } });

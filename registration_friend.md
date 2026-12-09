@@ -151,6 +151,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const params = new URLSearchParams({ amount: String(data.amount || PAIR_AMOUNT) });
                         if (data.pairId) params.set('ref', data.pairId);
                         if (data.gift) params.set('gift', '1');
+                        if (data.exVat) params.set('exvat', '1');
                         window.location.href = 'success_friend.html?' + params.toString();
                     } else {
                         throw new Error(data.error || 'Submission failed');

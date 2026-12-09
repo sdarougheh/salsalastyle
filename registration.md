@@ -163,6 +163,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const next = new URLSearchParams();
                         if (typeof data.amount === 'number') next.set('amount', data.amount);
                         if (data.payNow) next.set('pay', 'now');   // Beginners only: pay straight away
+                        if (data.exVat) next.set('exvat', '1');    // 30+ paying before VAT starts
                         window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
                         throw new Error(data.error || 'Submission failed');

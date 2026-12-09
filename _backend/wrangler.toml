@@ -60,6 +60,10 @@ PAIR_COURSES = "newyear-2027-beginners"
 # A sign-up made ONLY of these courses (and every With a Friend pair) pays
 # straight away, before PAYMENT_OPENS; mixed sign-ups wait for the window.
 PAY_NOW_COURSES = "newyear-2027-beginners"
+# We are VAT-registered from this date. Pay-now sign-ups made before it are
+# priced without VAT for 30+ (750 -> 600, pair 600 -> 480); see registrations.js.
+VAT_FROM = "2027-01-01"
+VAT_PCT = "25"
 # Refer a friend: the new friend gets this off their first sign-up, and the
 # inviting student gets it back once the friend has paid; at most REFERRAL_CAP
 # friends per student per season.

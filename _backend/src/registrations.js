@@ -282,10 +282,23 @@ export async function handleRegistration(request, env, data) {
   const payNowCodes = clean(env.PAY_NOW_COURSES).split(",").map((x) => x.trim()).filter(Boolean);
   const payNow = isPair || (courses.length > 0 && courses.every((c) => c && payNowCodes.includes(c.code)));
 
+  // Pay-now sign-ups made before VAT_FROM (we are not VAT-registered until
+  // 1 Jan 2027) are paid without VAT, so a 30+ person pays the 30+ price
+  // without the 25% VAT: 750 -> 600, With a Friend 600 -> 480 (Saman,
+  // 9 Dec 2026). Under-30 prices carry no VAT anyway.
+  const exVatNow = payNow && !!env.VAT_FROM && copenhagenToday() < env.VAT_FROM;
+  const vatPct = Number(env.VAT_PCT || 25);
+  const priceFor = (items, young, opts) =>
+    priceSignup(items, env, opts).map((pr) =>
+      exVatNow && !young && pr.amount !== null
+        ? { ...pr, amount: Math.round((pr.amount * 100) / (100 + vatPct)), rule: pr.rule + "+exvat", exVat: true }
+        : pr
+    );
+
   // The pair's combined price, for "one payment for both of you" in the mail.
   let pairTotal = null;
   if (isPair) {
-    const each = people.map((p) => priceSignup([{ course: courses[0], young: p.young }], env, { pair: true })[0].amount);
+    const each = people.map((p) => priceFor([{ course: courses[0], young: p.young }], p.young, { pair: true })[0].amount);
     pairTotal = each.every((a) => a !== null) ? each.reduce((s, a) => s + a, 0) : null;
   }
 
@@ -323,6 +336,7 @@ export async function handleRegistration(request, env, data) {
     : true;
   let inviteApplied = false;
   let totalCredit = 0;
+  let anyExVat = false;
 
   let newRegistrations = 0;
   const ownerLines = [];
@@ -333,7 +347,9 @@ export async function handleRegistration(request, env, data) {
     const p = people[i];
     const rawPerson = isPair ? data.people[i] : data;
     const personId = await upsertPerson(db, p);
-    const prices = priceSignup(courses.map((course) => ({ course, young: p.young })), env, { pair: isPair });
+    const prices = priceFor(courses.map((course) => ({ course, young: p.young })), p.young, { pair: isPair });
+    const personExVat = prices.some((pr) => pr.exVat);
+    if (personExVat) anyExVat = true;
     const myInviteCode = await ensureInviteCode(db, personId);
     // The invite discount comes off the first newly booked, priced class.
     let inviteOpen = !isPair && referrer && !wasKnown && referrer.person_id !== personId;
@@ -425,6 +441,7 @@ export async function handleRegistration(request, env, data) {
       inviteCode: myInviteCode,
       invitedBy: inviteApplied && !isPair ? { name: referrer.full_name, amount: discountDkk } : null,
       credit: creditTotal ? { amount: creditTotal, friends: creditedNames } : null,
+      exVat: personExVat && inserted > 0,
     });
     totalCredit += creditTotal;
     // A resubmit of something already registered sends nothing again, and no
@@ -453,5 +470,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, inviteApplied, credit: totalCredit, gift: isGift };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, exVat: anyExVat, inviteApplied, credit: totalCredit, gift: isGift };
 }

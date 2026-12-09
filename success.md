@@ -16,6 +16,11 @@ check your spam folder.
   <strong id="totalValue"></strong>
 </div>
 
+<p id="exVatNote" hidden>
+This price is without VAT: you are signing up before 1 January 2027, when we start charging VAT, so
+it is cheaper now for anyone 30 or over.
+</p>
+
 <p>Your registration is only valid after payment.</p>
 
 {% capture pay %}
@@ -50,6 +55,7 @@ To register for more courses, please return to <a href="/registration">registrat
     document.getElementById('payNowBox').hidden = false;
     document.getElementById('payLaterBox').hidden = true;
   }
+  if (q.get('exvat') === '1') document.getElementById('exVatNote').hidden = false;
   var amount = parseInt(q.get('amount'), 10);
   if (amount > 0) {
     document.getElementById('totalValue').textContent = amount + ' DKK';
