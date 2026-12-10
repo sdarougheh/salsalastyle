@@ -33,7 +33,7 @@ Once your friend has signed up and paid, you get 150 DKK too. It comes off your 
 A few details:
   - Your friend has to be new to Salsa LA-Style and sign up through your link.
   - Up to 4 friends per season, so up to 600 DKK off for you.
-  - This is just for our current students, so please share your link with them personally.
+  - This is just for our current students and their friends, so please share your link personally.
 
 Our New Year 2027 season starts 6 January: Intermediate 1 and 2 on Wednesdays, Beginners and Improver on Thursdays. The schedule is out, and you can sign up now: https://www.salsalastyle.dk/registration
 
