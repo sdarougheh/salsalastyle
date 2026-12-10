@@ -29,7 +29,7 @@ export default {
           const { success } = await env.SIGNUP_LIMITER.limit({ key: "invite:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
           if (!success) throw new HttpError(429, "Too many requests");
         }
-        return json(await inviteInfo(env, url.pathname.slice("/v1/invite/".length)), 200, cors);
+        return json(await inviteInfo(env, url.pathname.slice("/v1/invite/".length), { click: url.searchParams.get("click") === "1" }), 200, cors);
       }
 
       if (url.pathname === "/v1/registrations" && request.method === "POST") {

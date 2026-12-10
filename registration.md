@@ -195,12 +195,23 @@ document.addEventListener('DOMContentLoaded', function() {
         var hint = document.getElementById('inviteHint');
         var base = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/invite/');
         var asked = '';
+        // Count the opened invite link once per browser (no personal data is
+        // sent: only the code, which the request carries anyway).
+        var urlCode = (new URLSearchParams(window.location.search).get('invite') || '').toUpperCase();
+        function clickFlag(code) {
+            if (code !== urlCode) return '';
+            try {
+                if (localStorage.getItem('sls_invite_seen_' + code)) return '';
+                localStorage.setItem('sls_invite_seen_' + code, '1');
+            } catch (e) { return ''; }
+            return '?click=1';
+        }
         function check() {
             var code = (f.value || '').trim().toUpperCase();
             if (code === asked) return;
             asked = code;
             if (code.length !== 6) { note.hidden = true; hint.hidden = false; return; }
-            fetch(base + encodeURIComponent(code))
+            fetch(base + encodeURIComponent(code) + clickFlag(code))
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     if (code !== asked) return;

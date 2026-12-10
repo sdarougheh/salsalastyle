@@ -326,6 +326,15 @@ test("refer a friend: new friend gets 150 off; student is owed 150 once the frie
   const info = await (await fetch(`${BASE}/v1/invite/${code.toLowerCase()}`)).json();
   assert.deepEqual(info, { valid: true, firstName: "Stu", discount: 150 });
   assert.equal((await (await fetch(`${BASE}/v1/invite/ZZZZZZ`)).json()).valid, false);
+  // Opened invite links are counted, but only when the form says it is a click.
+  const before = ((await admin("/overview")).body.inviteClicks.find((k) => k.code === code) || { clicks: 0 }).clicks;
+  await fetch(`${BASE}/v1/invite/${code}?click=1`);
+  await fetch(`${BASE}/v1/invite/${code}?click=1`);
+  await fetch(`${BASE}/v1/invite/ZZZZZZ?click=1`);
+  const counted = (await admin("/overview")).body.inviteClicks;
+  assert.equal(counted.find((k) => k.code === code).clicks, before + 2);
+  assert.equal(counted.find((k) => k.code === code).referrer_name, "Stu Dent");
+  assert.equal(counted.some((k) => k.code === "ZZZZZZ"), false);
 
   // A brand-new friend uses it: 750 - 150.
   const friendEmail = mail("newfriend");

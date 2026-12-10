@@ -220,10 +220,21 @@ async function inviter(db, env, code) {
 
 // GET /v1/invite/<CODE> — the inviter's FIRST name only, so the form can say
 // "You were invited by NAME". Nothing else about the person is revealed.
-export async function inviteInfo(env, code) {
+// click: the form says this visit came straight from the invite link (once per
+// browser), so it is counted in invite_click. Counting must never break the
+// lookup, hence the try/catch.
+export async function inviteInfo(env, code, { click = false } = {}) {
   const c = clean(code, 20).toUpperCase();
   const row = await inviter(env.DB, env, c);
   if (!row) return { valid: false };
+  if (click) {
+    try {
+      await env.DB.prepare(
+        `INSERT INTO invite_click (code, day, clicks) VALUES (?, ?, 1)
+         ON CONFLICT(code, day) DO UPDATE SET clicks = clicks + 1`
+      ).bind(c, copenhagenToday()).run();
+    } catch (e) { /* table missing or busy: the visitor still gets their answer */ }
+  }
   return { valid: true, firstName: (row.full_name || "").split(" ")[0], discount: Number(env.REFERRAL_DISCOUNT_DKK || 150) };
 }
 

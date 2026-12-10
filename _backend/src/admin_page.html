@@ -213,7 +213,18 @@
 
     var refs = d.referrals || [];
     var owed = refs.filter(function (f) { return f.status === "owed"; });
-    $("referrals").innerHTML = !refs.length ? "" :
+    var clicks = d.inviteClicks || [];
+    var clickCard = !clicks.length ? "" :
+      '<div class="card"><h3 style="margin-top:0">Invite links opened</h3>' +
+      '<p class="muted" style="font-size:13px;margin-top:0">Counted once per browser when someone opens a student\'s invite link. Sign-ups = friends who then registered with that code.</p>' +
+      "<table><tr><th>Student</th><th>Code</th><th>Opened</th><th>Sign-ups</th><th>Opened, no sign-up</th><th>Last opened</th></tr>" +
+      clicks.map(function (k) {
+        return "<tr><td>" + esc(k.referrer_name || "?") + "</td><td>" + esc(k.code) + "</td><td>" + k.clicks + "</td><td>" + k.signups +
+          "</td><td>" + Math.max(0, k.clicks - k.signups) + "</td><td>" + esc(k.last_day || "") + "</td></tr>";
+      }).join("") +
+      "<tr><th>Total</th><th></th><th>" + clicks.reduce(function (s, k) { return s + k.clicks; }, 0) + "</th><th>" +
+      clicks.reduce(function (s, k) { return s + k.signups; }, 0) + "</th><th></th><th></th></tr></table></div>";
+    $("referrals").innerHTML = clickCard + (!refs.length ? "" :
       '<div class="card"><h3 style="margin-top:0">Refer a friend' +
       (owed.length ? ' · <span class="tag">' + owed.length + " waiting for the student's next sign-up</span>" : "") + "</h3>" +
       '<p class="muted" style="font-size:13px;margin-top:0">Owed = the friend has paid. It comes off the student's next sign-up automatically (then "credited"). Only as an exception: send it by MobilePay and click "Paid out".</p>' +
@@ -227,7 +238,7 @@
           esc(f.friend_name) + "</td><td>" + money(f.amount_dkk) + vat + "</td><td>" + esc(f.status.replace("_", " ")) +
           ((f.paid_out_at || f.credited_at) ? '<div class="muted" style="font-size:12px">' + esc((f.paid_out_at || f.credited_at).slice(0, 10)) + "</div>" : "") +
           "</td><td>" + acts + "</td></tr>";
-      }).join("") + "</table></div>";
+      }).join("") + "</table></div>");
 
     $("mail").innerHTML = "<table><tr><th>#</th><th>Kind</th><th>To</th><th>Subject</th><th>Queued</th><th>Sent</th></tr>" +
       d.recentMail.map(function (m) {

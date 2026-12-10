@@ -122,7 +122,26 @@ async function overview(env, url) {
       .all()
   ).results;
 
-  return { season, seasons, courses, registrations, outbox, recentMail, referrals, // The local admin cannot see the public Worker's secrets, so it only knows
+  // Invite links: opened vs. led to a sign-up, per student. Empty until
+  // migration 0006 is applied, so the admin page keeps working before that.
+  let inviteClicks = [];
+  try {
+    inviteClicks = (
+      await db
+        .prepare(
+          `SELECT k.code, SUM(k.clicks) AS clicks, MIN(k.day) AS first_day, MAX(k.day) AS last_day,
+                  i.full_name AS referrer_name,
+                  (SELECT COUNT(*) FROM referral f WHERE f.code = k.code) AS signups
+           FROM invite_click k
+           LEFT JOIN invite_code c ON c.code = k.code
+           LEFT JOIN person_identity i ON i.person_id = c.person_id
+           GROUP BY k.code ORDER BY clicks DESC`
+        )
+        .all()
+    ).results;
+  } catch (e) { inviteClicks = []; }
+
+  return { season, seasons, courses, registrations, outbox, recentMail, referrals, inviteClicks, // The local admin cannot see the public Worker's secrets, so it only knows
     // whether mail has ever gone out.
     emailEnabled: env.BREVO_API_KEY !== undefined ? true : recentMail.some((m) => m.sent_at) ? true : false };
 }
