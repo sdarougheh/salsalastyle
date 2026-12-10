@@ -29,7 +29,9 @@ CookieConsent.run({
             enabled: true,  // this category is enabled by default
             readOnly: true  // this category cannot be disabled
         },
-        analytics: {}
+        analytics: {},
+        // The Meta pixel (_includes/facebook_pixel.html) runs only with this.
+        marketing: {}
     },
 
     language: {
@@ -38,7 +40,7 @@ CookieConsent.run({
             en: {
                 consentModal: {
                     title: 'Please accept cookies',
-                    description: 'We use cookies to measure traffic (<a href="/privacy" class="cc-link">policy</a>).',
+                    description: 'We use cookies to measure traffic and our ads (<a href="/privacy" class="cc-link">policy</a>).',
                     acceptAllBtn: 'Accept all :)',
                     acceptNecessaryBtn: 'Reject all :(',
                     showPreferencesBtn: 'Manage Individual preferences'
@@ -65,6 +67,11 @@ CookieConsent.run({
                             title: 'Performance and Analytics',
                             description: 'These cookies collect information about how you use our website. All of the data is anonymized and cannot be used to identify you.',
                             linkedCategory: 'analytics'
+                        },
+                        {
+                            title: 'Advertising',
+                            description: 'The Meta (Facebook/Instagram) pixel tells us which of our ads lead to a visit or a sign-up, and lets us show our ads to people who have visited this site.',
+                            linkedCategory: 'marketing'
                         },
                         {
                             title: 'More information',
