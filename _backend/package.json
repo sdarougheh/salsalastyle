@@ -10,6 +10,7 @@
     "admin": "wrangler dev -c admin.wrangler.toml --env live --ip 127.0.0.1 --port 8788",
     "test": "node --test test/*.test.mjs",
     "admin:test": "wrangler dev -c admin.wrangler.toml --local --ip 127.0.0.1 --port 8789",
+    "signups": "python3 scripts/signups.py",
     "backup": "mkdir -p ../../data/d1-backups && wrangler d1 export salsalastyle --remote --output=../../data/d1-backups/salsalastyle-$(date +%Y-%m-%d-%H%M).sql"
   },
   "devDependencies": {
