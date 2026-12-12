@@ -5,6 +5,9 @@
   scripts/signups.py --season winter-2026
   scripts/signups.py --names             # also list who signed up in each class
 
+Below the table: refer-a-friend statistics for every invite link that has been
+opened at least once.
+
 Read-only: it only runs SELECTs through wrangler (you must be logged in to
 Cloudflare: `npx wrangler login`). Cancelled sign-ups are left out; waitlist
 is counted separately. Names containing TEST are counted apart as tests.
@@ -111,7 +114,35 @@ def main():
                 due = p["amount_due_dkk"]
                 money = "" if due is None else (f"paid {p['paid']:.0f}/{due:.0f}" if p["paid"] else f"owes {due:.0f}")
                 print(f"  {p['registered_at'][:10]}  {p['full_name']:<30} {', '.join(flags):<22} {money}")
+    referrals()
     print()
+
+
+def referrals():
+    """Refer a friend: every invite code whose link has been opened at least once."""
+    rows = d1("""
+        SELECT k.code, i.full_name, SUM(k.clicks) AS clicks, MIN(k.day) AS first_day, MAX(k.day) AS last_day,
+               (SELECT COUNT(*) FROM referral r WHERE r.code = k.code AND r.status <> 'rejected') AS signups,
+               (SELECT COUNT(*) FROM referral r WHERE r.code = k.code
+                  AND r.status IN ('owed','credited','paid_out')) AS paid
+        FROM invite_click k
+        LEFT JOIN invite_code c ON c.code = k.code
+        LEFT JOIN person_identity i ON i.person_id = c.person_id
+        GROUP BY k.code HAVING SUM(k.clicks) > 0
+        ORDER BY clicks DESC, k.code""")
+    tot = d1("""SELECT (SELECT COUNT(*) FROM invite_code) AS codes,
+                       (SELECT COUNT(*) FROM referral WHERE status <> 'rejected') AS signups""")[0]
+    print(f"\nRefer a friend: {len(rows)} of {tot['codes']} invite links opened, "
+          f"{tot['signups']} friend sign-up(s) in total\n")
+    if not rows:
+        return
+    hdr = f"{'Student':<28}{'Code':<9}{'Opens':>6}{'Sign-ups':>10}{'Paid':>6}   {'First':<11}{'Last':<10}"
+    print(hdr)
+    print("-" * len(hdr))
+    for r in rows:
+        print(f"{(r['full_name'] or '(unknown code)')[:27]:<28}{r['code']:<9}{r['clicks']:>6}"
+              f"{r['signups']:>10}{r['paid']:>6}   {r['first_day']:<11}{r['last_day']:<10}")
+    print("\nOpens = times the link was loaded (not people). Paid = friends who have paid.")
 
 
 if __name__ == "__main__":
