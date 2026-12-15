@@ -108,7 +108,11 @@ document.addEventListener('DOMContentLoaded', function() {
                                 young_student: document.getElementById('young').checked
                             });
                         } catch (e) { /* analytics push must not block redirect */ }
-                        window.location.href = 'success_workshop.html';
+                        // The total due, as computed by the server from its own
+                        // price list (none for a workshop without a price yet).
+                        const next = new URLSearchParams();
+                        if (typeof data.amount === 'number') next.set('amount', data.amount);
+                        window.location.href = 'success_workshop.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
                         throw new Error(data.error || 'Submission failed');
                     }

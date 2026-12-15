@@ -191,6 +191,8 @@ async function markPaid(env, body) {
 
 // A friend who has now paid everything they owe in that season turns their
 // referral from "pending" into "owed": the inviting student gets paid back.
+// Classes only: the invite discount is for classes, so an unpaid workshop
+// does not hold it up.
 async function settleReferrals(db, personIds) {
   for (const pid of [...new Set(personIds)]) {
     await db
@@ -202,7 +204,7 @@ async function settleReferrals(db, personIds) {
              JOIN course c ON c.course_id = r.course_id
              JOIN season s ON s.season_id = c.season_id
              WHERE r.person_id = referral.referee_person_id AND s.code = referral.season_code
-               AND r.status = 'registered' AND r.amount_due_dkk IS NOT NULL
+               AND c.kind = 'class' AND r.status = 'registered' AND r.amount_due_dkk IS NOT NULL
                AND COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) < r.amount_due_dkk)`
       )
       .bind(pid)

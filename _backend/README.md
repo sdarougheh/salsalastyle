@@ -33,6 +33,44 @@ booked together, 20% off each person's own price for With a Friend. Anything the
 page sends as an amount is ignored. A class name that matches no course is still
 saved (unpriced, flagged "unmatched" on the admin page) rather than refused.
 
+## Workshop prices
+
+A workshop with a row in `_db/seed.sql` ("priced workshops") is paid like a
+class: the amount is computed here, shown on the success page and in the
+confirmation mail, and is what the admin page asks for and marks paid. The
+differences, on purpose:
+
+- **Pay now.** A sign-up made only of workshops (and/or Beginners) gets "please
+  pay now", whatever `PAYMENT_OPENS` says; workshops get no "payment is open"
+  reminder. A workshop booked together with a regular class waits for the
+  window like the class.
+- **No discounts.** A workshop neither counts towards nor gets the two-class
+  10%; no With a Friend, invite discount or referral credit either.
+- **No ex-VAT cut.** The price in seed.sql is the price charged. Before
+  `VAT_FROM` give the price without VAT; from then on the 30+ price incl. VAT.
+- **Matching.** The form posts the event `title`; its lowercased form is the
+  alias. Any workshop dated today or later matches whatever its season; a past
+  one only within `CURRENT_SEASON`. Two upcoming workshops with the same title:
+  the earlier one wins, so give each a distinct title.
+
+A workshop without a row still works as before: saved unpriced, flagged
+"unmatched", amount set by hand ("Paid…" on the admin page).
+
+**To price the next workshop** (one step, plus applying it): in `_db/seed.sql`
+add one line to the "priced workshops" block, copying the existing one —
+season, code = the event's file name without `.md`, label = the event's
+`title`, level, weekday, start time, 30+ price, under-30 price, date — and one
+alias line, the `title` lowercased. Then `npm run seed` and apply it (below).
+Keep the price in the event's text the same as in seed.sql.
+
+Applying a seed change to the live database (after `npm run backup`):
+
+```sh
+cd _backend
+npm run seed
+npx wrangler d1 execute salsalastyle --remote --file=.wrangler/seed.d1.sql
+```
+
 ## Local development
 
 ```sh
@@ -45,7 +83,7 @@ EOF
 npm run db:local               # local D1: migrations + seed
 npm run dev                    # http://localhost:8787
 npm run admin:test             # second terminal, once dev is up: admin on :8788, local DB
-npm test                       # third terminal: 16 end-to-end tests against both
+npm test                       # third terminal: end-to-end tests against both
 ```
 
 To try the real site forms against it, build the site with

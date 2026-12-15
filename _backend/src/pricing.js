@@ -11,8 +11,14 @@
 //   * With a Friend: each person PAIR_DISCOUNT_PCT off their own price
 //     (20% -> 600 each 30+, 480 each under 30).
 //
-// Anything without a price (workshops, an unmatched class name) gets null and
-// the rule 'no-price', so the admin page shows it as "amount to be set".
+// Workshops (kind 'workshop') are priced from the same columns, but only
+// classes count towards, and get, the multi-class discount: a workshop is
+// always its own list price (rule 'single'). With a Friend is limited to
+// PAIR_COURSES, so it never reaches a workshop.
+//
+// Anything without a price (a workshop not given one in seed.sql, an
+// unmatched class name) gets null and the rule 'no-price', so the admin page
+// shows it as "amount to be set".
 
 function pct(env, name, fallback) {
   const n = Number(env[name]);

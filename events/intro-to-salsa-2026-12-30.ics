@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /events/intro-to-salsa-2026-12-30.ics
+sitemap: false
+---
+{%- assign ev = site.events | where: "ref", "intro-to-salsa-2026-12-30" | first -%}
+{% include event_ics.html event=ev %}

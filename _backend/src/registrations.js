@@ -60,20 +60,25 @@ export async function verifyRecaptcha(env, token, request) {
   return !!out.success && Number(out.score) >= Number(env.RECAPTCHA_MIN_SCORE || 0.3);
 }
 
-// Only the season currently on sale. A label that matches a course of an
-// older season (say a workshop name used again) is saved unmatched, visible on
-// the admin page, instead of being filed under the old season.
+// The season currently on sale, plus any workshop that has not happened yet
+// (whatever season it is filed under: a workshop has its own date). A label
+// that matches only a course of an older season, or a workshop that is over
+// (say a workshop name used again), is saved unmatched, visible on the admin
+// page, instead of being filed under the old one. If two workshops share a
+// title, the next upcoming one wins.
 async function resolveCourse(db, env, label) {
+  const today = copenhagenToday();
   return db
     .prepare(
       `SELECT c.course_id, c.code, c.label, c.kind, c.price_regular, c.price_student, s.code AS season_code
        FROM course_alias a
        JOIN course c ON c.course_id = a.course_id
        JOIN season s ON s.season_id = c.season_id
-       WHERE a.alias = ? AND s.code = ?
+       WHERE a.alias = ? AND (s.code = ? OR (c.kind = 'workshop' AND c.starts_on >= ?))
+       ORDER BY CASE WHEN c.kind = 'workshop' AND c.starts_on >= ? THEN 0 ELSE 1 END, c.starts_on
        LIMIT 1`
     )
-    .bind(normAlias(label), env.CURRENT_SEASON || "")
+    .bind(normAlias(label), env.CURRENT_SEASON || "", today, today)
     .first();
 }
 
@@ -289,19 +294,22 @@ export async function handleRegistration(request, env, data) {
   }
 
   // Pay straight away: every With a Friend pair, and a sign-up made only of
-  // PAY_NOW_COURSES (Beginners). Anything mixed pays in the normal window.
+  // PAY_NOW_COURSES (Beginners) and/or workshops (a workshop is one evening,
+  // often before the season's payment window opens). Anything mixed with a
+  // regular class pays in the normal window.
   const payNowCodes = clean(env.PAY_NOW_COURSES).split(",").map((x) => x.trim()).filter(Boolean);
-  const payNow = isPair || (courses.length > 0 && courses.every((c) => c && payNowCodes.includes(c.code)));
+  const payNow = isPair || (courses.length > 0 && courses.every((c) => c && (payNowCodes.includes(c.code) || c.kind === "workshop")));
 
   // Pay-now sign-ups made before VAT_FROM (we are not VAT-registered until
   // 1 Jan 2027) are paid without VAT, so a 30+ person pays the 30+ price
   // without the 25% VAT: 750 -> 600, With a Friend 600 -> 480 (Saman,
-  // 9 Dec 2026). Under-30 prices carry no VAT anyway.
+  // 9 Dec 2026). Under-30 prices carry no VAT anyway. Classes only: a
+  // workshop's price in seed.sql is already the price charged on its date.
   const exVatNow = payNow && !!env.VAT_FROM && copenhagenToday() < env.VAT_FROM;
   const vatPct = Number(env.VAT_PCT || 25);
   const priceFor = (items, young, opts) =>
-    priceSignup(items, env, opts).map((pr) =>
-      exVatNow && !young && pr.amount !== null
+    priceSignup(items, env, opts).map((pr, k) =>
+      exVatNow && !young && pr.amount !== null && items[k].course && items[k].course.kind === "class"
         ? { ...pr, amount: Math.round((pr.amount * 100) / (100 + vatPct)), rule: pr.rule + "+exvat", exVat: true }
         : pr
     );
@@ -435,7 +443,12 @@ export async function handleRegistration(request, env, data) {
       if (amount === null || amount === undefined) anyUnpriced = true;
       else total += Number(amount);
       const display = course ? course.label : label;
-      lines.push({ label: display, role, amount: amount ?? null, code: course && course.kind === "class" ? course.code : null });
+      lines.push({
+        label: display, role, amount: amount ?? null,
+        code: course && course.kind === "class" ? course.code : null,
+        // A workshop's code is its event file name, so this is its page (with "Add to calendar").
+        eventUrl: course && course.kind === "workshop" && env.SITE_URL ? `${env.SITE_URL}/events/${course.code}/` : null,
+      });
       ownerLines.push({ person: p.name, label: display + (course ? "" : " (UNMATCHED)"), role, amount: amount ?? null });
     }
     grandTotal += total;

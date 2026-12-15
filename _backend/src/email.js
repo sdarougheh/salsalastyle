@@ -52,8 +52,8 @@ export async function queueEmail(db, { kind, to, subject, body, personId = null,
 }
 
 // payNow: a Beginners-only sign-up or a With a Friend pair pays straight away,
-// even before PAYMENT_OPENS (Saman's decision, 7 Dec 2026). Everyone else waits
-// for the payment window.
+// even before PAYMENT_OPENS (Saman's decision, 7 Dec 2026); so does a sign-up
+// made only of workshops. Everyone else waits for the payment window.
 function paymentParagraph(env, totalDue, { payNow = false, pairTotal = null } = {}) {
   const amount = totalDue !== null ? `${totalDue} DKK` : "the amount for your classes";
   if (pairTotal !== null && payNow) {
@@ -92,7 +92,8 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     .map((l) => {
       const role = roleText(l.role);
       const price = l.amount !== null ? ` — ${l.amount} DKK` : "";
-      const cal = l.code && env.API_URL ? `\n    Add to your calendar: ${env.API_URL}/v1/calendar/${l.code}` : "";
+      const cal = l.code && env.API_URL ? `\n    Add to your calendar: ${env.API_URL}/v1/calendar/${l.code}`
+        : l.eventUrl ? `\n    Details and add to your calendar: ${l.eventUrl}` : "";
       return `  • ${l.label}${role ? ` (${role})` : ""}${price}${cal}`;
     })
     .join("\n");

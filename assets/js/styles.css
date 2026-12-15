@@ -2362,6 +2362,20 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
 .gift-hero-art .gift-star-5 { bottom: 4%; left: 14%; font-size: 14px; animation-delay: 2.2s; }
 @keyframes gift-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
 
+.gift-quick { display: none; }
+.gift-proof { background: var(--bg); padding: clamp(40px, 6vw, 88px) var(--pad-x); border-top: 1px solid var(--line); }
+.gift-proof-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.gift-proof-video { margin: 0; width: clamp(220px, 24vw, 290px); }
+.gift-proof-video video {
+  display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 16px; background: #1F1410;
+  box-shadow: 0 18px 50px rgba(31, 20, 16, 0.22);
+}
+.gift-proof-video figcaption { margin-top: 10px; font-size: 13px; text-align: center; color: var(--ink-soft); }
+.gift-review { margin: 22px 0 0; padding: 0 0 0 18px; border-left: 3px solid var(--gold); }
+.gift-review p { margin: 6px 0 6px; font-size: 18px; line-height: 1.5; }
+.gift-review q { quotes: "“" "”"; }
+.gift-review cite { font-style: normal; font-size: 14px; color: var(--ink-soft); }
+.gift-review cite a { color: inherit; }
 .gift-how { background: var(--surface); }
 .gift-how .beginner-steps-n { color: var(--gold); }
 .gift-card-section { background: var(--bg); padding: clamp(48px, 7vw, 96px) var(--pad-x); }
@@ -2395,6 +2409,16 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   .gift-kicker { margin-bottom: 10px; }
   .gift-hero-lede { margin-top: 14px; }
   .gift-hero .gift-facts { margin-top: 18px; }
+  /* The button comes straight after the one-line offer; the full facts follow. */
+  .gift-hero-text { display: flex; flex-direction: column; }
+  .gift-quick { display: block; order: 0; margin: 12px 0 0; font-weight: 700; font-size: 16px; line-height: 1.4; }
+  .gift-hero .hero-cta-row { order: 1; margin-top: 16px; }
+  .gift-hero .gift-facts { order: 2; margin-top: 24px; }
+  .gift-cta-note { order: 3; }
+  .gift-proof-grid { grid-template-columns: 1fr; }
+  .gift-proof-video { width: 64%; max-width: 260px; margin: 0 auto; }
+  .gift-proof .hero-cta-row { flex-direction: column; align-items: stretch; }
+  .gift-proof .hero-cta-row .btn { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .gift-star { animation: none; opacity: 0.8; } }
 

@@ -68,7 +68,9 @@ export async function runCron(env) {
 // From PAYMENT_OPENS on (and not before 09:00 Copenhagen time), everyone in
 // the current season who registered BEFORE payment opened and still owes
 // money gets one "payment is open" email. Later sign-ups already got payment
-// instructions in their confirmation. The dedupe key makes this safe to re-run
+// instructions in their confirmation. Classes only: a workshop is paid at
+// sign-up (its confirmation says so), and by the time the window opens it may
+// already be over. The dedupe key makes this safe to re-run
 // every five minutes: each person is queued once per season.
 //
 // Season change: set PAYMENT_OPENS for the new season together with
@@ -85,7 +87,7 @@ export async function queuePaymentOpenReminders(env, now = new Date()) {
      JOIN season s ON s.season_id = c.season_id
      JOIN person_identity i ON i.person_id = r.person_id
      JOIN person_email e ON e.person_id = r.person_id AND e.is_primary = 1
-     WHERE s.code = ? AND r.status = 'registered' AND r.registered_at < ?
+     WHERE s.code = ? AND c.kind = 'class' AND r.status = 'registered' AND r.registered_at < ?
        AND NOT EXISTS (SELECT 1 FROM email_outbox o WHERE o.dedupe_key = 'payment_open:' || s.code || ':' || r.person_id)`
   )
     .bind(env.CURRENT_SEASON, env.PAYMENT_OPENS)

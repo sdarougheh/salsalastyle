@@ -396,6 +396,105 @@ test("refer a friend: what the student is owed comes off their next sign-up; can
   assert.equal(regsFor(ov, studentEmail).find((r) => r.registration_id === reg.registration_id).amount_due_dkk, 750);
 });
 
+// ---------- Workshops with a price (seed.sql "priced workshops") ----------
+const WS = "Introduction to Salsa"; // _events/intro-to-salsa-2026-12-30.md, 50 DKK for everyone
+
+test("workshop: priced from the database, the same for 30+ and under 30, payable now, no ex-VAT cut", async () => {
+  const older = mail("ws.older"), young = mail("ws.young");
+  const a = await post({ form: "workshop", name: "Ws Older", email: older, young: "No", classes: [WS], role: "Lead", amount: 1 });
+  assert.equal(a.body.result, "success");
+  assert.equal(a.body.amount, 50);
+  assert.equal(a.body.payNow, true);
+  assert.equal(a.body.exVat, false);
+  const b = await post({ form: "workshop", name: "Ws Young", email: young, young: "Yes", dob: "2003-06-07", street: "Vej 3", postcode: "2200", city: "Kbh N", classes: [WS], role: "Follow" });
+  assert.equal(b.body.amount, 50);
+
+  const ov = (await admin("/overview")).body;
+  const [reg] = regsFor(ov, older);
+  assert.equal(reg.course_code, "intro-to-salsa-2026-12-30");
+  assert.equal(reg.amount_due_dkk, 50);
+  assert.equal(reg.form, "workshop");
+  assert.ok(ov.courses.some((c) => c.code === "intro-to-salsa-2026-12-30"), "listed on the admin page");
+  assert.ok(ov.recentMail.some((m) => m.to_address === older && m.kind === "confirmation"));
+
+  // Same as a class: mark paid on the admin page settles the 50.
+  const paid = await admin("/mark-paid", { registration_ids: [reg.registration_id], method: "mobilepay" });
+  assert.equal(paid.body.total, 50);
+  assert.equal(regsFor((await admin("/overview")).body, older)[0].paid_dkk, 50);
+});
+
+test("workshop: the title is matched whatever its case and spacing; a resubmit is no duplicate", async () => {
+  const email = mail("ws.case");
+  const body = { form: "workshop", name: "Ws Case", email, young: "No", classes: ["  introduction   TO salsa "], role: "Either" };
+  assert.equal((await post(body)).body.amount, 50);
+  assert.equal((await post(body)).body.amount, 50);
+  const regs = regsFor((await admin("/overview")).body, email);
+  assert.equal(regs.length, 1);
+  assert.equal(regs[0].course_code, "intro-to-salsa-2026-12-30");
+});
+
+test("workshop: an unknown workshop name is still saved, unpriced and flagged", async () => {
+  const email = mail("ws.unknown");
+  const r = await post({ form: "workshop", name: "Ws Unknown", email, young: "No", classes: ["A Workshop Not In The Seed"], role: "Lead" });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.amount, null);
+  assert.equal(r.body.payNow, false); // nothing known to be payable now
+  const [reg] = regsFor((await admin("/overview")).body, email);
+  assert.equal(reg.course_code, null);
+  assert.equal(reg.amount_due_dkk, null);
+  assert.equal(reg.posted_label, "A Workshop Not In The Seed");
+});
+
+test("a class on its own is unchanged by the workshop prices", async () => {
+  const one = await post({ name: "Class Alone", email: mail("class.alone"), young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  assert.equal(one.body.amount, 750);
+  assert.equal(one.body.payNow, false);
+  assert.equal(one.body.exVat, false);
+  const beg = await post({ form: "beginner", name: "Beg Alone", email: mail("beg.alone"), young: "No", classes: ["Beginners New Year 2027"], role: "" });
+  assert.equal(beg.body.amount, BEG_30);
+  assert.equal(beg.body.payNow, true);
+});
+
+test("workshop + one class: no two-class discount, and the mixed sign-up waits for the payment window", async () => {
+  const email = mail("ws.plus.one");
+  const r = await post({ name: "Ws Plus One", email, young: "No", classes: [WS, "Improver New Year 2027"],
+    roles: { [WS]: "Lead", "Improver New Year 2027": "Lead" } });
+  assert.equal(r.body.amount, 50 + 750);
+  assert.equal(r.body.payNow, false);
+  const regs = regsFor((await admin("/overview")).body, email);
+  assert.equal(regs.find((x) => x.course_code === "newyear-2027-improver").amount_due_dkk, 750);
+  assert.equal(regs.find((x) => x.course_code === "intro-to-salsa-2026-12-30").amount_due_dkk, 50);
+});
+
+test("workshop + two classes: the classes get 10% off each, the workshop does not", async () => {
+  const r = await post({ name: "Ws Plus Two", email: mail("ws.plus.two"), young: "No",
+    classes: ["Intermediate 1 New Year 2027", WS, "Intermediate 2 New Year 2027"],
+    roles: { "Intermediate 1 New Year 2027": "Lead", [WS]: "Lead", "Intermediate 2 New Year 2027": "Lead" } });
+  assert.equal(r.body.amount, 675 + 50 + 675);
+});
+
+test("workshop + Beginners: both pay now; only the class loses VAT before 1 January", async () => {
+  const r = await post({ name: "Ws Beg", email: mail("ws.beg"), young: "No", classes: [WS, "Beginners New Year 2027"],
+    roles: { [WS]: "Lead", "Beginners New Year 2027": "Lead" } });
+  assert.equal(r.body.payNow, true);
+  assert.equal(r.body.amount, 50 + BEG_30); // one class only: no multi-class discount
+});
+
+test("workshop confirmation: amount, pay now, and a link to the event page", async () => {
+  const { confirmationEmail } = await import("../src/email.js");
+  const env = { SITE_URL: "https://www.salsalastyle.dk", API_URL: "https://api.salsalastyle.dk", MOBILEPAY_BOX: "X", MOBILEPAY_URL: "u",
+    PAYMENT_OPENS: "2099-01-01", PAYMENT_OPENS_TEXT: "1 January", PAY_BY_TEXT: "5 January" };
+  const body = confirmationEmail(env, {
+    name: "Ws Person", totalDue: 50, payNow: true,
+    lines: [{ label: WS, role: "lead", amount: 50, code: null, eventUrl: "https://www.salsalastyle.dk/events/intro-to-salsa-2026-12-30/" }],
+  }).body;
+  assert.match(body, /Introduction to Salsa \(lead\) — 50 DKK/);
+  assert.match(body, /Please pay 50 DKK by MobilePay/);
+  assert.doesNotMatch(body, /don't pay yet/);
+  assert.match(body, /events\/intro-to-salsa-2026-12-30\//);
+  assert.doesNotMatch(body, /v1\/calendar/);
+});
+
 test("CSV export", async () => {
   const r = await admin("/export.csv");
   assert.equal(r.status, 200);

@@ -15,7 +15,7 @@
       "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
       "eventStatus": "https://schema.org/EventScheduled",
       "description": {{ page.lede | default: page.calendar_description | strip_newlines | jsonify }},
-      "image": "{{ site.og_image | prepend: site.url }}",
+      "image": "{{ page.image | default: site.og_image | prepend: site.url }}",
       "url": "{{ page.url | prepend: site.url }}",
       "location": {
         "@type": "Place",
@@ -48,24 +48,66 @@
       </nav>
     </header>
 
-    <main class="page-main event-main">
+    {% if page.hero %}
+    <!-- Opt-in hero (front matter `hero: true`): dark band with the facts and
+         sign-up button on the left and the class clip on the right. -->
+    <section class="event-hero">
+      <div class="event-hero-inner">
+        <div class="event-hero-copy">
+          {% if page.eyebrow %}<div class="event-hero-eyebrow">{{ page.eyebrow }}</div>{% endif %}
+          <h1 class="event-hero-title">{{ page.hero_title | default: page.title }}</h1>
+          {% if page.tagline %}<p class="event-hero-tagline">{{ page.tagline }}</p>{% endif %}
+          <ul class="event-hero-facts">
+            <li><span class="event-hero-label">When</span><span>{{ page.date | date: "%A %-d %B" }}{% if page.start %}, {{ page.start }}{% if page.end %}–{{ page.end }}{% endif %}{% endif %}</span></li>
+            {% if page.location %}<li><span class="event-hero-label">Where</span><span>{{ page.location }}</span></li>{% endif %}
+            {% if page.price_line %}<li><span class="event-hero-label">Price</span><span><strong>{{ page.price_line }}</strong></span></li>{% endif %}
+          </ul>
+          {% if page.register_url %}
+          <div class="event-hero-cta">
+            <a class="btn-primary" href="{{ page.register_url }}">{{ page.register_label | default: "Register" }} →</a>
+            {% if page.hero_note %}<p class="event-hero-note">{{ page.hero_note }}</p>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% if page.video %}
+        <figure class="event-hero-media">
+          <video controls muted playsinline preload="none"{% if page.video_poster %} poster="{{ page.video_poster | relative_url }}"{% endif %}>
+            <source src="{{ page.video | relative_url }}" type="video/mp4">
+          </video>
+          {% if page.video_caption %}<figcaption>{{ page.video_caption }}</figcaption>{% endif %}
+        </figure>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    <main class="page-main event-main{% if page.hero %} event-main-hero{% endif %}">
+      {% unless page.hero %}
       {% assign k = site.data.kinds[page.kind] %}
       <div class="event-eyebrow" {% if k %}style="color: {{ k.dot }}"{% endif %}>
-        {% if page.type == 'social' %}Social{% else %}Workshop{% endif %}
+        {% if page.eyebrow %}{{ page.eyebrow }}{% elsif page.type == 'social' %}Social{% else %}Workshop{% endif %}
       </div>
       <h1 class="page-title">{{ page.title }}</h1>
+      {% if page.tagline %}<p class="event-tagline">{{ page.tagline }}</p>{% endif %}
 
       <div class="event-meta">
-        <span>{{ page.date | date: "%A %-d %B %Y" }}</span>
-        {% if page.start %}<span>· {{ page.start }}{% if page.end %}–{{ page.end }}{% endif %}</span>{% endif %}
-        {% if page.location %}<span>· {{ page.location }}</span>{% endif %}
+        <span>{{ page.date | date: "%A %-d %B %Y" }}{% if page.start %} · {{ page.start }}{% if page.end %}–{{ page.end }}{% endif %}{% endif %}</span>
+        {% if page.location %}<span>{{ page.location }}</span>{% endif %}
+        {% if page.price_line %}<span class="event-price">{{ page.price_line }}</span>{% endif %}
       </div>
 
-      <div class="event-cta">
-        {% if page.register_url %}
-        <a class="btn-primary" href="{{ page.register_url }}">Register →</a>
-        {% endif %}
+      {% endunless %}
 
+      {% assign show_row = true %}{% if page.hero and page.register_url %}{% unless page.info_url %}{% assign show_row = false %}{% endunless %}{% endif %}
+      {% if show_row %}
+      <div class="event-cta">
+        {% if page.register_url %}{% unless page.hero %}
+        <a class="btn-primary" href="{{ page.register_url }}">{{ page.register_label | default: "Register" }} →</a>
+        {% endunless %}{% endif %}
+
+        {% comment %}Add to calendar is only for events without advance sign-up (socials);
+        everyone else gets the calendar invite in the registration email.{% endcomment %}
+        {% unless page.register_url %}
         {%- assign NL = "
 " -%}
         {%- capture edesc -%}{{ page.calendar_description | default: page.lede }}{%- endcapture -%}
@@ -86,6 +128,7 @@
           "icsFile": "{{ site.url }}/events/{{ page.ref }}.ics"{% endif %}
         }
         </script>
+        {% endunless %}
 
         {% if page.info_url %}
         <a class="btn-secondary" href="{{ page.info_url }}" target="_blank" rel="noreferrer">Event on Facebook ↗</a>
@@ -103,10 +146,28 @@
           });
         })();
       </script>
+      {% endif %}
 
-      <article class="event-description">
+      <article class="event-description{% if page.video %}{% unless page.hero %} has-video{% endunless %}{% endif %}">
+        {% if page.hero %}
+        {% elsif page.video %}
+        <figure class="event-video">
+          <video controls muted playsinline preload="none"{% if page.video_poster %} poster="{{ page.video_poster | relative_url }}"{% endif %}>
+            <source src="{{ page.video | relative_url }}" type="video/mp4">
+          </video>
+          {% if page.video_caption %}<figcaption>{{ page.video_caption }}</figcaption>{% endif %}
+        </figure>
+        {% elsif page.image %}
+        <img class="event-image" src="{{ page.image | relative_url }}" alt="{{ page.image_alt | default: page.title | escape }}">
+        {% endif %}
         {{ content }}
       </article>
+
+      {% if page.register_url and page.register_label %}
+      <div class="event-cta event-cta-end">
+        <a class="btn-primary" href="{{ page.register_url }}">{{ page.register_label }} →</a>
+      </div>
+      {% endif %}
 
       <div class="back-link">
         <a href="{{ '/#events' | relative_url }}">← All events</a>

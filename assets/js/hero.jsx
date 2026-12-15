@@ -367,6 +367,13 @@ function GiftLanding() {
     return function () { window.removeEventListener("scroll", onScroll); };
   }, []);
 
+  // One Google review, picked once per page load (same data as the strip on
+  // the home page; quotes are shown word for word).
+  const rv = window.REVIEWS || {};
+  const quotes = rv.quotes || [];
+  const [pick] = React.useState(function () { return Math.floor(Math.random() * quotes.length); });
+  const review = rv.url && quotes.length ? quotes[pick] : null;
+
   const HOW = [
     { t: "Sign up both of you", d: "One short form for the two of you. Tick “This is a gift (surprise)”." },
     { t: "Only you hear from us", d: "The confirmation goes to you alone. The person you are giving it to gets no email." },
@@ -394,6 +401,8 @@ function GiftLanding() {
               A gift you open together: six Thursday evenings learning to dance salsa,
               you and a friend (or special someone).
             </p>
+            {/* Phones only: the offer in one line, so the button can follow at once. */}
+            <p className="gift-quick">{weeks} Thursday evenings from 7 January · from {eachYoung} DKK each</p>
             <ul className="hero-facts gift-facts">
               <li><span className="hero-facts-label">What</span><span>Beginners salsa course for two, {weeks} weeks, one hour a week</span></li>
               <li><span className="hero-facts-label">When</span><span>Thursdays 19:00–20:00, from 7 January</span></li>
@@ -408,7 +417,7 @@ function GiftLanding() {
             </ul>
             <div className="hero-cta-row">
               <Button href={GIVE} variant="primary">Give the course</Button>
-              <Button href={instagram} variant="ghost" target="_blank" arrow={false}>What the class is like</Button>
+              <Button href="#class" variant="ghost" arrow={false}>See a class</Button>
             </div>
             <p className="gift-cta-note">No experience and no dance shoes needed. Partners rotate in class, so you dance with everyone, and with each other.</p>
           </div>
@@ -418,6 +427,40 @@ function GiftLanding() {
           </div>
         </div>
       </header>
+
+      <section className="gift-proof" id="class">
+        <div className="beginner-wide gift-proof-grid">
+          <figure className="gift-proof-video">
+            <video controls muted playsInline preload="none" poster="/assets/video/intro-to-salsa-class.jpg">
+              <source src="/assets/video/intro-to-salsa-class.mp4" type="video/mp4" />
+            </video>
+            <figcaption>15 seconds from one of our classes.</figcaption>
+          </figure>
+          <div>
+            <h2 className="beginner-h2">This is what you’ll be doing</h2>
+            <p className="gift-card-text">
+              A moment from one of our classes at Inflow Studio. The beginners course is taught by
+              Saman and Nuria and starts from the very first step.
+            </p>
+            {review && (
+              <blockquote className="gift-review">
+                <span className="reviews-stars" role="img" aria-label={rv.rating + " out of 5 stars"}>★★★★★</span>
+                <p><q>{review.text}</q></p>
+                <cite>
+                  {review.name}
+                  {review.translated && <span className="reviews-translated"> · translated from Danish</span>}
+                  {" · "}
+                  <a href={rv.url} target="_blank" rel="noopener">all {rv.count} reviews on Google</a>
+                </cite>
+              </blockquote>
+            )}
+            <div className="hero-cta-row">
+              <Button href={GIVE} variant="primary">Give the course</Button>
+              <Button href={instagram} variant="ghost" target="_blank" arrow={false}>More videos on Instagram</Button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="beginner-steps gift-how" id="how">
         <div className="beginner-wide">

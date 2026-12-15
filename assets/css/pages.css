@@ -78,12 +78,14 @@ body.page-body {
 }
 .event-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   color: var(--ink-soft, #5B4A42);
   font-size: 15px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
+.event-meta .event-price { color: var(--ink, #1F1410); font-weight: 700; font-size: 17px; margin-top: 4px; }
+.event-tagline { font-size: 19px; line-height: 1.4; margin: 0 0 16px; color: var(--ink, #1F1410); }
 .event-cta {
   display: flex;
   flex-wrap: wrap;
@@ -778,3 +780,134 @@ button[type="submit"]:disabled,
     font-size: 12px; font-weight: 500; text-decoration: underline; color: inherit !important;
   }
 }
+
+/* Optional picture on an event page (front matter `image`): to the right of
+   the opening paragraphs on wide screens, a full-width block on phones. */
+.event-image {
+  display: block; width: 100%; height: auto;
+  border-radius: 10px; margin: 0 0 24px;
+}
+@media (min-width: 720px) {
+  .event-image { float: right; width: 46%; max-width: 360px; margin: 6px 0 16px 32px; }
+}
+
+/* Optional class clip (front matter `video`), filmed upright. Wide screens:
+   to the right of the text. Phones: after the opening paragraphs, so the
+   words come first; everything from the first heading on follows it. */
+.event-video { margin: 0; }
+.event-video video { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; background: #1F1410; }
+.event-video figcaption { margin-top: 8px; font-size: 13px; color: var(--ink-soft, #5B4A42); text-align: center; }
+.event-photo { display: block; width: 100%; max-width: 560px; height: auto; border-radius: 10px; margin: 4px 0 8px; }
+.event-photo-caption { font-size: 13px; color: var(--ink-soft, #5B4A42); margin: 0 0 16px; }
+@media (min-width: 720px) {
+  .event-video { float: right; width: 250px; margin: 6px 0 20px 40px; }
+}
+@media (max-width: 719px) {
+  .event-description.has-video { display: flex; flex-direction: column; }
+  .event-description.has-video > .event-video { order: 1; width: 62%; max-width: 250px; margin: 8px auto 24px; }
+  .event-description.has-video > h2,
+  .event-description.has-video > h2 ~ * { order: 2; }
+}
+
+/* The sign-up button again at the end of the page. */
+.event-cta-end { border-bottom: 0; margin: 32px 0 0; padding-bottom: 0; }
+
+/* Phones: the sign-up button is the full-width first choice; the calendar
+   and Facebook buttons sit under it. */
+@media (max-width: 640px) {
+  .event-cta .btn-primary { width: 100%; justify-content: center; padding: 14px 22px; font-size: 16px; }
+  .event-cta .btn-secondary { padding: 9px 16px; font-size: 14px; }
+}
+.event-description .event-cta-end { border-top: 0; padding: 0; margin: 4px 0 24px; }
+
+/* ---------- event hero (opt-in: `hero: true` in the event's front matter) ---------- */
+.event-hero { background: var(--ink, #1F1410); color: #FFF8EF; }
+.event-hero-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(36px, 6vw, 80px) 24px clamp(40px, 6vw, 80px);
+  display: flex;
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+}
+.event-hero-copy { flex: 1 1 auto; min-width: 0; }
+.event-hero-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFD9A8;
+}
+.event-hero-title {
+  font-family: var(--font-display, "Bricolage Grotesque", sans-serif);
+  font-weight: var(--display-weight, 700);
+  font-style: var(--display-italic, normal);
+  letter-spacing: var(--display-tracking, -0.03em);
+  font-size: clamp(42px, 7vw, 92px);
+  line-height: 0.96;
+  margin: 14px 0 0;
+  text-wrap: balance;
+}
+.event-hero-tagline { font-size: clamp(18px, 1.6vw, 22px); line-height: 1.4; margin: 18px 0 0; color: #FBE8D3; }
+.event-hero-facts { list-style: none; padding: 0; margin: 26px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.event-hero-facts li { display: flex; gap: 14px; align-items: baseline; font-size: 16px; line-height: 1.45; }
+.event-hero-label {
+  flex: 0 0 58px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.event-hero-facts strong { color: #FFD9A8; font-size: 18px; }
+.event-hero-cta { margin-top: 30px; }
+.event-hero-cta .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 30px;
+  border-radius: 999px;
+  background: var(--accent, #E63946);
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+.event-hero-cta .btn-primary:hover { filter: brightness(0.94); }
+.event-hero-note { margin: 12px 0 0; font-size: 14px; color: rgba(255, 248, 239, 0.75); }
+.event-hero-media { flex: 0 0 auto; width: clamp(220px, 24vw, 290px); margin: 0; }
+.event-hero-media video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 16px;
+  background: #000;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.event-hero-media figcaption { margin-top: 10px; font-size: 13px; text-align: center; color: rgba(255, 248, 239, 0.7); }
+.event-main-hero { padding-top: 28px; }
+.event-main-hero .event-cta { border-top: 0; padding-top: 0; }
+@media (max-width: 719px) {
+  .event-hero-inner { flex-direction: column; align-items: stretch; padding: 26px 20px 36px; gap: 30px; }
+  .event-hero-title { font-size: clamp(40px, 12vw, 54px); }
+  .event-hero-tagline { margin-top: 12px; }
+  .event-hero-facts { margin-top: 18px; gap: 8px; }
+  .event-hero-facts li { font-size: 15px; }
+  .event-hero-cta { margin-top: 22px; }
+  .event-hero-cta .btn-primary { width: 100%; justify-content: center; box-sizing: border-box; }
+  .event-hero-note { text-align: center; }
+  .event-hero-media { width: 64%; max-width: 260px; margin: 0 auto; }
+}
+
+/* ---------- one-event sign-up form (registration_intro) ---------- */
+.signup-summary {
+  border: 1px solid var(--line, #E8DDCB);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  padding: 16px 18px;
+  margin: 0 0 24px;
+}
+.signup-summary h2 { margin: 0 0 8px; font-size: 20px; }
+.signup-summary ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.signup-summary .signup-price { font-weight: 700; margin-top: 4px; }
+.signup-closed { padding: 14px 18px; border-radius: 10px; background: var(--chip, #FFE8D6); }
