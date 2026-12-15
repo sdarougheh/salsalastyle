@@ -72,6 +72,38 @@ ON CONFLICT(code) DO UPDATE SET
   price_student = excluded.price_student, starts_on = excluded.starts_on,
   sessions = excluded.sessions;
 
+-- --- priced workshops ------------------------------------------------------
+-- One row per workshop that takes sign-ups through /registration_workshop.
+-- Unlike the block above, every column is given here, because a workshop has
+-- its own date (starts_on), not the season's.
+--
+--   code           the event's file name in _events/ without .md (= its `ref`),
+--                  so the confirmation mail can link to /events/<code>/
+--   season         the season the admin page lists it under (normally the
+--                  one on sale, CURRENT_SEASON in wrangler.toml)
+--   price_regular  what a 30+ person pays. From VAT_FROM (1 Jan 2027) this
+--                  includes VAT; before it there is no VAT and no ex-VAT
+--                  reduction is made for workshops, so put the price charged.
+--   price_student  what an under-30 person pays (no VAT). Same number when
+--                  there is no separate under-30 price.
+--
+-- The posted title is matched through the alias further down (the workshop's
+-- `title`, lowercased). An upcoming workshop (starts_on today or later) is
+-- found whatever the season; a past one only within CURRENT_SEASON.
+INSERT INTO course (season_id, code, label, kind, level, weekday, start_time, venue, price_regular, price_student, starts_on, sessions)
+SELECT s.season_id, v.code, v.label, 'workshop', v.level, v.weekday, v.start_time, 'Inflow Studio', v.price_regular, v.price_student, v.starts_on, 1
+FROM season s
+JOIN (
+  SELECT 'newyear-2027' AS season_code, 'intro-to-salsa-2026-12-30' AS code, 'Introduction to Salsa' AS label, 'beginner' AS level,
+         'Wednesday' AS weekday, '19:00' AS start_time, 50 AS price_regular, 50 AS price_student, '2026-12-30' AS starts_on
+) v ON v.season_code = s.code
+ON CONFLICT(code) DO UPDATE SET
+  season_id = excluded.season_id, label = excluded.label, kind = excluded.kind,
+  level = excluded.level, weekday = excluded.weekday, start_time = excluded.start_time,
+  venue = excluded.venue, price_regular = excluded.price_regular,
+  price_student = excluded.price_student, starts_on = excluded.starts_on,
+  sessions = excluded.sessions;
+
 -- --- aliases ---------------------------------------------------------------
 -- Every spelling the "Class" column has ever contained, lowercased and with
 -- runs of whitespace collapsed. Note 'la-style crash course' appears twice:
@@ -119,5 +151,9 @@ JOIN (
   UNION ALL SELECT 'beginners - thursday 19:00',           'newyear-2027-beginners'
   UNION ALL SELECT 'improver new year 2027',                 'newyear-2027-improver'
   UNION ALL SELECT 'improver - thursday 20:00',            'newyear-2027-improver'
+
+  -- Priced workshops: the event's `title` exactly as the workshop form posts
+  -- it, lowercased.
+  UNION ALL SELECT 'introduction to salsa',                'intro-to-salsa-2026-12-30'
 ) v ON v.code = c.code
 ON CONFLICT(alias, course_id) DO NOTHING;

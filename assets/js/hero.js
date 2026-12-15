@@ -397,6 +397,15 @@ function GiftLanding() {
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
+
+  // One Google review, picked once per page load (same data as the strip on
+  // the home page; quotes are shown word for word).
+  const rv = window.REVIEWS || {};
+  const quotes = rv.quotes || [];
+  const [pick] = React.useState(function () {
+    return Math.floor(Math.random() * quotes.length);
+  });
+  const review = rv.url && quotes.length ? quotes[pick] : null;
   const HOW = [{
     t: "Sign up both of you",
     d: "One short form for the two of you. Tick “This is a gift (surprise)”."
@@ -440,7 +449,9 @@ function GiftLanding() {
     className: "hero-title-line gift-title-accent"
   }, "for Christmas")), /*#__PURE__*/React.createElement("p", {
     className: "gift-hero-lede"
-  }, "A gift you open together: six Thursday evenings learning to dance salsa, you and a friend (or special someone)."), /*#__PURE__*/React.createElement("ul", {
+  }, "A gift you open together: six Thursday evenings learning to dance salsa, you and a friend (or special someone)."), /*#__PURE__*/React.createElement("p", {
+    className: "gift-quick"
+  }, weeks, " Thursday evenings from 7 January \xB7 from ", eachYoung, " DKK each"), /*#__PURE__*/React.createElement("ul", {
     className: "hero-facts gift-facts"
   }, /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
@@ -458,11 +469,10 @@ function GiftLanding() {
     href: GIVE,
     variant: "primary"
   }, "Give the course"), /*#__PURE__*/React.createElement(Button, {
-    href: instagram,
+    href: "#class",
     variant: "ghost",
-    target: "_blank",
     arrow: false
-  }, "What the class is like")), /*#__PURE__*/React.createElement("p", {
+  }, "See a class")), /*#__PURE__*/React.createElement("p", {
     className: "gift-cta-note"
   }, "No experience and no dance shoes needed. Partners rotate in class, so you dance with everyone, and with each other.")), /*#__PURE__*/React.createElement("div", {
     className: "gift-hero-art"
@@ -470,6 +480,48 @@ function GiftLanding() {
     src: "/assets/gift/ribbon-dancers.webp",
     alt: "A gift ribbon unwinding into a couple dancing salsa above a wrapped present"
   })))), /*#__PURE__*/React.createElement("section", {
+    className: "gift-proof",
+    id: "class"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "beginner-wide gift-proof-grid"
+  }, /*#__PURE__*/React.createElement("figure", {
+    className: "gift-proof-video"
+  }, /*#__PURE__*/React.createElement("video", {
+    controls: true,
+    muted: true,
+    playsInline: true,
+    preload: "none",
+    poster: "/assets/video/intro-to-salsa-class.jpg"
+  }, /*#__PURE__*/React.createElement("source", {
+    src: "/assets/video/intro-to-salsa-class.mp4",
+    type: "video/mp4"
+  })), /*#__PURE__*/React.createElement("figcaption", null, "15 seconds from one of our classes.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-h2"
+  }, "This is what you\u2019ll be doing"), /*#__PURE__*/React.createElement("p", {
+    className: "gift-card-text"
+  }, "A moment from one of our classes at Inflow Studio. The beginners course is taught by Saman and Nuria and starts from the very first step."), review && /*#__PURE__*/React.createElement("blockquote", {
+    className: "gift-review"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "reviews-stars",
+    role: "img",
+    "aria-label": rv.rating + " out of 5 stars"
+  }, "\u2605\u2605\u2605\u2605\u2605"), /*#__PURE__*/React.createElement("p", null, /*#__PURE__*/React.createElement("q", null, review.text)), /*#__PURE__*/React.createElement("cite", null, review.name, review.translated && /*#__PURE__*/React.createElement("span", {
+    className: "reviews-translated"
+  }, " \xB7 translated from Danish"), " · ", /*#__PURE__*/React.createElement("a", {
+    href: rv.url,
+    target: "_blank",
+    rel: "noopener"
+  }, "all ", rv.count, " reviews on Google"))), /*#__PURE__*/React.createElement("div", {
+    className: "hero-cta-row"
+  }, /*#__PURE__*/React.createElement(Button, {
+    href: GIVE,
+    variant: "primary"
+  }, "Give the course"), /*#__PURE__*/React.createElement(Button, {
+    href: instagram,
+    variant: "ghost",
+    target: "_blank",
+    arrow: false
+  }, "More videos on Instagram"))))), /*#__PURE__*/React.createElement("section", {
     className: "beginner-steps gift-how",
     id: "how"
   }, /*#__PURE__*/React.createElement("div", {
