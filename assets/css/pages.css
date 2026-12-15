@@ -758,3 +758,23 @@ button[type="submit"]:disabled,
   .gift-note, .gift-icon { animation: none; }
 }
 .gift-note .gift-cta { margin: 12px 0 2px; }
+
+/* ---------- Cookie bar on phones ----------
+   The stock bar took a quarter of a phone screen and sat on top of the
+   headline. Here it is one short line of text, two buttons side by side and
+   the preferences choice as a small link. The library sets its phone layout
+   with !important, hence the same here. */
+@media (max-width: 640px) {
+  #cc-main .cm.cm--bar { padding: 8px 14px 8px !important; }
+  #cc-main .cm--bar .cm__texts { padding: 0 !important; }
+  #cc-main .cm--bar .cm__title { display: none !important; }
+  #cc-main .cm--bar .cm__desc { padding: 0 !important; font-size: 12px; line-height: 1.35; max-height: none; }
+  #cc-main .cm--bar .cm__btns { padding: 8px 0 0 !important; border-top: 0 !important; gap: 4px; }
+  #cc-main .cm--bar .cm__btn-group { flex-direction: row !important; gap: 8px; }
+  #cc-main .cm--bar .cm__btn { flex: 1; min-width: 0 !important; min-height: 36px; margin: 0 !important; padding: 6px 8px !important; font-size: 13px; }
+  #cc-main .cm--bar .cm__btn-group .cm__btn + .cm__btn { margin: 0 !important; }
+  #cc-main .cm--bar .cm__btn.cm__btn--secondary {
+    min-height: 0; padding: 2px 0 !important; background: none !important; border: 0 !important;
+    font-size: 12px; font-weight: 500; text-decoration: underline; color: inherit !important;
+  }
+}
