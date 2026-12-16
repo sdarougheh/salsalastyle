@@ -20,7 +20,11 @@ INSERT INTO season (code, label, starts_on, ends_on, n_weeks) VALUES
   -- Six weeks, no break: Wednesdays 6 Jan - 10 Feb and Thursdays 7 Jan -
   -- 11 Feb. A course's starts_on is copied from the season, so the Thursday
   -- courses carry 6 Jan here although they start on the 7th.
-  ('newyear-2027', 'New Year 2027', '2027-01-06', '2027-02-11', 6)
+  ('newyear-2027', 'New Year 2027', '2027-01-06', '2027-02-11', 6),
+  -- Added 16 Dec 2026 so pairs can be booked by hand ahead of time (a gift).
+  -- Thursdays 18 Feb - 25 Mar, six weeks, no break. Only the Thursday classes
+  -- exist so far; the Wednesday (intermediate) ones get added when planned.
+  ('spring-2027', 'Spring 2027', '2027-02-18', '2027-03-25', 6)
 ON CONFLICT(code) DO UPDATE SET
   label = excluded.label, starts_on = excluded.starts_on,
   ends_on = excluded.ends_on, n_weeks = excluded.n_weeks;
@@ -64,6 +68,8 @@ JOIN (
   UNION ALL SELECT 'newyear-2027', 'newyear-2027-inter2',    'Intermediate 2 New Year 2027', 'class', 'inter2',   'Wednesday', '20:00', 'Inflow Studio', 750, 600
   UNION ALL SELECT 'newyear-2027', 'newyear-2027-beginners', 'Beginners New Year 2027',      'class', 'beginner', 'Thursday',  '19:00', 'Inflow Studio', 750, 600
   UNION ALL SELECT 'newyear-2027', 'newyear-2027-improver',  'Improver New Year 2027',       'class', 'improver', 'Thursday',  '20:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'spring-2027', 'spring-2027-beginners', 'Beginners Spring 2027',       'class', 'beginner', 'Thursday',  '19:00', 'Inflow Studio', 750, 600
+  UNION ALL SELECT 'spring-2027', 'spring-2027-improver',  'Improver Spring 2027',        'class', 'improver', 'Thursday',  '20:00', 'Inflow Studio', 750, 600
 ) v ON v.season_code = s.code
 ON CONFLICT(code) DO UPDATE SET
   season_id = excluded.season_id, label = excluded.label, kind = excluded.kind,
