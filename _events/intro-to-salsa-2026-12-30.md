@@ -9,6 +9,7 @@ end: "21:00"
 location: "Inflow Studio · Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
 lede: "Never danced salsa? Two hours, 50 DKK, no partner and no experience needed. Learn the basic step, your first turns, and dance to music before the evening is over."
 register_url: "/registration_intro"
+info_url: "https://www.facebook.com/events/1147336038167489/"
 register_label: "Sign up · 50 DKK"
 hero: true
 hero_note: "Name and email, one minute. No partner needed."
