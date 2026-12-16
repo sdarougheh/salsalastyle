@@ -56,7 +56,7 @@ Come alone or bring a friend. We change partners during the class, so everyone d
 
 ## Want to continue?
 
-Our 6-week beginners course starts **Thursday 7 January**: six Thursdays at 19:00 in the same studio, with the same teachers.
+Our 6-week beginners course starts **Thursday 7 January**: six Thursdays at 19:00 in the same studio.
 
 <div class="event-cta event-cta-end"><a class="btn-secondary" href="/beginner">See the beginners course →</a></div>
 
