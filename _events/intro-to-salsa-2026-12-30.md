@@ -19,8 +19,6 @@ price_line: "50 DKK for the whole evening"
 video: "/assets/video/intro-to-salsa-class.mp4"
 video_poster: "/assets/video/intro-to-salsa-class.jpg"
 video_caption: "15 seconds from one of our classes."
-image: "/assets/images/events/intro-to-salsa.webp"
-image_alt: "A salsa class at Inflow Studio posing together after the lesson"
 # Plain-text version used for the downloadable calendar invite (.ics):
 calendar_description: |
   Never danced salsa? This evening is for you. In two hours (with a break) we take you from zero to dancing: the basic step, your first turns, and how to lead and follow. You do not need a partner or any experience. We rotate partners during the class, so you dance with everyone.
@@ -60,8 +58,6 @@ Our 6-week beginners course starts **Thursday 7 January**: six Thursdays at 19:0
 
 <div class="event-cta event-cta-end"><a class="btn-secondary" href="/beginner">See the beginners course →</a></div>
 
-<img class="event-photo" src="/assets/images/events/intro-to-salsa.webp" alt="A salsa class at Inflow Studio posing together after the lesson" loading="lazy" width="1180" height="562">
-<p class="event-photo-caption">One of our classes at Inflow Studio.</p>
 
 ## Good to know
 
