@@ -26,7 +26,7 @@ Invite a friend who hasn't danced with us before. They get 150 DKK off their fir
 
 https://www.salsalastyle.dk/registration?invite={code}
 
-It works for any course: Beginners, Improver, Intermediate 1 or Intermediate 2. The only exception is the "With a Friend" couple discount, which can't be combined with it.
+It works for any course: Beginners, Improver, Intermediate 1 or Intermediate 2. It also works for a couple signing up "With a Friend": they get 150 DKK off together, on top of the couple discount.
 
 Once your friend has signed up and paid, you get 150 DKK too. It comes off your next class automatically when you sign up with this email address.
 

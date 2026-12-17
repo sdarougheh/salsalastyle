@@ -396,6 +396,36 @@ test("refer a friend: what the student is owed comes off their next sign-up; can
   assert.equal(regsFor(ov, studentEmail).find((r) => r.registration_id === reg.registration_id).amount_due_dkk, 750);
 });
 
+test("refer a friend: a With a Friend pair gets 150 off together (75 each); the student is owed 150 once", async () => {
+  const studentEmail = mail("pairstudent");
+  await post({ name: "Pair Student", email: studentEmail, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  const code = (await admin("/invite-code?email=" + encodeURIComponent(studentEmail))).body.code;
+  const a = mail("ipair.a"), b = mail("ipair.b");
+  const r = await post({ type: "pair", invite: code, classes: ["Beginners New Year 2027"], people: [
+    { name: "Ina Pair", email: a, young: "No" },
+    { name: "Ib Pair", email: b, young: "Yes", dob: "2000-01-01", street: "Vej 1", postcode: "2200", city: "København" },
+  ] });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.inviteApplied, true);
+  assert.equal(r.body.amount, PAIR_30 - 75 + 480 - 75);
+  const ov = (await admin("/overview")).body;
+  assert.equal(regsFor(ov, a)[0].amount_due_dkk, PAIR_30 - 75);
+  assert.equal(regsFor(ov, b)[0].amount_due_dkk, 405);
+  const refs = ov.referrals.filter((x) => x.referrer_email === studentEmail);
+  assert.equal(refs.length, 1);
+  assert.equal(refs[0].amount_dkk, 150);
+  const m = ov.recentMail.find((x) => x.to_address === a);
+  assert.ok(m);
+
+  // A pair with the code's owner in it gets nothing off.
+  const own = await post({ type: "pair", invite: code, classes: ["Beginners New Year 2027"], people: [
+    { name: "Pair Student", email: studentEmail, young: "No" },
+    { name: "Own Partner", email: mail("ipair.own"), young: "No" },
+  ] });
+  assert.equal(own.body.inviteApplied, false);
+  assert.equal(own.body.amount, 2 * PAIR_30);
+});
+
 // ---------- Workshops with a price (seed.sql "priced workshops") ----------
 const WS = "Introduction to Salsa"; // _events/intro-to-salsa-2026-12-30.md, 50 DKK for everyone
 

@@ -110,7 +110,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `Hi ${name.split(" ")[0] || name},\n\n` +
     `Thank you for signing up with Salsa LA-Style! You are registered for:\n\n${classLines}\n` +
     pairText +
-    (invitedBy ? `\nThe price includes ${invitedBy.amount} DKK off because ${invitedBy.name.split(" ")[0]} invited you. Welcome!\n` : "") +
+    (invitedBy ? `\nThe price includes ${invitedBy.each ? `${invitedBy.amount} DKK off for the two of you (${invitedBy.each} each)` : `${invitedBy.amount} DKK off`} because ${invitedBy.name.split(" ")[0]} invited you. Welcome!\n` : "") +
     (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +

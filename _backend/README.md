@@ -136,8 +136,9 @@ go out as soon as it is.
 Insiders only (8 Dec 2026): the invite link (`/registration?invite=CODE`, table
 `invite_code`) is NOT in the confirmation mail; current students get it in a
 separate mail. A person whose email has never signed up before gets
-`REFERRAL_DISCOUNT_DKK` (150) off their first class when they use a code (not
-for With a Friend pairs). The `referral` row is `pending` until the friend has
+`REFERRAL_DISCOUNT_DKK` (150) off their first class when they use a code. A
+With a Friend pair with a code gets 150 off together, 75 each, if at least one
+of the two is new and neither owns the code; the student is owed 150 once. The `referral` row is `pending` until the friend has
 paid everything for that season (marked on the admin page), then `owed`.
 Owed credit comes off the student's next sign-up automatically, whole 150s
 only, oldest first, not in pairs: the row becomes `credited` and the mail says

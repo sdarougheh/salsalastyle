@@ -188,7 +188,11 @@ function readPerson(raw) {
 // before) signing up with someone's code gets REFERRAL_DISCOUNT_DKK off; once
 // they have paid, the code's owner is owed the same amount ("owed"), and it is
 // taken off their next sign-up automatically ("credited", 8 Dec 2026). Paying
-// it out by hand stays for exceptions (admin page). Not for With a Friend pairs.
+// it out by hand stays for exceptions (admin page).
+// With a Friend pairs (17 Dec 2026, Saman): a code takes REFERRAL_DISCOUNT_DKK
+// off the PAIR, half from each person (150 -> 75 each), if at least one of the
+// two is new and neither owns the code. The inviting student is owed the
+// amount once (one referral row, on the first new person of the pair).
 
 export async function ensureInviteCode(db, personId) {
   const have = await db.prepare(`SELECT code FROM invite_code WHERE person_id = ?`).bind(personId).first();
@@ -314,12 +318,23 @@ export async function handleRegistration(request, env, data) {
         : pr
     );
 
-  // The pair's combined price, for "one payment for both of you" in the mail.
-  let pairTotal = null;
-  if (isPair) {
-    const each = people.map((p) => priceFor([{ course: courses[0], young: p.young }], p.young, { pair: true })[0].amount);
-    pairTotal = each.every((a) => a !== null) ? each.reduce((s, a) => s + a, 0) : null;
+  const inviteCode = clean(data.invite, 20).toUpperCase();
+  const referrer = inviteCode ? await inviter(db, env, inviteCode) : null;
+  const discountDkk = Number(env.REFERRAL_DISCOUNT_DKK || 150);
+  // "New" = this email has never signed up before. Looked up before anyone is
+  // upserted below.
+  const isNew = [];
+  for (const p of people) {
+    isNew.push(referrer ? !(await db.prepare(`SELECT 1 FROM person_email WHERE email = ?`).bind(p.email).first()) : false);
   }
+  // A pair splits the one discount between its two people.
+  const shareDkk = isPair ? Math.floor(discountDkk / 2) : discountDkk;
+  // The referral row goes on the first new person (a pair counts as one friend).
+  const refereeIdx = isNew.indexOf(true);
+
+  // The pair's combined price, for "one payment for both of you" in the mail.
+  // Filled in after both people are priced (an invite code lowers it).
+  let pairTotal = null;
 
   let pairId = null;
   let pairRef = null;
@@ -346,14 +361,12 @@ export async function handleRegistration(request, env, data) {
     pairId = row.pair_id;
   }
 
-  const inviteCode = isPair ? "" : clean(data.invite, 20).toUpperCase();
-  const referrer = inviteCode ? await inviter(db, env, inviteCode) : null;
-  const discountDkk = Number(env.REFERRAL_DISCOUNT_DKK || 150);
-  // "New" = this email has never signed up before.
-  const wasKnown = !isPair && referrer
-    ? !!(await db.prepare(`SELECT 1 FROM person_email WHERE email = ?`).bind(people[0].email).first())
-    : true;
   let inviteApplied = false;
+  // Upsert both people first, so a pair can check that neither owns the code.
+  const personIds = [];
+  for (const p of people) personIds.push(await upsertPerson(db, p));
+  const inviteOk = refereeIdx >= 0 && !personIds.includes(referrer.person_id);
+  const mails = [];
   let totalCredit = 0;
   let anyExVat = false;
 
@@ -361,17 +374,19 @@ export async function handleRegistration(request, env, data) {
   const ownerLines = [];
   let grandTotal = 0;
   let anyUnpriced = false;
+  const totalsPerPerson = [];
 
   for (let i = 0; i < people.length; i++) {
     const p = people[i];
     const rawPerson = isPair ? data.people[i] : data;
-    const personId = await upsertPerson(db, p);
+    const personId = personIds[i];
     const prices = priceFor(courses.map((course) => ({ course, young: p.young })), p.young, { pair: isPair });
     const personExVat = prices.some((pr) => pr.exVat);
     if (personExVat) anyExVat = true;
     const myInviteCode = await ensureInviteCode(db, personId);
     // The invite discount comes off the first newly booked, priced class.
-    let inviteOpen = !isPair && referrer && !wasKnown && referrer.person_id !== personId;
+    // In a pair both people get their half, whichever of them is new.
+    let inviteOpen = inviteOk && (isPair || isNew[i]);
     // What this person is owed for friends they invited comes off their newly
     // booked classes, oldest first, whole credits only (a 150 credit is never
     // split). Not in pairs: their price is one shared payment.
@@ -397,8 +412,8 @@ export async function handleRegistration(request, env, data) {
       let rule = price.rule;
       const invited = !existing && inviteOpen && course && course.kind === "class" && amount !== null;
       if (invited) {
-        amount = Math.max(0, amount - discountDkk);
-        rule += `+invite-${discountDkk}`;
+        amount = Math.max(0, amount - shareDkk);
+        rule += `+invite-${shareDkk}`;
         inviteOpen = false;
       }
       const claimed = [];
@@ -424,7 +439,7 @@ export async function handleRegistration(request, env, data) {
         inserted++;
         const regId = await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
-          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
+          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` + (invited ? ` + invite ${inviteCode}` : "") : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
           amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
         });
@@ -432,14 +447,14 @@ export async function handleRegistration(request, env, data) {
           await db.prepare(`UPDATE referral SET credited_registration_id = ? WHERE referral_id = ?`).bind(regId, c.referral_id).run();
         }
       }
-      if (invited) {
+      if (invited && i === refereeIdx) {
         await db
           .prepare(`INSERT INTO referral (code, referrer_person_id, referee_person_id, season_code, amount_dkk)
                     VALUES (?, ?, ?, ?, ?) ON CONFLICT(referee_person_id) DO NOTHING`)
           .bind(inviteCode, referrer.person_id, personId, env.CURRENT_SEASON || "", discountDkk)
           .run();
-        inviteApplied = true;
       }
+      if (invited) inviteApplied = true;
       if (amount === null || amount === undefined) anyUnpriced = true;
       else total += Number(amount);
       const display = course ? course.label : label;
@@ -452,8 +467,9 @@ export async function handleRegistration(request, env, data) {
       ownerLines.push({ person: p.name, label: display + (course ? "" : " (UNMATCHED)"), role, amount: amount ?? null });
     }
     grandTotal += total;
+    if (isPair) totalsPerPerson.push(lines.some((l) => l.amount === null) ? null : total);
 
-    const mail = confirmationEmail(env, {
+    mails.push({ i, p, personId, inserted, build: () => confirmationEmail(env, {
       name: p.name,
       lines,
       totalDue: lines.some((l) => l.amount === null) ? null : total,
@@ -463,11 +479,18 @@ export async function handleRegistration(request, env, data) {
       pairTotal,
       gift: isGift,
       inviteCode: myInviteCode,
-      invitedBy: inviteApplied && !isPair ? { name: referrer.full_name, amount: discountDkk } : null,
+      invitedBy: inviteApplied && inserted > 0 ? { name: referrer.full_name, amount: discountDkk, each: isPair ? shareDkk : null } : null,
       credit: creditTotal ? { amount: creditTotal, friends: creditedNames } : null,
       exVat: personExVat && inserted > 0,
-    });
+    }) });
     totalCredit += creditTotal;
+    newRegistrations += inserted;
+  }
+
+  if (isPair) pairTotal = totalsPerPerson.every((a) => a !== null) ? totalsPerPerson.reduce((s, a) => s + a, 0) : null;
+
+  for (const { i, p, personId, inserted, build } of mails) {
+    const mail = build();
     // A resubmit of something already registered sends nothing again, and no
     // address gets more than a few mails a day through the form.
     // A surprise gift: the receiver (person 2) must not hear from us.
@@ -480,7 +503,6 @@ export async function handleRegistration(request, env, data) {
         await queueEmail(db, { kind: "confirmation", to: p.email, subject: mail.subject, body: mail.body, personId });
       }
     }
-    newRegistrations += inserted;
   }
 
   if (isPair) {
