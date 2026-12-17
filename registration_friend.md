@@ -29,7 +29,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function isYoung(n) { return document.getElementById('young' + n).checked; }
     function priceFor(n) { return isYoung(n) ? PRICE_YOUNG : PRICE_30PLUS; }
-    function pairAmount() { return priceFor(1) + priceFor(2); }
+    // A valid invite code (refer a friend) takes its discount off the pair as
+    // a whole, half from each of you. Set by the invite check further down.
+    let inviteOff = 0;
+    function pairAmount() { return priceFor(1) + priceFor(2) - inviteOff; }
+    function showTotal() { document.getElementById('pairTotal').textContent = pairAmount() + ' DKK'; }
 
     function syncPerson(n) {
         const wanted = isYoung(n);
@@ -39,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function() {
             field.required = wanted;
             if (!wanted) field.value = '';
         });
-        document.getElementById('pairTotal').textContent = pairAmount() + ' DKK';
+        showTotal();
     }
 
     // "This is a gift (surprise)": you (the first box) give the course to the friend, who
@@ -82,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 email:    document.getElementById('email' + n).value.trim(),
                 role:     '',
                 young:    isYoung(n) ? 'Yes' : 'No',
-                amount:   priceFor(n),
+                amount:   priceFor(n) - inviteOff / 2,
                 dob:      document.getElementById('dob' + n).value,
                 street:   document.getElementById('street' + n).value,
                 postcode: document.getElementById('postcode' + n).value,
@@ -112,6 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     amount: PAIR_AMOUNT,
                     currency: 'DKK',
                     people: people,
+                    invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     recaptchaToken: token
@@ -172,6 +177,48 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    // Refer a friend: only for someone who came through a student's invite
+    // link (see referral.js). The code takes its discount off the pair; the
+    // backend checks that at least one of you is new and prices it itself.
+    (function () {
+        const f = document.getElementById('invite');
+        const note = document.getElementById('inviteNote');
+        const hint = document.getElementById('inviteHint');
+        const base = SCRIPT_URL.replace(/\/v1\/registrations$/, '/v1/invite/');
+        let asked = '';
+        function check() {
+            const code = (f.value || '').trim().toUpperCase();
+            if (code === asked) return;
+            asked = code;
+            if (code.length !== 6) { note.hidden = true; hint.hidden = false; inviteOff = 0; showTotal(); return; }
+            fetch(base + encodeURIComponent(code))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (code !== asked) return;
+                    hint.hidden = true;
+                    note.hidden = false;
+                    if (d.valid) {
+                        note.className = 'invite-note ok';
+                        note.textContent = 'You were invited by ' + d.firstName + '! If at least one of you is new to Salsa LA-Style, you get ' +
+                            d.discount + ' DKK off together (' + (d.discount / 2) + ' each).';
+                        inviteOff = d.discount;
+                    } else {
+                        note.className = 'invite-note bad';
+                        note.textContent = "We don't recognise this code. Please check it, or leave the field empty.";
+                        inviteOff = 0;
+                    }
+                    showTotal();
+                })
+                .catch(function () { note.hidden = true; hint.hidden = false; });
+        }
+        // No invite link, no code field.
+        if (!window.SLSInvite) return;
+        document.getElementById('inviteGroup').hidden = false;
+        if (!f.value) f.value = window.SLSInvite;
+        f.addEventListener('input', check);
+        check();
+    })();
 });
 </script>
 
@@ -317,6 +364,15 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="form-group">
             <label>Class</label>
             <div class="pair-class">Beginners — Thursday 19:00 ({{ site.season.name }})</div>
+        </div>
+
+        <!-- Only shown to someone who came through a friend's invite link. -->
+        <div class="form-group" id="inviteGroup" hidden>
+            <label for="invite">Invited by a friend? Their code</label>
+            <input type="text" id="invite" name="invite" maxlength="6" autocomplete="off"
+                   style="text-transform:uppercase" placeholder="e.g. AB3CD4">
+            <p class="hint" id="inviteHint">New to Salsa LA-Style? With a friend's code the two of you get {{ site.referral.discount }} DKK off together.</p>
+            <p class="invite-note" id="inviteNote" hidden></p>
         </div>
 
         <div class="form-group">
