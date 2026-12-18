@@ -158,6 +158,9 @@ JOIN (
   UNION ALL SELECT 'improver new year 2027',                 'newyear-2027-improver'
   UNION ALL SELECT 'improver - thursday 20:00',            'newyear-2027-improver'
 
+  -- Spring 2027: only the hidden gift pair form posts this (PRESALE_COURSES).
+  UNION ALL SELECT 'beginners spring 2027',                  'spring-2027-beginners'
+
   -- Priced workshops: the event's `title` exactly as the workshop form posts
   -- it, lowercased.
   UNION ALL SELECT 'introduction to salsa',                'intro-to-salsa-2026-12-30'
