@@ -56,7 +56,11 @@ MULTI_CLASS_DISCOUNT_PCT = "10"
 PAIR_DISCOUNT_PCT = "20"
 # With a Friend is accepted only for these course codes (empty = switched off).
 # Keep in step with friend_discount in _config.yml.
-PAIR_COURSES = "newyear-2027-beginners"
+PAIR_COURSES = "newyear-2027-beginners,spring-2027-beginners"
+# Courses of a LATER season that may be booked already (by alias, like the
+# current season's). spring-2027-beginners: a hidden With a Friend gift link,
+# 18 Dec 2026. Not linked from the site; nothing else sells spring yet.
+PRESALE_COURSES = "spring-2027-beginners"
 # A sign-up made ONLY of these courses (and every With a Friend pair) pays
 # straight away, before PAYMENT_OPENS; mixed sign-ups wait for the window.
 PAY_NOW_COURSES = "newyear-2027-beginners"

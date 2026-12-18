@@ -78,6 +78,17 @@ friend_discount:
   base_young: 600              # DKK, under 30, before the discount
   class: "Beginners New Year 2027"   # value written to the registrations sheet
 
+# A later season sold ahead through a hidden page (not linked anywhere,
+# noindex). Keyed by the season code; `class` must be an alias in _db/seed.sql
+# and its course in PRESALE_COURSES and PAIR_COURSES in _backend/wrangler.toml.
+# `card` is the dated gift card the success page offers.
+presale:
+  spring-2027:
+    class: "Beginners Spring 2027"
+    name: "Spring 2027"
+    dates: "18 February – 25 March 2027"
+    card: "/assets/gift/salsa-la-style-gift-card-spring-2027.pdf"
+
 # Refer a friend: the amount a new friend gets off, and the inviting student
 # gets back once the friend has paid. Keep in step with REFERRAL_DISCOUNT_DKK
 # in _backend/wrangler.toml.

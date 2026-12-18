@@ -162,6 +162,33 @@ test("gift: the giver's confirmation links the printable gift card; a normal pai
   assert.doesNotMatch(confirmationEmail(env, args).body, /gift-card|This is a gift/);
 });
 
+test("presale: a Spring 2027 gift pair is filed under spring, only the giver is mailed, with the spring card", async () => {
+  const giver = mail("spring.giver"), receiver = mail("spring.receiver");
+  const r = await post({
+    type: "pair", gift: true, classes: ["Beginners Spring 2027"],
+    people: [{ name: "Spring Giver", email: giver, young: "Yes", dob: "2000-05-05", street: "Vej 1", postcode: "2200", city: "København N" },
+             { name: "Spring Receiver", email: receiver, young: "Yes", dob: "2001-06-06", street: "Vej 1", postcode: "2200", city: "København N" }],
+  });
+  assert.equal(r.body.result, "success");
+  assert.equal(r.body.gift, true);
+  assert.equal(r.body.payNow, true);
+  assert.equal(r.body.amount, 960);
+  const ov = (await admin("/overview?season=spring-2027")).body;
+  assert.equal(regsFor(ov, giver)[0].course_code, "spring-2027-beginners");
+  assert.equal(regsFor(ov, receiver)[0].course_code, "spring-2027-beginners");
+  assert.equal(regsFor(ov, giver)[0].pair_ref, r.body.pairId);
+  const toGiver = ov.recentMail.filter((m) => m.to_address === giver);
+  assert.equal(toGiver.length, 1);
+  assert.equal(ov.recentMail.filter((m) => m.to_address === receiver).length, 0);
+  // The admin page still opens on the season on sale, not on spring.
+  assert.equal((await admin("/overview")).body.season, "newyear-2027");
+});
+
+test("presale: Spring 2027 is only sold as a pair through the hidden link; Improver spring is not open", async () => {
+  const imp = await post({ name: "Spring Imp", email: mail("spring.imp"), young: "No", classes: ["Improver Spring 2027"], role: "Lead" });
+  assert.equal(imp.body.amount, null); // unknown here: saved unmatched, unpriced
+});
+
 test("the same class twice is one class, no multi-class discount", async () => {
   const r = await post({ name: "Twice Same", email: mail("twice"), young: "No", classes: ["Improver New Year 2027", "Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
   assert.equal(r.body.amount, 750);

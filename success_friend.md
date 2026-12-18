@@ -12,7 +12,7 @@ noindex: true
 <h3>Success — you're both signed up</h3>
 
 <p>
-We've registered both of you for the Beginners class ({{ site.season.name }}), with
+We've registered both of you for the Beginners class (<span id="seasonName">{{ site.season.name }}</span>), with
 {{ fd.percent }}% off each<span id="vatPrices"> — <strong>{{ per_person_young }} DKK</strong> per person under 30,
 <strong>{{ per_person }} DKK</strong> per person 30+ (incl. VAT)</span>.
 </p>
@@ -33,7 +33,7 @@ it is cheaper now for anyone 30 or over.
     <strong class="gift-note-title">Your gift card <span class="gift-stars" aria-hidden="true">✦ ✦</span></strong>
     This is a surprise gift, so we have not emailed your friend: the confirmation went only to you.
     Print the card, fold it in half and write your names on the back.
-    <p class="gift-cta"><a class="gift-button" href="{{ '/assets/gift/salsa-la-style-gift-card.pdf' | relative_url }}" target="_blank" rel="noopener">Download your gift card (PDF)</a></p>
+    <p class="gift-cta"><a class="gift-button" id="giftCard" href="{{ '/assets/gift/salsa-la-style-gift-card.pdf' | relative_url }}" target="_blank" rel="noopener">Download your gift card (PDF)</a></p>
   </div>
 </div>
 
@@ -57,6 +57,14 @@ Please don't pay separately: the pair price only applies when the two of you are
 // your payment to the two of you in one go.
 (function () {
   var q = new URLSearchParams(window.location.search);
+  // ?s=<season>: signed up through a hidden presale page for a later season
+  // (site.presale in _config.yml), so name that season and its dated card.
+  var PRESALE = {{ site.presale | jsonify }};
+  var ps = PRESALE && Object.prototype.hasOwnProperty.call(PRESALE, q.get('s')) ? PRESALE[q.get('s')] : null;
+  if (ps) {
+    document.getElementById('seasonName').textContent = ps.name + ', ' + ps.dates;
+    document.getElementById('giftCard').href = ps.card;
+  }
   // The total depends on both people's ages, so the form passes it along.
   if (q.get('exvat') === '1') {
     document.getElementById('exVatNote').hidden = false;

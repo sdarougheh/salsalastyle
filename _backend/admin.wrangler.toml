@@ -7,6 +7,13 @@ main = "src/admin_local.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 
+# The season the admin page opens on. Without it, it opens on the newest
+# season, which is wrong once a later one is sold ahead (spring-2027).
+# Keep in step with CURRENT_SEASON in wrangler.toml (here twice: envs do not
+# inherit vars).
+[vars]
+CURRENT_SEASON = "newyear-2027"
+
 [dev]
 ip = "127.0.0.1"
 port = 8788
@@ -17,6 +24,7 @@ database_name = "salsalastyle"
 database_id = "58c556a6-98d9-4774-a421-c6a9e25b45ff"
 
 [env.live]
+vars = { CURRENT_SEASON = "newyear-2027" }
 [[env.live.d1_databases]]
 binding = "DB"
 database_name = "salsalastyle"

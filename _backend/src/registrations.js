@@ -22,6 +22,8 @@ import { priceSignup } from "./pricing.js";
 import { GIFT_GIVER_MARK, GIFT_RECEIVER_MARK, queueEmail, confirmationEmail, ownerCopyEmail } from "./email.js";
 
 const ROLE = { lead: "lead", leader: "lead", follow: "follow", follower: "follow", either: "either", "either role": "either" };
+// "a, b,c" -> ["a", "b", "c"]: the comma-separated lists in wrangler.toml.
+const csvList = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
 const FORMS = ["season", "beginner", "friend", "workshop", "dropin", "manual"];
 
 function normRole(v) {
@@ -65,7 +67,8 @@ export async function verifyRecaptcha(env, token, request) {
 // that matches only a course of an older season, or a workshop that is over
 // (say a workshop name used again), is saved unmatched, visible on the admin
 // page, instead of being filed under the old one. If two workshops share a
-// title, the next upcoming one wins.
+// title, the next upcoming one wins. PRESALE_COURSES (wrangler.toml) are
+// course codes of a later season that may be booked ahead, by alias.
 async function resolveCourse(db, env, label) {
   const today = copenhagenToday();
   return db
@@ -74,11 +77,12 @@ async function resolveCourse(db, env, label) {
        FROM course_alias a
        JOIN course c ON c.course_id = a.course_id
        JOIN season s ON s.season_id = c.season_id
-       WHERE a.alias = ? AND (s.code = ? OR (c.kind = 'workshop' AND c.starts_on >= ?))
+       WHERE a.alias = ? AND (s.code = ? OR (c.kind = 'workshop' AND c.starts_on >= ?)
+                              OR c.code IN (SELECT value FROM json_each(?)))
        ORDER BY CASE WHEN c.kind = 'workshop' AND c.starts_on >= ? THEN 0 ELSE 1 END, c.starts_on
        LIMIT 1`
     )
-    .bind(normAlias(label), env.CURRENT_SEASON || "", today, today)
+    .bind(normAlias(label), env.CURRENT_SEASON || "", today, JSON.stringify(csvList(env.PRESALE_COURSES)), today)
     .first();
 }
 

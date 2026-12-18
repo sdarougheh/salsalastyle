@@ -87,6 +87,12 @@ function roleText(role) {
 }
 
 // lines: [{ label, role, amount }]
+// The printable gift card for a course; the default one carries the New Year
+// 2027 dates. A course sold ahead (PRESALE_COURSES) needs its own dated card.
+const GIFT_CARDS = { "spring-2027-beginners": "salsa-la-style-gift-card-spring-2027.pdf" };
+const giftCardFor = (lines) =>
+  (lines.map((l) => GIFT_CARDS[l.code]).find(Boolean)) || "salsa-la-style-gift-card.pdf";
+
 export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false }) {
   const classLines = lines
     .map((l) => {
@@ -101,7 +107,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     ? `\nThis is a gift for ${partnerName}, so we have NOT emailed ${partnerName.split(" ")[0] || partnerName}: ` +
       `this mail went only to you. Please pay for both of you in one payment, ` +
       `and write ${pairRef} in the MobilePay comment.\n` +
-      `\nYour gift card to print, fold and hand over:\n${env.SITE_URL}/assets/gift/salsa-la-style-gift-card.pdf\n`
+      `\nYour gift card to print, fold and hand over:\n${env.SITE_URL}/assets/gift/${giftCardFor(lines)}\n`
     : pairRef
     ? `\nYou signed up together with ${partnerName}. One of you pays for both, in one payment, ` +
       `and please write ${pairRef} in the MobilePay comment.\n`
