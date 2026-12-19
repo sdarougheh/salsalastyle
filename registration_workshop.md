@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function() {
   {% for workshop in workshops %}{%- assign wsdate = workshop.date | date: "%Y-%m-%d" -%}{% unless workshop.hidden %}{% if wsdate >= today %}
                 {%- capture wsdesc -%}{{ workshop.calendar_description | default: workshop.lede }}{%- endcapture -%}
                 {%- assign wsdesc = wsdesc | replace: NL, "[br]" -%}
-                <div class="ws-option" data-ws-date="{{ wsdate }}">
+                <div class="ws-option" data-ws-date="{{ wsdate }}"{% if workshop.signup_closes %} data-ws-closes="{{ workshop.signup_closes }}"{% endif %}>
                   <div class="ws-option-head">
                     <span class="ws-option-title">{{ workshop.title }} ({{ workshop.date | date: "%Y-%m-%d" }}){% if workshop.register_url %} — <a href="{{ workshop.url }}">details</a>{% endif %}</span>
                     <button type="button" class="cal-btn ws-cal" data-addcal aria-label="Add {{ workshop.title }} to calendar">
@@ -282,6 +282,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
   list.querySelectorAll('.ws-option[data-ws-date]').forEach(function (row) {
     if (row.getAttribute('data-ws-date') < today) row.remove();
+    // `signup_closes` in the event's front matter (an ISO time with offset)
+    // takes a workshop off the form before its date, e.g. to change its price.
+    var closes = row.getAttribute('data-ws-closes');
+    if (closes && Date.now() >= Date.parse(closes)) row.remove();
   });
 
   if (!list.querySelector('.ws-option')) {

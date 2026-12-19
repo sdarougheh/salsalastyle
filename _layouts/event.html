@@ -186,5 +186,20 @@
 
     <!-- Add-to-calendar routing (platform-aware, no dependency) -->
     <script src="{{ '/assets/js/addcal.js' | relative_url }}"></script>
+    {% if page.signup_closes and page.register_url %}
+    <script>
+    // Sign-up paused (`signup_closes` in the front matter): swap every
+    // register button for a note, so nobody lands on a form without the event.
+    (function () {
+      if (Date.now() < Date.parse({{ page.signup_closes | jsonify }})) return;
+      document.querySelectorAll('a.btn-primary[href={{ page.register_url | jsonify }}]').forEach(function (a) {
+        var note = document.createElement('p');
+        note.className = 'event-signup-paused';
+        note.textContent = {{ page.signup_closed_note | default: "Sign-up is closed." | jsonify }};
+        a.replaceWith(note);
+      });
+    })();
+    </script>
+    {% endif %}
   </body>
 </html>
