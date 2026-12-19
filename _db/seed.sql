@@ -102,6 +102,8 @@ FROM season s
 JOIN (
   SELECT 'newyear-2027' AS season_code, 'intro-to-salsa-2026-12-30' AS code, 'Introduction to Salsa' AS label, 'beginner' AS level,
          'Wednesday' AS weekday, '19:00' AS start_time, 50 AS price_regular, 50 AS price_student, '2026-12-30' AS starts_on
+  UNION ALL SELECT 'newyear-2027', 'la-style-crash-course-2027-01-03', 'LA-Style Salsa Crash Course', 'improver',
+         'Sunday', '14:00', 100, 80, '2027-01-03'
 ) v ON v.season_code = s.code
 ON CONFLICT(code) DO UPDATE SET
   season_id = excluded.season_id, label = excluded.label, kind = excluded.kind,
@@ -164,5 +166,6 @@ JOIN (
   -- Priced workshops: the event's `title` exactly as the workshop form posts
   -- it, lowercased.
   UNION ALL SELECT 'introduction to salsa',                'intro-to-salsa-2026-12-30'
+  UNION ALL SELECT 'la-style salsa crash course',          'la-style-crash-course-2027-01-03'
 ) v ON v.code = c.code
 ON CONFLICT(alias, course_id) DO NOTHING;
