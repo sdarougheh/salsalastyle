@@ -3,13 +3,14 @@
 
 Writes SQL that creates (or updates) one `offer` row and gives every eligible
 person a personal link token (migrations/0007_offers.sql). Eligible = a live
-(not cancelled) registration on one of the --eligible courses. Re-running it
+(not cancelled) registration on one of the --eligible courses; with
+--paid-only, only if a payment is recorded on it. Re-running it
 is safe: an existing offer is updated, existing tokens are kept, and people who
 signed up since get a token too. Prints each person's link on stderr.
 
   python3 -I scripts/offer.py \\
       --code improver-retake-newyear-2027 --course newyear-2027-beginners \\
-      --percent 50 --eligible winter-2026-improver --label "Improver retake" \\
+      --percent 50 --eligible winter-2026-improver --paid-only --label "Improver retake" \\
       --headline "As one of this season's Improver students you can take Beginners again at half price." \\
       > .wrangler/offer.sql
   npx wrangler d1 execute salsalastyle --remote --file=.wrangler/offer.sql
@@ -41,6 +42,8 @@ def main():
     ap.add_argument("--label", required=True, help="short name, shown on the admin page and in the confirmation")
     ap.add_argument("--headline", help="sentence shown on the form")
     ap.add_argument("--until", help="last day it can be used, YYYY-MM-DD")
+    ap.add_argument("--paid-only", action="store_true",
+                    help="only people with a payment recorded on their eligible registration")
     ap.add_argument("--person", type=int, action="append", help="only these person_ids (testing)")
     ap.add_argument("--mail", help="mail text file (subject line, blank line, body with {first} and {link})")
     ap.add_argument("--local", action="store_true", help="read people from the local dev database")
@@ -56,6 +59,10 @@ def main():
         return json.loads(out)[0]["results"]
 
     eligible = ", ".join(q(c) for c in a.eligible)
+    # Paid = some payment allocated to that registration. Older registrations
+    # have no amount due on file, so "paid in full" cannot be checked for them.
+    paid = (" AND EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.registration_id = r.registration_id AND pa.amount_dkk > 0)"
+            if a.paid_only else "")
     people = d1(
         f"""SELECT DISTINCT r.person_id, i.full_name, e.email, t.token
             FROM registration r
@@ -64,7 +71,7 @@ def main():
             JOIN person_email e ON e.person_id = r.person_id AND e.is_primary = 1
             LEFT JOIN offer o ON o.code = {q(a.code)}
             LEFT JOIN offer_token t ON t.offer_id = o.offer_id AND t.person_id = r.person_id
-            WHERE r.status <> 'cancelled' AND c.code IN ({eligible})
+            WHERE r.status <> 'cancelled' AND c.code IN ({eligible}){paid}
             ORDER BY r.person_id"""
     )
     if a.person:

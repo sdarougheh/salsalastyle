@@ -81,7 +81,7 @@ one (re-running is safe; people who signed up since get a link too):
 ```sh
 cd _backend
 python3 -I scripts/offer.py --code improver-retake-newyear-2027 \
-  --course newyear-2027-beginners --percent 50 --eligible winter-2026-improver \
+  --course newyear-2027-beginners --percent 50 --eligible winter-2026-improver --paid-only \
   --label "Improver retake" --headline "..." [--until 2027-01-06] [--mail mail.txt] \
   > .wrangler/offer.sql          # each person's link is printed on stderr
 npx wrangler d1 execute salsalastyle --remote --file=.wrangler/offer.sql
