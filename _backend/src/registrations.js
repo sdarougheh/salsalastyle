@@ -366,18 +366,13 @@ export async function handleRegistration(request, env, data) {
   // without the 25% VAT: 750 -> 600, With a Friend 600 -> 480 (Saman,
   // 9 Dec 2026). Under-30 prices carry no VAT anyway. Classes only: a
   // workshop's price in seed.sql is already the price charged on its date.
+  // pricing.js does the arithmetic (basis, then one percentage per class).
   const exVatNow = payNow && !!env.VAT_FROM && copenhagenToday() < env.VAT_FROM;
-  const vatPct = Number(env.VAT_PCT || 25);
-  const priceFor = (items, young, opts) =>
-    priceSignup(items, env, opts).map((pr, k) =>
-      exVatNow && !young && pr.amount !== null && items[k].course && items[k].course.kind === "class"
-        ? { ...pr, amount: Math.round((pr.amount * 100) / (100 + vatPct)), rule: pr.rule + "+exvat", exVat: true }
-        : pr
-    );
 
   // An offer link: checked before anything is written. Never in a pair (an
   // offer replaces With a Friend); it applies only if the sign-up includes the
-  // offer's course, and only for the person the link was made for.
+  // offer's course, and only for the person the link was made for. Whether it
+  // beats the two-class discount on its class is decided in pricing.js.
   const offerToken = isPair ? "" : clean(data.offer, 20).toUpperCase();
   let offer = null;
   if (offerToken) {
@@ -456,14 +451,22 @@ export async function handleRegistration(request, env, data) {
     const p = people[i];
     const rawPerson = isPair ? data.people[i] : data;
     const personId = personIds[i];
-    const prices = priceFor(courses.map((course) => ({ course, young: p.young })), p.young, { pair: isPair });
-    const personExVat = prices.some((pr) => pr.exVat);
-    if (personExVat) anyExVat = true;
-    const myInviteCode = await ensureInviteCode(db, personId);
+    const existings = [];
+    for (let k = 0; k < labels.length; k++) {
+      existings.push(await existingRegistration(db, personId, courses[k] ? courses[k].course_id : null, labels[k]));
+    }
     // The invite discount comes off the first newly booked, priced class.
     // In a pair both people get their half, whichever of them is new.
     // An offer replaces the invite discount for the whole sign-up.
-    let inviteOpen = !offer && inviteOk && (isPair || isNew[i]);
+    const inviteOpen = !offer && inviteOk && (isPair || isNew[i]);
+    const prices = priceSignup(
+      courses.map((course, k) => ({ course, young: p.young, existing: !!existings[k] })),
+      env,
+      { pair: isPair, exVat: exVatNow, offer: isPair ? null : offer, inviteDkk: inviteOpen ? shareDkk : 0, inviteCode }
+    );
+    const personExVat = prices.some((pr) => pr.exVat);
+    if (personExVat) anyExVat = true;
+    const myInviteCode = await ensureInviteCode(db, personId);
     let offerUsed = null;
     // What this person is owed for friends they invited comes off their newly
     // booked classes, oldest first, whole credits only (a 150 credit is never
@@ -485,20 +488,11 @@ export async function handleRegistration(request, env, data) {
       const role = normRole((data.roles && data.roles[label]) || rawPerson.role || (isPair ? "" : data.role));
       const price = prices[k];
 
-      const existing = await existingRegistration(db, personId, course ? course.course_id : null, label);
+      const existing = existings[k];
       let amount = existing ? existing.amount_due_dkk : price.amount;
       let rule = price.rule;
-      const offered = !existing && offer && course && course.course_id === offer.course_id && amount !== null;
-      if (offered) {
-        amount = Math.round((amount * (100 - offer.percent_off)) / 100);
-        rule += `+offer-${offer.code}-${offer.percent_off}%`;
-      }
-      const invited = !existing && inviteOpen && course && course.kind === "class" && amount !== null;
-      if (invited) {
-        amount = Math.max(0, amount - shareDkk);
-        rule += `+invite-${shareDkk}`;
-        inviteOpen = false;
-      }
+      const offered = !existing && price.offered;
+      const invited = !existing && price.invited;
       const claimed = [];
       if (!existing && course && course.kind === "class" && amount !== null) {
         while (credits.length && amount >= credits[0].amount_dkk) {
@@ -522,9 +516,7 @@ export async function handleRegistration(request, env, data) {
         inserted++;
         const regId = await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
-          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` + (invited ? ` + invite ${inviteCode}` : "")
-            : offered ? `${offer.label} ${offer.percent_off}%`
-            : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
+          pairId, discountLabel: price.label,
           amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, offer: offered ? offer.token : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
         });

@@ -637,3 +637,18 @@ test("offer: a sign-up without the offer's course pays the normal price and keep
   assert.equal(other.body.offer, null);
   assert.equal((await (await fetch(`${BASE}/v1/offer/${t}`)).json()).valid, true);
 });
+
+test("offer + another class in one sign-up: 10% on the other class, the offer on its own class", async () => {
+  const code = "test-offer3-" + RUN;
+  const imp = mail("offerboth");
+  await post({ name: "Bo Th", email: imp, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  makeOffer(code, "newyear-2027-improver");
+  const t = tokenFor(code, imp);
+  // Improver already booked (750 stays); now Intermediate 1 + Beginners with the link.
+  const r = await post({ name: "Bo Th", email: imp, young: "No", offer: t,
+    classes: ["Intermediate 1 New Year 2027", "Beginners New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead", "Beginners New Year 2027": "Lead" } });
+  assert.equal(r.body.result, "success");
+  // Mixed sign-up: not pay-now, so no ex-VAT cut: 675 + 375 (+ Improver counted? no: classes in THIS sign-up only).
+  assert.equal(r.body.amount, 675 + 375);
+  assert.deepEqual(r.body.offer, { label: "Improver retake", percent: 50 });
+});

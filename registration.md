@@ -123,6 +123,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
+                    offer: window.SLSOfferValid || '',
                     dob: document.getElementById('dob').value,
                     street: document.getElementById('street').value,
                     postcode: document.getElementById('postcode').value,
@@ -144,6 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const data = JSON.parse(text);
                     console.log('Parsed data:', data);
                     if (data.result === 'success') {
+                        if (data.offer) { try { localStorage.removeItem('sls_offer'); } catch (e) {} }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -166,11 +168,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (data.exVat) next.set('exvat', '1');    // 30+ paying before VAT starts
                         window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
-                        throw new Error(data.error || 'Submission failed');
+                        // A message meant for the person (e.g. an offer link used
+                        // with another email address) is shown as it is.
+                        const err = new Error(data.error || 'Submission failed');
+                        err.show = !!data.error && data.error !== 'Internal error';
+                        throw err;
                     }
                 })
                 .catch(function(error) {
                     console.error('Full error:', error);
+                    errorMessage.textContent = error && error.show ? error.message : 'Something went wrong. Please try again.';
                     errorMessage.style.display = 'block';
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Submit Registration';
@@ -185,6 +192,35 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+    // Offers: someone who came through a personal offer link (see
+    // referral.js) sees the offer, and its class is ticked for them. The token
+    // is sent only once the backend has said it is valid; the backend checks
+    // it again and decides the price (pricing.js: each class gets its one
+    // biggest discount, so another class still gets the usual 10%).
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.SLSOffer) return;
+        var base = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/offer/');
+        fetch(base + encodeURIComponent(window.SLSOffer))
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.valid) return;
+                window.SLSOfferValid = window.SLSOffer;
+                var short = d.course;
+                document.querySelectorAll('input[name="class"]').forEach(function (box) {
+                    if (box.value !== d.course) return;
+                    short = box.closest('.class-option').getAttribute('data-short') || d.course;
+                    if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+                });
+                var note = document.getElementById('offerNote');
+                note.querySelector('[data-offer-title]').textContent = 'Hi ' + d.firstName + '! ' + d.percent + '% off ' + short + ' for you';
+                note.querySelector('[data-offer-text]').textContent = (d.headline ? d.headline + ' ' : '') +
+                    'We have ticked ' + short + ' for you. If you add another class, that class gets our usual 10% off for booking two. ' +
+                    'Please use the same email address you used for your current course.';
+                note.hidden = false;
+            })
+            .catch(function () { /* no offer shown; normal prices */ });
+    });
+
     // Refer a friend: fill in the code from the friend's link (see referral.js)
     // and say whose invite it is ("You were invited by NAME"). The backend only
     // ever tells us the inviter's first name.
@@ -246,6 +282,12 @@ document.addEventListener('DOMContentLoaded', function() {
         {{ site.season.name }}: 6 weeks, Wednesdays and Thursdays from {{ site.season.dates }}.
         Sign up now — payment opens on {{ site.season.payment_opens_text }}.
     </p>
+
+    <!-- Only shown to someone who came through a personal offer link. -->
+    <div id="offerNote" class="invite-note ok" style="margin: 0 0 16px" hidden>
+        <strong data-offer-title></strong><br>
+        <span data-offer-text></span>
+    </div>
 
     <div id="errorMessage" class="error">
         Something went wrong. Please try again.

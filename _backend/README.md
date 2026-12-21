@@ -73,7 +73,8 @@ npx wrangler d1 execute salsalastyle --remote --file=.wrangler/seed.d1.sql
 
 ## Offers ("these students get X% off that course")
 
-A personal link per person, `registration_beginner?offer=TOKEN`. Who gets it,
+A personal link per person, `registration?offer=TOKEN` (the Beginners-only
+form takes it too). Who gets it,
 which course and how much is data (tables `offer` and `offer_token`,
 `migrations/0007_offers.sql`); the code applies any offer the same way. To make
 one (re-running is safe; people who signed up since get a link too):
@@ -87,11 +88,13 @@ python3 -I scripts/offer.py --code improver-retake-newyear-2027 \
 npx wrangler d1 execute salsalastyle --remote --file=.wrangler/offer.sql
 ```
 
-Rules: the link only works with the holder's own email; X% off what that
-person would otherwise pay (their age, ex-VAT before `VAT_FROM`); once per
-person (cancelling the registration frees the link); never with With a Friend
-or an invite discount; earned referral credit still comes off afterwards. The
-Beginners form shows the offer and the reduced price; the server decides.
+Rules: the link only works with the holder's own email; once per person
+(cancelling the registration frees the link); never with With a Friend or an
+invite discount. Prices follow `src/pricing.js`: each class gets ONE
+percentage, the biggest that applies (pair 20%, two classes 10%, or the
+offer's own percentage on its class), so Improver + Beginners with a 50% offer
+is 10% off Improver and 50% off Beginners. `test/pricing.test.mjs` is the price
+sheet. Earned referral credit still comes off afterwards.
 
 ## Local development
 

@@ -30,7 +30,7 @@ first with --person ID.
 import argparse, json, secrets, subprocess, sys
 
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # = OFFER_TOKEN in registrations.js: [A-Z2-9]{8}
-FORM = "https://www.salsalastyle.dk/registration_beginner?offer="
+FORM = "https://www.salsalastyle.dk/registration?offer="  # the full form: the offer class is ticked, others can be added
 
 
 def q(s):
