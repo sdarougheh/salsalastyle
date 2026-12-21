@@ -2,15 +2,19 @@
 """Make an offer: "the students of course(s) X get N% off course Y" (21 Dec 2026).
 
 Writes SQL that creates (or updates) one `offer` row and gives every eligible
-person a personal link token (migrations/0007_offers.sql). Eligible = a live
-(not cancelled) registration on one of the --eligible courses; with
---paid-only, only if a payment is recorded on it. Re-running it
+person a personal link token (migrations/0007_offers.sql). Who is eligible,
+one of:
+  --emails FILE   exactly these people: one email address per line (# comments
+                  allowed). Keep the file OUTSIDE this public repository.
+  --eligible X    everyone with a live (not cancelled) registration on course X;
+                  with --paid-only, only if a payment is recorded on it.
+Re-running it
 is safe: an existing offer is updated, existing tokens are kept, and people who
 signed up since get a token too. Prints each person's link on stderr.
 
   python3 -I scripts/offer.py \\
       --code improver-retake-newyear-2027 --course newyear-2027-beginners \\
-      --percent 50 --eligible winter-2026-improver --paid-only --label "Improver retake" \\
+      --percent 50 --emails ../../offers/improver-retake-newyear-2027.txt --label "Improver retake" \\
       --headline "As one of this season's Improver students you can take Beginners again at half price." \\
       > .wrangler/offer.sql
   npx wrangler d1 execute salsalastyle --remote --file=.wrangler/offer.sql
@@ -38,7 +42,9 @@ def main():
     ap.add_argument("--code", required=True, help="offer name, e.g. improver-retake-newyear-2027")
     ap.add_argument("--course", required=True, help="course code the discount is on")
     ap.add_argument("--percent", type=int, required=True)
-    ap.add_argument("--eligible", required=True, action="append", help="course code whose students qualify (repeatable)")
+    who = ap.add_mutually_exclusive_group(required=True)
+    who.add_argument("--emails", help="file with the eligible people's email addresses, one per line")
+    who.add_argument("--eligible", action="append", help="course code whose students qualify (repeatable)")
     ap.add_argument("--label", required=True, help="short name, shown on the admin page and in the confirmation")
     ap.add_argument("--headline", help="sentence shown on the form")
     ap.add_argument("--until", help="last day it can be used, YYYY-MM-DD")
@@ -58,12 +64,43 @@ def main():
         ).stdout
         return json.loads(out)[0]["results"]
 
+    if a.emails:
+        wanted = []
+        for line in open(a.emails, encoding="utf-8"):
+            line = line.split("#", 1)[0].strip().lower()
+            if line:
+                wanted.append(line)
+        if not wanted:
+            sys.exit("no email addresses in " + a.emails)
+        # Any of a person's addresses will do; the link goes to their primary one.
+        people = d1(
+            f"""SELECT DISTINCT p.person_id, i.full_name, e.email, t.token, lower(x.email) AS listed
+                FROM person_email x
+                JOIN person p ON p.person_id = x.person_id
+                JOIN person_identity i ON i.person_id = p.person_id
+                JOIN person_email e ON e.person_id = p.person_id AND e.is_primary = 1
+                LEFT JOIN offer o ON o.code = {q(a.code)}
+                LEFT JOIN offer_token t ON t.offer_id = o.offer_id AND t.person_id = p.person_id
+                WHERE lower(x.email) IN ({", ".join(q(w) for w in wanted)})
+                ORDER BY p.person_id"""
+        )
+        missing = sorted(set(wanted) - {p["listed"] for p in people})
+        if missing:
+            sys.exit("not found in the database (check the spelling): " + ", ".join(missing))
+        seen = set()
+        people = [p for p in people if not (p["person_id"] in seen or seen.add(p["person_id"]))]
+    else:
+        people = by_course(a, d1)
+    return make(a, d1, people)
+
+
+def by_course(a, d1):
     eligible = ", ".join(q(c) for c in a.eligible)
     # Paid = some payment allocated to that registration. Older registrations
     # have no amount due on file, so "paid in full" cannot be checked for them.
     paid = (" AND EXISTS (SELECT 1 FROM payment_allocation pa WHERE pa.registration_id = r.registration_id AND pa.amount_dkk > 0)"
             if a.paid_only else "")
-    people = d1(
+    return d1(
         f"""SELECT DISTINCT r.person_id, i.full_name, e.email, t.token
             FROM registration r
             JOIN course c ON c.course_id = r.course_id
@@ -74,6 +111,9 @@ def main():
             WHERE r.status <> 'cancelled' AND c.code IN ({eligible}){paid}
             ORDER BY r.person_id"""
     )
+
+
+def make(a, d1, people):
     if a.person:
         people = [p for p in people if p["person_id"] in a.person]
     if not people:
