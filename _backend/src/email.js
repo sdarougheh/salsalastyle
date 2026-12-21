@@ -93,7 +93,7 @@ const GIFT_CARDS = { "spring-2027-beginners": "salsa-la-style-gift-card-spring-2
 const giftCardFor = (lines) =>
   (lines.map((l) => GIFT_CARDS[l.code]).find(Boolean)) || "salsa-la-style-gift-card.pdf";
 
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false, offer = null }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -117,6 +117,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     `Thank you for signing up with Salsa LA-Style! You are registered for:\n\n${classLines}\n` +
     pairText +
     (invitedBy ? `\nThe price includes ${invitedBy.each ? `${invitedBy.amount} DKK off for the two of you (${invitedBy.each} each)` : `${invitedBy.amount} DKK off`} because ${invitedBy.name.split(" ")[0]} invited you. Welcome!\n` : "") +
+    (offer ? `\nThe price includes ${offer.percent}% off: ${offer.label}.\n` : "") +
     (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +

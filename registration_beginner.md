@@ -82,6 +82,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
+                    offer: window.SLSOfferValid || '',
                     dob: document.getElementById('dob').value,
                     street: document.getElementById('street').value,
                     postcode: document.getElementById('postcode').value,
@@ -98,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(text => {
                     const data = JSON.parse(text);
                     if (data.result === 'success') {
+                        if (data.offer) { try { localStorage.removeItem('sls_offer'); } catch (e) {} }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -121,11 +123,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (data.exVat) next.set('exvat', '1');    // 30+ paying before VAT starts
                         window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
-                        throw new Error(data.error || 'Submission failed');
+                        // A message meant for the person (e.g. an offer link used
+                        // with another email address) is shown as it is.
+                        const err = new Error(data.error || 'Submission failed');
+                        err.show = !!data.error && data.error !== 'Internal error';
+                        throw err;
                     }
                 })
                 .catch(function(error) {
                     console.error('Full error:', error);
+                    errorMessage.textContent = error && error.show ? error.message : 'Something went wrong. Please try again.';
                     errorMessage.style.display = 'block';
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Register for the beginners class';
@@ -140,6 +147,37 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+    // Offers: someone who came through a personal offer link (see
+    // referral.js) sees the offer and their price here. The token is sent only
+    // once the backend has said it is valid; the backend checks it again and
+    // decides the price.
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!window.SLSOffer) return;
+        var base = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/offer/');
+        fetch(base + encodeURIComponent(window.SLSOffer))
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.valid) return;
+                window.SLSOfferValid = window.SLSOffer;
+                var keep = (100 - d.percent) / 100;
+                var box = document.getElementById('offerNote');
+                box.querySelector('[data-offer-title]').textContent = 'Hi ' + d.firstName + '! ' + d.percent + '% off for you';
+                box.querySelector('[data-offer-text]').textContent = (d.headline ? d.headline + ' ' : '') +
+                    'Please sign up with the same email address you used for your current course.';
+                box.hidden = false;
+                // An offer does not combine with With a Friend.
+                var friendNote = document.getElementById('friendNote');
+                if (friendNote) friendNote.hidden = true;
+                // The prices on the page read like "600 DKK": change just the number.
+                ['priceYoung', 'priceRegular'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    el.textContent = el.textContent.replace(/\d+/, function (n) { return Math.round(n * keep); });
+                });
+                document.getElementById('priceLabel').textContent = 'Your price (' + d.percent + '% off) for the {{ taught }}-week course';
+            })
+            .catch(function () { /* no offer shown; normal price */ });
+    });
+
     // Refer a friend: fill in the code from the friend's link (see referral.js)
     // and say whose invite it is ("You were invited by NAME"). The backend only
     // ever tells us the inviter's first name.
@@ -194,6 +232,12 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="pair-class">
             Beginners — Thursdays 19:00–20:00 ({{ site.season.name }}, {{ site.season.dates }})
         </div>
+    </div>
+
+    <!-- Only shown to someone who came through a personal offer link. -->
+    <div id="offerNote" class="invite-note ok" style="margin: 0 0 16px" hidden>
+        <strong data-offer-title></strong><br>
+        <span data-offer-text></span>
     </div>
 
     <div id="errorMessage" class="error">
@@ -267,8 +311,8 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
 
         <div class="pair-total">
-            <span>Price for the {{ taught }}-week course</span>
-            <strong>{{ single.student }} under 30<span class="pair-total-alt">{{ single.regular }} for 30+ (incl. VAT)</span></strong>
+            <span id="priceLabel">Price for the {{ taught }}-week course</span>
+            <strong><span id="priceYoung">{{ single.student }}</span> under 30<span class="pair-total-alt"><span id="priceRegular">{{ single.regular }}</span> for 30+ (incl. VAT)</span></strong>
         </div>
 
         <p>By registering, you accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>
@@ -277,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </form>
 
     {% if fd.enabled %}
-    <p class="pair-intro">
+    <p class="pair-intro" id="friendNote">
         Coming with someone? Sign up together on the
         <a href="/registration_friend">with-a-friend form</a> and you each get
         {{ fd.percent }}% off: {{ per_person_young }} DKK instead of {{ fd.base_young }} under 30,

@@ -40,7 +40,7 @@ async function audit(db, action, detail) {
 
 const REG_SELECT = `
   SELECT r.registration_id, r.registered_at, r.role, r.is_young, r.form, r.status, r.referral,
-         r.amount_due_dkk, r.comments, r.posted_label, r.pair_id,
+         r.amount_due_dkk, r.comments, r.posted_label, r.pair_id, r.discount_label,
          pr.external_ref AS pair_ref,
          c.code AS course_code, c.label AS course_label, s.code AS season_code,
          p.pseudonym, i.full_name, i.date_of_birth, e.email,

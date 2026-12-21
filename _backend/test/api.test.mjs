@@ -557,3 +557,83 @@ test("CSV export", async () => {
   assert.equal(r.status, 200);
   assert.match(r.body, /^registered_at,full_name,email,course_label,role/);
 });
+
+// Offers (migrations/0007_offers.sql): made with scripts/offer.py against the
+// local database, exactly as on the live one.
+import { execFileSync } from "node:child_process";
+function makeOffer(code, eligible, percent = 50) {
+  const sql = execFileSync("python3", ["-I", "scripts/offer.py", "--local", "--code", code, "--course", "newyear-2027-beginners",
+    "--percent", String(percent), "--eligible", eligible, "--label", "Improver retake",
+    "--headline", "Test headline."], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--command", sql], { stdio: "ignore" });
+}
+function d1Local(sql) {
+  return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command", sql], { encoding: "utf8" }))[0].results;
+}
+function tokenFor(code, email) {
+  const out = execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command",
+    `SELECT t.token FROM offer_token t JOIN offer o ON o.offer_id = t.offer_id JOIN person_email e ON e.person_id = t.person_id
+     WHERE o.code = '${code}' AND e.email = '${email}'`], { encoding: "utf8" });
+  const rows = JSON.parse(out)[0].results;
+  return rows.length ? rows[0].token : null;
+}
+
+test("offer: an Improver student retakes Beginners at 50% of their own price, once, with their own email only", async () => {
+  // An Improver student of the "eligible" course; the offer covers whoever is on it now.
+  const code = "test-offer-" + RUN;
+  const imp30 = mail("offer30"), impYoung = mail("offeryoung"), outsider = mail("offeroutsider");
+  await post({ name: "Ofelia Over", email: imp30, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Follow" } });
+  await post({ name: "Yuri Young", email: impYoung, young: "Yes", dob: "2001-05-05", street: "Vej 1", postcode: "2200", city: "København N",
+    classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  makeOffer(code, "newyear-2027-improver");
+  const t30 = tokenFor(code, imp30), tYoung = tokenFor(code, impYoung);
+  assert.match(t30, /^[A-Z2-9]{8}$/);
+  assert.equal(tokenFor(code, outsider), null);
+
+  const info = await (await fetch(`${BASE}/v1/offer/${t30.toLowerCase()}`)).json();
+  assert.equal(info.valid, true);
+  assert.equal(info.firstName, "Ofelia");
+  assert.equal(info.percent, 50);
+  assert.equal((await (await fetch(`${BASE}/v1/offer/ZZZZZZZZ`)).json()).valid, false);
+
+  // Someone else using the link: refused, nothing written.
+  const wrong = await post({ form: "beginner", name: "Out Sider", email: outsider, young: "No", offer: t30, classes: ["Beginners New Year 2027"] });
+  assert.equal(wrong.status, 400);
+  assert.match(wrong.body.error, /personal/);
+  assert.equal(regsFor((await admin("/overview")).body, outsider).length, 0);
+
+  // 30+: half of what they would pay (ex-VAT before 1 Jan: 600 -> 300; from then 750 -> 375).
+  const r30 = await post({ form: "beginner", name: "Ofelia Over", email: imp30, young: "No", offer: t30, classes: ["Beginners New Year 2027"] });
+  assert.equal(r30.body.result, "success");
+  assert.equal(r30.body.amount, BEG_30 / 2);
+  assert.deepEqual(r30.body.offer, { label: "Improver retake", percent: 50 });
+  // Under 30: 600 -> 300.
+  const rY = await post({ form: "beginner", name: "Yuri Young", email: impYoung, young: "Yes", dob: "2001-05-05", street: "Vej 1", postcode: "2200",
+    city: "København N", offer: tYoung, classes: ["Beginners New Year 2027"] });
+  assert.equal(rY.body.amount, 300);
+
+  const ov = (await admin("/overview")).body;
+  const [reg] = regsFor(ov, imp30).filter((r) => /Beginners/.test(r.course_label));
+  assert.equal(reg.discount_label, "Improver retake 50%");
+  const mails = d1Local(`SELECT body_text FROM email_outbox WHERE to_address = '${imp30}' AND kind = 'confirmation'`);
+  assert.ok(mails.some((m) => /50% off: Improver retake/.test(m.body_text)));
+
+  // Used once: the link is now spent.
+  assert.equal((await (await fetch(`${BASE}/v1/offer/${t30}`)).json()).valid, false);
+  // ...until that registration is cancelled.
+  await admin("/status", { registration_id: reg.registration_id, status: "cancelled" });
+  assert.equal((await (await fetch(`${BASE}/v1/offer/${t30}`)).json()).valid, true);
+});
+
+test("offer: a sign-up without the offer's course pays the normal price and keeps the link unused", async () => {
+  const code = "test-offer2-" + RUN;
+  const imp = mail("offermix");
+  await post({ name: "Mix Er", email: imp, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
+  makeOffer(code, "newyear-2027-improver");
+  const t = tokenFor(code, imp);
+  // Another class only: the token is ignored, normal price.
+  const other = await post({ name: "Mix Er", email: imp, young: "No", offer: t, classes: ["Intermediate 1 New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead" } });
+  assert.equal(other.body.amount, 750);
+  assert.equal(other.body.offer, null);
+  assert.equal((await (await fetch(`${BASE}/v1/offer/${t}`)).json()).valid, true);
+});

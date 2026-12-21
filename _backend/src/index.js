@@ -4,12 +4,13 @@
 //   (the admin page is NOT here: it runs only on Saman's Mac, src/admin_local.js)
 //   GET  /v1/calendar/<course>[.ics]  "add to calendar", linked from the confirmation
 //   GET  /v1/invite/<CODE>     refer a friend: { valid, firstName } for the form
+//   GET  /v1/offer/<TOKEN>     personal offer link: { valid, firstName, percent, course } for the form
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
-import { handleRegistration, inviteInfo } from "./registrations.js";
+import { handleRegistration, inviteInfo, offerInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
 import { groupPaymentReminders, paymentOpenEmail, sendQueued } from "./email.js";
 
@@ -30,6 +31,14 @@ export default {
           if (!success) throw new HttpError(429, "Too many requests");
         }
         return json(await inviteInfo(env, url.pathname.slice("/v1/invite/".length), { click: url.searchParams.get("click") === "1" }), 200, cors);
+      }
+
+      if (url.pathname.startsWith("/v1/offer/") && request.method === "GET") {
+        if (env.SIGNUP_LIMITER && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+          const { success } = await env.SIGNUP_LIMITER.limit({ key: "offer:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+          if (!success) throw new HttpError(429, "Too many requests");
+        }
+        return json(await offerInfo(env, url.pathname.slice("/v1/offer/".length)), 200, cors);
       }
 
       if (url.pathname === "/v1/registrations" && request.method === "POST") {

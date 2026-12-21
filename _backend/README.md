@@ -71,6 +71,28 @@ npm run seed
 npx wrangler d1 execute salsalastyle --remote --file=.wrangler/seed.d1.sql
 ```
 
+## Offers ("these students get X% off that course")
+
+A personal link per person, `registration_beginner?offer=TOKEN`. Who gets it,
+which course and how much is data (tables `offer` and `offer_token`,
+`migrations/0007_offers.sql`); the code applies any offer the same way. To make
+one (re-running is safe; people who signed up since get a link too):
+
+```sh
+cd _backend
+python3 -I scripts/offer.py --code improver-retake-newyear-2027 \
+  --course newyear-2027-beginners --percent 50 --eligible winter-2026-improver \
+  --label "Improver retake" --headline "..." [--until 2027-01-06] [--mail mail.txt] \
+  > .wrangler/offer.sql          # each person's link is printed on stderr
+npx wrangler d1 execute salsalastyle --remote --file=.wrangler/offer.sql
+```
+
+Rules: the link only works with the holder's own email; X% off what that
+person would otherwise pay (their age, ex-VAT before `VAT_FROM`); once per
+person (cancelling the registration frees the link); never with With a Friend
+or an invite discount; earned referral credit still comes off afterwards. The
+Beginners form shows the offer and the reduced price; the server decides.
+
 ## Local development
 
 ```sh

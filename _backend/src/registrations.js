@@ -251,6 +251,59 @@ export async function inviteInfo(env, code, { click = false } = {}) {
   return { valid: true, firstName: (row.full_name || "").split(" ")[0], discount: Number(env.REFERRAL_DISCOUNT_DKK || 150) };
 }
 
+// ---------- Offers (21 Dec 2026, migrations/0007_offers.sql) ----------
+// "These people get X% off that course", through a personal link
+// (?offer=TOKEN on the Beginners form). Which people, which course and how
+// much is data (offer / offer_token rows, made with scripts/offer.py); this
+// code only applies whatever offer a valid token points at. An offer comes off
+// the price the person would otherwise pay (their age, ex-VAT before VAT_FROM),
+// replaces With a Friend and the invite discount, and leaves referral credit
+// to come off afterwards.
+
+const OFFER_TOKEN = /^[A-Z2-9]{8}$/;
+
+async function offerByToken(db, token) {
+  if (!OFFER_TOKEN.test(token)) return null;
+  return db
+    .prepare(
+      `SELECT t.token, t.person_id, o.offer_id, o.code, o.course_id, o.percent_off, o.label, o.headline, o.valid_until,
+              c.label AS course_label, i.full_name,
+              EXISTS (SELECT 1 FROM registration r WHERE r.registration_id = t.used_registration_id
+                        AND r.status <> 'cancelled') AS used
+       FROM offer_token t
+       JOIN offer o ON o.offer_id = t.offer_id
+       JOIN course c ON c.course_id = o.course_id
+       JOIN person_identity i ON i.person_id = t.person_id
+       WHERE t.token = ?`
+    )
+    .bind(token)
+    .first();
+}
+
+// Why a token cannot be used right now, or null if it can.
+function offerProblem(row) {
+  if (!row) return "This offer link is not valid. Please check the link, or sign up without it.";
+  if (row.valid_until && copenhagenToday() > row.valid_until) return "This offer has ended.";
+  if (row.used) return "This offer link has already been used for a sign-up.";
+  return null;
+}
+
+// GET /v1/offer/<TOKEN> — what the form needs to show the offer: the holder's
+// first name, the course and the percentage. Nothing else about the person.
+export async function offerInfo(env, token) {
+  const row = await offerByToken(env.DB, clean(token, 20).toUpperCase());
+  const problem = offerProblem(row);
+  if (problem) return { valid: false, error: problem };
+  return {
+    valid: true,
+    firstName: (row.full_name || "").split(" ")[0],
+    percent: row.percent_off,
+    course: row.course_label,
+    headline: row.headline || null,
+    validUntil: row.valid_until || null,
+  };
+}
+
 export async function handleRegistration(request, env, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "Bad request");
   if (!(await verifyRecaptcha(env, data.recaptchaToken, request))) throw new HttpError(403, "Spam detected");
@@ -322,6 +375,24 @@ export async function handleRegistration(request, env, data) {
         : pr
     );
 
+  // An offer link: checked before anything is written. Never in a pair (an
+  // offer replaces With a Friend); it applies only if the sign-up includes the
+  // offer's course, and only for the person the link was made for.
+  const offerToken = isPair ? "" : clean(data.offer, 20).toUpperCase();
+  let offer = null;
+  if (offerToken) {
+    const row = await offerByToken(db, offerToken);
+    const problem = offerProblem(row);
+    if (problem) throw new HttpError(400, problem);
+    if (courses.some((c) => c && c.course_id === row.course_id)) {
+      const owner = await db.prepare(`SELECT person_id FROM person_email WHERE email = ?`).bind(people[0].email).first();
+      if (!owner || owner.person_id !== row.person_id) {
+        throw new HttpError(400, "This offer link is personal. Please sign up with the email address you used for your current course with us.");
+      }
+      offer = row;
+    }
+  }
+
   const inviteCode = clean(data.invite, 20).toUpperCase();
   const referrer = inviteCode ? await inviter(db, env, inviteCode) : null;
   const discountDkk = Number(env.REFERRAL_DISCOUNT_DKK || 150);
@@ -366,6 +437,7 @@ export async function handleRegistration(request, env, data) {
   }
 
   let inviteApplied = false;
+  let offerApplied = null;
   // Upsert both people first, so a pair can check that neither owns the code.
   const personIds = [];
   for (const p of people) personIds.push(await upsertPerson(db, p));
@@ -390,7 +462,9 @@ export async function handleRegistration(request, env, data) {
     const myInviteCode = await ensureInviteCode(db, personId);
     // The invite discount comes off the first newly booked, priced class.
     // In a pair both people get their half, whichever of them is new.
-    let inviteOpen = inviteOk && (isPair || isNew[i]);
+    // An offer replaces the invite discount for the whole sign-up.
+    let inviteOpen = !offer && inviteOk && (isPair || isNew[i]);
+    let offerUsed = null;
     // What this person is owed for friends they invited comes off their newly
     // booked classes, oldest first, whole credits only (a 150 credit is never
     // split). Not in pairs: their price is one shared payment.
@@ -414,6 +488,11 @@ export async function handleRegistration(request, env, data) {
       const existing = await existingRegistration(db, personId, course ? course.course_id : null, label);
       let amount = existing ? existing.amount_due_dkk : price.amount;
       let rule = price.rule;
+      const offered = !existing && offer && course && course.course_id === offer.course_id && amount !== null;
+      if (offered) {
+        amount = Math.round((amount * (100 - offer.percent_off)) / 100);
+        rule += `+offer-${offer.code}-${offer.percent_off}%`;
+      }
       const invited = !existing && inviteOpen && course && course.kind === "class" && amount !== null;
       if (invited) {
         amount = Math.max(0, amount - shareDkk);
@@ -443,10 +522,17 @@ export async function handleRegistration(request, env, data) {
         inserted++;
         const regId = await insertRegistration(db, {
           personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
-          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` + (invited ? ` + invite ${inviteCode}` : "") : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
-          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
+          pairId, discountLabel: isPair ? `${env.PAIR_DISCOUNT_PCT || 20}%` + (invited ? ` + invite ${inviteCode}` : "")
+            : offered ? `${offer.label} ${offer.percent_off}%`
+            : invited ? `invite ${inviteCode}` : price.rule.startsWith("multi") ? price.rule.slice(6) : null,
+          amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, offer: offered ? offer.token : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
         });
+        if (offered) {
+          await db.prepare(`UPDATE offer_token SET used_registration_id = ?, used_at = datetime('now') WHERE token = ?`)
+            .bind(regId, offer.token).run();
+          offerUsed = { label: offer.label, percent: offer.percent_off };
+        }
         for (const c of claimed) {
           await db.prepare(`UPDATE referral SET credited_registration_id = ? WHERE referral_id = ?`).bind(regId, c.referral_id).run();
         }
@@ -486,7 +572,9 @@ export async function handleRegistration(request, env, data) {
       invitedBy: inviteApplied && inserted > 0 ? { name: referrer.full_name, amount: discountDkk, each: isPair ? shareDkk : null } : null,
       credit: creditTotal ? { amount: creditTotal, friends: creditedNames } : null,
       exVat: personExVat && inserted > 0,
+      offer: offerUsed,
     }) });
+    if (offerUsed) offerApplied = offerUsed;
     totalCredit += creditTotal;
     newRegistrations += inserted;
   }
@@ -520,5 +608,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, exVat: anyExVat, inviteApplied, credit: totalCredit, gift: isGift };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, exVat: anyExVat, inviteApplied, offer: offerApplied, credit: totalCredit, gift: isGift };
 }
