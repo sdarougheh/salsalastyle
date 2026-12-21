@@ -62,4 +62,19 @@
       return v && Date.now() - v.at < 90 * 864e5 ? v.code : "";
     } catch (e) { return ""; }
   })();
+
+  // Offers: a personal link (?offer=TOKEN, 8 characters) for a chosen group,
+  // e.g. this season's Improver students retaking Beginners at half price.
+  // Kept for 30 days so the person can come back to the form; the Beginners
+  // form shows the offer and sends the token. The server decides if it applies.
+  var offer = param("offer");
+  if (offer && /^[A-Za-z2-9]{8}$/.test(offer)) {
+    try { localStorage.setItem("sls_offer", JSON.stringify({ token: offer.toUpperCase(), at: Date.now() })); } catch (e) {}
+  }
+  window.SLSOffer = (function () {
+    try {
+      var v = JSON.parse(localStorage.getItem("sls_offer") || "null");
+      return v && Date.now() - v.at < 30 * 864e5 ? v.token : "";
+    } catch (e) { return ""; }
+  })();
 })();
