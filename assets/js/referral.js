@@ -37,6 +37,13 @@
   //    so the visit is still tied to the print campaign — but never let that
   //    generic fallback clobber a specific card id we already captured.
   var incoming = source || (medium && !readStore() ? medium : null);
+  // Unpaid Google visits (search results, Maps, the Business Profile) carry no
+  // tag, only the referring address. Like the medium fallback, this never
+  // replaces a source we already know. Gmail, Calendar etc. don't count.
+  if (!incoming && !readStore() &&
+      /^(https?:\/\/((www|maps)\.)?google\.[a-z]{2,3}(\.[a-z]{2})?(\/|$)|android-app:\/\/com\.google\.android\.googlequicksearchbox)/i.test(document.referrer || "")) {
+    incoming = "google-search";
+  }
 
   if (incoming) {
     writeStore(incoming);                 // latest specific scan wins
