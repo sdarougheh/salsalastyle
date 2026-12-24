@@ -189,3 +189,6 @@ contains personal data). Run it weekly and before every season seed.
   in the same deploy as `CURRENT_SEASON`, or the cron mails every unpaid person
   of the new season at once.
 - `npm run seed` and apply it (`--remote` once live), then `npx wrangler deploy`.
+- Salsa Vida: list the new classes (one listing per class day, on the first day of the
+  season), once Saman has approved the text. Steps are in the promote-salsa-event
+  skill (`salsa-vida.md`).
