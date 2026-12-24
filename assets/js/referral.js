@@ -24,6 +24,9 @@
 
   // A card id can arrive as utm_source (preferred) or a short ?c= param.
   var source = param("c") || param("utm_source");
+  // Google Ads adds its own click id to the link instead of utm tags. Record
+  // only that the visit came from an ad ("google-ads"), never the id itself.
+  if (!source && (param("gclid") || param("gbraid") || param("wbraid"))) source = "google-ads";
   var medium = param("utm_medium");
   var campaign = param("utm_campaign");
 
