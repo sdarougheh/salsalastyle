@@ -164,11 +164,13 @@ function Button({
   variant = "primary",
   arrow = true,
   target,
-  className
+  className,
+  lastDay
 }) {
   return /*#__PURE__*/React.createElement("a", {
     className: `btn btn-${variant}${className ? " " + className : ""}`,
     href: href,
+    "data-last-day": lastDay,
     target: target,
     rel: target === "_blank" ? "noreferrer" : undefined
   }, children, arrow && /*#__PURE__*/React.createElement("span", {

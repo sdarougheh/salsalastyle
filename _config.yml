@@ -48,12 +48,14 @@ defaults:
 season:
   name: "New Year 2027"
   dates: "January 6 – February 11"
+  thursday_dates: "January 7 – February 11"   # shown on the Beginners forms
   # early_bird_until: "April 19th"   # uncomment to show early bird banner
   # --- used to generate the recurring "Add to calendar" invites for classes ---
   # first_class is the season's first class day. Each class's own first date is
   # the first occurrence of its weekday on or after it (so Thursday classes
   # start 2027-01-07). `weeks` counts occurrences per weekday, breaks included.
   first_class: "2027-01-06"
+  first_thursday: "2027-01-07"       # Beginners' first class; for Google (Course data in head.html)
   weeks: 6
   exdates: []                        # dates to skip (no class), e.g. "2027-02-17"
   # Sign-ups open before New Year, but payment is only taken from this date, so
@@ -77,6 +79,12 @@ friend_discount:
   percent: 20
   base: 750                    # DKK, 30+ (incl. VAT), before the discount
   base_young: 600              # DKK, under 30, before the discount
+  # Last day to sign up as a pair (Saman, 24 Dec 2026): before the intro evening
+  # on the 30th, so people who first meet there don't pair up for the discount.
+  # The pages check it in the visitor's browser; the Worker enforces it with
+  # PAIR_LAST_DAYS in _backend/wrangler.toml. Keep the two in step.
+  last_day: "2026-12-29"
+  last_day_text: "29 December"
   class: "Beginners New Year 2027"   # value written to the registrations sheet
 
 # A later season sold ahead through a hidden page (not linked anywhere,

@@ -1,5 +1,6 @@
 # "Which class is for you?" requirements strip on the homepage.
 - name: "Beginner"
+  href: "/beginner/"   # the name links to the beginners page
   kind: "beginner"
   blurb: "No experience required — come as you are."
 - name: "Improver"

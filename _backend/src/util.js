@@ -71,6 +71,16 @@ export function copenhagenToday(now = new Date()) {
   return now.toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 }
 
+// Is With a Friend over for this course? `lastDays` is PAIR_LAST_DAYS from
+// wrangler.toml: "code=YYYY-MM-DD,...". The last day itself still counts.
+export function pairClosed(lastDays, code, today) {
+  for (const entry of clean(lastDays).split(",")) {
+    const [c, day] = entry.split("=").map((x) => x.trim());
+    if (c === code && day) return today > day;
+  }
+  return false;
+}
+
 export function nowIso() {
   return new Date().toISOString();
 }

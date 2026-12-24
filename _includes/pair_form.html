@@ -8,13 +8,24 @@ a hidden presale page passes a later season:
 {%- assign ps = site.presale[include.presale] -%}
 {%- assign pair_class = ps.class | default: fd.class -%}
 {%- assign season_name = ps.name | default: site.season.name -%}
-{%- assign season_dates = ps.dates | default: site.season.dates -%}
+{%- assign season_dates = ps.dates | default: site.season.thursday_dates -%}
 {%- assign keep = 100 | minus: fd.percent -%}
 {%- assign per_person = fd.base | times: keep | divided_by: 100 -%}
 {%- assign per_person_young = fd.base_young | times: keep | divided_by: 100 -%}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    {% unless ps %}
+    // The offer ends on friend_discount.last_day (_config.yml). Checked here
+    // because the site is only rebuilt on push; the backend checks it as well.
+    const now = new Date();
+    const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    if (day > {{ fd.last_day | jsonify }}) {
+        document.getElementById('pairOpen').hidden = true;
+        document.getElementById('closedNote').hidden = false;
+        return;
+    }
+    {% endunless %}
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
 
     // Both people are registered in a single submission, so the two rows in the
@@ -163,11 +174,15 @@ document.addEventListener('DOMContentLoaded', function() {
                         params.set('s', {{ include.presale | jsonify }});{% endif %}
                         window.location.href = '/success_friend.html?' + params.toString();
                     } else {
-                        throw new Error(data.error || 'Submission failed');
+                        // "The offer has ended" is shown as it is; anything else as the general error.
+                        const err = new Error(data.error || 'Submission failed');
+                        err.show = /With a Friend closed/.test(err.message);
+                        throw err;
                     }
                 })
                 .catch(function(error) {
                     console.error('Full error:', error);
+                    errorMessage.textContent = error && error.show ? error.message : 'Something went wrong. Please try again.';
                     errorMessage.style.display = 'block';
                     submitBtn.disabled = false;
                     submitBtn.textContent = submitLabel();
@@ -229,8 +244,12 @@ document.addEventListener('DOMContentLoaded', function() {
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
 
 <div class="registration-container">
-    <h1>{{ include.title | default: 'Sign up with a friend' }}</h1>
+    <p class="signup-closed" id="closedNote" hidden>
+        Signing up with a friend closed on {{ fd.last_day_text }}. You can both still join: each of you
+        signs up on the <a href="/registration_beginner">beginners form</a>.
+    </p>
 
+    <div id="pairOpen">
     <div class="pair-banner">
         <div class="pair-banner-badge">−{{ fd.percent }}%</div>
         <div>
@@ -238,7 +257,8 @@ document.addEventListener('DOMContentLoaded', function() {
             Sign up together with a friend and you each get {{ fd.percent }}% off the
             {{ season_name }} course (Thursdays 19:00, {{ season_dates }}):
             <strong>{{ per_person_young }} DKK</strong> instead of {{ fd.base_young }} if you are under 30,
-            <strong>{{ per_person }} DKK</strong> instead of {{ fd.base }} if you are 30+ (incl. VAT).
+            <strong>{{ per_person }} DKK</strong> instead of {{ fd.base }} if you are 30+ (incl. VAT).{% unless ps %}
+            <strong>Sign up by {{ fd.last_day_text }}.</strong>{% endunless %}
         </div>
     </div>
 
@@ -393,6 +413,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <button type="submit" id="submitBtn">Register us both</button>
     </form>
+    </div>
 
 {% unless include.gift_only %}
     <div class="back-link">

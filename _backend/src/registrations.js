@@ -16,7 +16,7 @@
 
 import {
   HttpError, clean, cleanMultiline, normAlias, isEmail, isIsoDate,
-  copenhagenToday, nowIso, randomRef,
+  copenhagenToday, nowIso, randomRef, pairClosed,
 } from "./util.js";
 import { priceSignup } from "./pricing.js";
 import { GIFT_GIVER_MARK, GIFT_RECEIVER_MARK, queueEmail, confirmationEmail, ownerCopyEmail } from "./email.js";
@@ -351,6 +351,9 @@ export async function handleRegistration(request, env, data) {
     const allowed = clean(env.PAIR_COURSES).split(",").map((x) => x.trim()).filter(Boolean);
     if (courses.length !== 1 || !courses[0] || !allowed.includes(courses[0].code)) {
       throw new HttpError(400, "With a Friend is not available for this class");
+    }
+    if (pairClosed(env.PAIR_LAST_DAYS, courses[0].code, copenhagenToday())) {
+      throw new HttpError(400, "With a Friend closed for sign-ups. You can both still join: please each sign up on the beginners form.");
     }
   }
 

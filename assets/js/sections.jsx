@@ -252,7 +252,7 @@ function LevelsStrip() {
         {LEVELS.map((l) => (
           <div key={l.name} className={`lvl-item kind-${l.kind}`}>
             <div className="lvl-swatch" />
-            <div className="lvl-name">{l.name}</div>
+            <div className="lvl-name">{l.href ? <a href={l.href}>{l.name}</a> : l.name}</div>
             <div className="lvl-blurb">{l.blurb}</div>
           </div>
         ))}
@@ -278,7 +278,7 @@ function Pricing() {
       </div>
       <div className="pricing-grid">
         {PRICING.map((p) => (
-          <article key={p.pkg} className={`price-card${p.flat ? " price-card-flat" : ""}`}>
+          <article key={p.pkg} data-last-day={p.lastDay || undefined} className={`price-card${p.flat ? " price-card-flat" : ""}`}>
             <div className="price-head">
               <h3 className="price-name">{p.pkg}</h3>
               <div className="price-meta">{p.meta}</div>

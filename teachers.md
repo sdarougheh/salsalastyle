@@ -2,7 +2,7 @@
 layout: page
 title: Meet your teachers
 seo_title: "Meet your teachers · Salsa LA-Style Copenhagen"
-lede: "The three teachers behind Salsa LA-Style Copenhagen: Saman, Helena and Nuria, and which Wednesday class each of them teaches."
+lede: "The three teachers behind Salsa LA-Style Copenhagen: Saman, Helena and Nuria, and which salsa classes each of them teaches."
 ---
 
 {% assign t = site.data.teachers %}

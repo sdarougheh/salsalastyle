@@ -77,11 +77,12 @@ function SectionLabel({ num, children }) {
   );
 }
 
-function Button({ children, href, variant = "primary", arrow = true, target, className }) {
+function Button({ children, href, variant = "primary", arrow = true, target, className, lastDay }) {
   return (
     <a
       className={`btn btn-${variant}${className ? " " + className : ""}`}
       href={href}
+      data-last-day={lastDay}
       target={target}
       rel={target === "_blank" ? "noreferrer" : undefined}
     >

@@ -273,7 +273,9 @@ function LevelsStrip() {
     className: "lvl-swatch"
   }), /*#__PURE__*/React.createElement("div", {
     className: "lvl-name"
-  }, l.name), /*#__PURE__*/React.createElement("div", {
+  }, l.href ? /*#__PURE__*/React.createElement("a", {
+    href: l.href
+  }, l.name) : l.name), /*#__PURE__*/React.createElement("div", {
     className: "lvl-blurb"
   }, l.blurb)))));
 }
@@ -307,6 +309,7 @@ function Pricing() {
     className: "pricing-grid"
   }, PRICING.map(p => /*#__PURE__*/React.createElement("article", {
     key: p.pkg,
+    "data-last-day": p.lastDay || undefined,
     className: `price-card${p.flat ? " price-card-flat" : ""}`
   }, /*#__PURE__*/React.createElement("div", {
     className: "price-head"

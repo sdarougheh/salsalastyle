@@ -1,14 +1,13 @@
 ---
 layout: page
-title: About
+title: "About us"
+lede: "Who runs Salsa LA-Style, the school for LA-style (crossbody) salsa in Copenhagen, and how to reach us."
 ---
-# About us
-
 This website is operated by:
 
 **Salsa LA Style**
 
-Email: salsalastyledk@gmail.com
+Email: info@salsalastyle.dk
 
 
 Further information:

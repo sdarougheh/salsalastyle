@@ -27,6 +27,7 @@
 # Single Class price, so it splits by age like the rows above. Keep these
 # numbers in sync with `friend_discount` in _config.yml.
 - pkg: "With a Friend"
+  # The date in `note` is friend_discount.last_day; keep it in step.
   # Hidden unless friend_discount.enabled is true in _config.yml.
   pair: true
   meta: "Beginners only · 6 weeks · price per person"
@@ -36,4 +37,4 @@
   save_student: "20%"
   note: >
     <strong>Beginners class only.</strong> You and your friend sign up together
-    in one go and pay in a single payment — <a href="/registration_friend">register as a pair</a>.
+    in one go and pay in a single payment — <a href="/registration_friend">register as a pair</a> by 29 December.

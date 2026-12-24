@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { priceSignup } from "../src/pricing.js";
+import { pairClosed } from "../src/util.js";
 
 const env = { MULTI_CLASS_DISCOUNT_PCT: "10", PAIR_DISCOUNT_PCT: "20", VAT_PCT: "25" };
 const course = (id, code, kind = "class", regular = 750, student = 600) =>
@@ -63,4 +64,12 @@ test("a course without a price stays unpriced", () => {
   const [p] = priceSignup([{ course: null }], env, {});
   assert.equal(p.amount, null);
   assert.equal(p.rule, "no-price");
+});
+
+test("With a Friend closes after its last day, only for the listed course", () => {
+  const days = "newyear-2027-beginners=2026-12-29";
+  assert.equal(pairClosed(days, "newyear-2027-beginners", "2026-12-29"), false);
+  assert.equal(pairClosed(days, "newyear-2027-beginners", "2026-12-30"), true);
+  assert.equal(pairClosed(days, "spring-2027-beginners", "2027-02-01"), false);
+  assert.equal(pairClosed(undefined, "newyear-2027-beginners", "2027-02-01"), false);
 });

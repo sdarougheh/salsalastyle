@@ -78,8 +78,8 @@ footer:
   columns:
     - title: "Classes"
       links:
-        - { label: "Schedule", href: "#schedule" }
-        - { label: "Pricing",  href: "#pricing"  }
+        - { label: "Schedule", href: "/#schedule" }
+        - { label: "Pricing",  href: "/#pricing"  }
         - { label: "Register", href: "/registration" }
     - title: "Info"
       links:

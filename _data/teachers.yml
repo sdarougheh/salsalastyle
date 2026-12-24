@@ -1,27 +1,27 @@
 # The teaching team, rendered by /teachers (teachers.md).
 #
 # There are three of us but only two class photos, because Saman teaches every
-# Wednesday class and each photo is a *teaching pair*. So the page is split in
+# class shown and each photo is a *teaching pair*. So the page is split in
 # two: `pairs` are the photos (one per class slot) and `people` are the bios
 # (one per teacher). `kind` must match a key in _data/kinds.yml.
 
 intro: >
   We are the three teachers that teach the Beginners and Intermediate classes
-  at Salsa LA-Style.
+  at Salsa LA-Style. Improvers follows right after Beginners, Thursdays 20:00 – 21:00.
 
 # One card per class slot. The photo is the pair who teaches it.
 pairs:
   - names: "Saman & Nuria"
     class_label: "Beginners"
     kind: "beginner"
-    time: "Wednesdays 19:00 – 20:00"
+    time: "Thursdays 19:00 – 20:00"
     photo: "assets/images/teachers/saman_nuria.webp"
     alt: "Saman and Nuria, who teach the Beginners salsa class in Copenhagen"
 
   - names: "Saman & Helena"
     class_label: "Intermediate 1 & 2"
     kind: "inter1"
-    time: "Wednesdays 20:00 – 22:00"
+    time: "Wednesdays 19:00 – 21:00"
     photo: "assets/images/teachers/saman_helena.webp"
     alt: "Saman and Helena, who teach the Intermediate 1 and 2 salsa classes in Copenhagen"
 
