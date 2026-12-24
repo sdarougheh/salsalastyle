@@ -10,7 +10,7 @@ function HeroFullbleed() {
     className: "hero-photo"
   }, /*#__PURE__*/React.createElement("img", {
     src: photo,
-    alt: "Salsa class at Inflow Studio"
+    alt: "Salsa class at DWM Studios"
   }), /*#__PURE__*/React.createElement("div", {
     className: "hero-photo-veil"
   })), /*#__PURE__*/React.createElement(Nav, null), /*#__PURE__*/React.createElement("div", {
@@ -135,7 +135,7 @@ function BeginnerLanding() {
   }, []);
   const FIRST_CLASS = [{
     t: "Walk in as you are",
-    d: "Inflow Studio, 2nd floor. Comfortable clothes and clean sneakers are all you need."
+    d: "DWM Studios, 2nd floor. Comfortable clothes and clean sneakers are all you need."
   }, {
     t: "Start on your own",
     d: "We begin with the rhythm and the basic step, everyone together. No partner yet, nobody watching."
@@ -507,7 +507,7 @@ function GiftLanding() {
     className: "beginner-h2"
   }, "This is what you\u2019ll be doing"), /*#__PURE__*/React.createElement("p", {
     className: "gift-card-text"
-  }, "A moment from one of our classes at Inflow Studio. The beginners course is taught by Saman and Nuria and starts from the very first step."), review && /*#__PURE__*/React.createElement("blockquote", {
+  }, "A moment from one of our classes at DWM Studios. The beginners course is taught by Saman and Nuria and starts from the very first step."), review && /*#__PURE__*/React.createElement("blockquote", {
     className: "gift-review"
   }, /*#__PURE__*/React.createElement("span", {
     className: "reviews-stars",
