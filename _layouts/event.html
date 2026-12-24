@@ -5,6 +5,19 @@
     {% include facebook_pixel.html %}
 
     <!-- Event structured data (generated from front matter) -->
+    {% comment %}
+      `offers` is always written. Price: front matter `price: 80` if set,
+      otherwise the first "<number> DKK" in calendar_description. If neither
+      gives a number, the price is left out rather than guessed.
+      Without a register_url (socials, pay at the door) the offer links here.
+    {% endcomment %}
+    {%- assign ld_price = page.price -%}
+    {%- unless ld_price -%}
+      {%- if page.calendar_description contains " DKK" -%}
+        {%- assign ld_price = page.calendar_description | split: " DKK" | first | newline_to_br | replace: "<br />", " " | strip_newlines | split: " " | last -%}
+      {%- endif -%}
+    {%- endunless -%}
+    {%- assign ld_price = ld_price | plus: 0 %}
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -26,12 +39,19 @@
         "@type": "Organization",
         "name": "Salsa LA-Style",
         "url": "{{ site.url }}"
-      }{% if page.register_url %},
+      },
+      "performer": {
+        "@type": "Organization",
+        "name": "Salsa LA-Style",
+        "url": "{{ site.url }}"
+      },
       "offers": {
         "@type": "Offer",
-        "url": "{{ page.register_url | prepend: site.url }}",
+        "url": "{{ page.register_url | default: page.url | prepend: site.url }}",
+        {% if ld_price > 0 %}"price": "{{ ld_price }}",
+        "priceCurrency": "DKK",{% endif %}
         "availability": "https://schema.org/InStock"
-      }{% endif %}
+      }
     }
     </script>
 
