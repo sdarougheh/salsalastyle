@@ -22,7 +22,7 @@ function HeroFullbleed() {
     dangerouslySetInnerHTML: {
       __html: c.title_line_1 || ""
     }
-  }), /*#__PURE__*/React.createElement("span", {
+  }), " ", /*#__PURE__*/React.createElement("span", {
     className: "hero-title-line hero-title-accent",
     dangerouslySetInnerHTML: {
       __html: c.title_line_2 || ""
@@ -96,7 +96,9 @@ function BeginnerLanding() {
   // Bring-a-friend discount — Beginners class only, so it is offered here and
   // nowhere else. Config lives in _config.yml (friend_discount).
   const fd = window.FRIEND_DISCOUNT || {};
-  const friendOn = !!(fd.enabled && fd.base && fd.percent);
+  // Over after fd.last_day. Everything about it carries data-last-day, so a page
+  // built earlier drops it too (see scripts/prerender.js).
+  const friendOn = !!(fd.enabled && fd.base && fd.percent && !(fd.last_day && localToday() > fd.last_day));
   // The discount comes off each person's own price, which depends on age
   // (30+ prices include VAT), so there are two per-person figures.
   const friendEach = friendOn ? Math.round(fd.base * (100 - fd.percent) / 100) : 0;
@@ -172,7 +174,7 @@ function BeginnerLanding() {
     className: "hero-title"
   }, /*#__PURE__*/React.createElement("span", {
     className: "hero-title-line"
-  }, headline[0]), /*#__PURE__*/React.createElement("span", {
+  }, headline[0]), " ", /*#__PURE__*/React.createElement("span", {
     className: "hero-title-line hero-title-accent"
   }, headline[1])), /*#__PURE__*/React.createElement("p", {
     className: "hero-lede"
@@ -188,16 +190,19 @@ function BeginnerLanding() {
     className: "hero-facts-label"
   }, "Price"), /*#__PURE__*/React.createElement("span", null, priceText, perClassOn && /*#__PURE__*/React.createElement("strong", {
     className: "hero-facts-per"
-  }, " That is ", classYoung, " DKK per class under 30, ", class30, " DKK for 30+."))), friendOn && /*#__PURE__*/React.createElement("li", null, /*#__PURE__*/React.createElement("span", {
+  }, " That is ", classYoung, " DKK per class under 30, ", class30, " DKK for 30+."))), friendOn && /*#__PURE__*/React.createElement("li", {
+    "data-last-day": fd.last_day
+  }, /*#__PURE__*/React.createElement("span", {
     className: "hero-facts-label"
-  }, "With a friend"), /*#__PURE__*/React.createElement("span", null, friendEachYoung, " DKK each under 30 \xB7 ", friendEach, " DKK each 30+ \u2014 ", fd.percent, "% off when two of you sign up together", perClassOn && " (" + perClass(friendEachYoung) + " / " + perClass(friendEach) + " DKK per class)"))), /*#__PURE__*/React.createElement("div", {
+  }, "With a friend"), /*#__PURE__*/React.createElement("span", null, friendEachYoung, " DKK each under 30 \xB7 ", friendEach, " DKK each 30+ \u2014 ", fd.percent, "% off when two of you sign up together by ", fd.last_day_text, perClassOn && " (" + perClass(friendEachYoung) + " / " + perClass(friendEach) + " DKK per class)"))), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: SIGNUP,
     variant: "primary"
   }, "Sign up"), friendOn && /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
-    variant: "ghost-light"
+    variant: "ghost-light",
+    lastDay: fd.last_day
   }, "With a friend \u2014 ", fd.percent, "% off"), /*#__PURE__*/React.createElement(Button, {
     href: instagram,
     variant: "ghost-light",
@@ -274,7 +279,8 @@ function BeginnerLanding() {
     variant: "primary"
   }, "Sign up"))))), friendOn && /*#__PURE__*/React.createElement("section", {
     className: "beginner-friend",
-    id: "bring-a-friend"
+    id: "bring-a-friend",
+    "data-last-day": fd.last_day
   }, /*#__PURE__*/React.createElement("div", {
     className: "beginner-friend-inner"
   }, /*#__PURE__*/React.createElement("div", {
@@ -283,7 +289,7 @@ function BeginnerLanding() {
     className: "beginner-friend-body"
   }, /*#__PURE__*/React.createElement("h2", {
     className: "beginner-friend-title"
-  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together and both of you get a ", fd.percent, "% discount! This is valid for the beginners class only."), /*#__PURE__*/React.createElement("div", {
+  }, "Bring a friend, both save ", fd.percent, "%"), /*#__PURE__*/React.createElement("p", null, "Sign up together and both of you get a ", fd.percent, "% discount! This is valid for the beginners class only, if you sign up by ", fd.last_day_text, "."), /*#__PURE__*/React.createElement("div", {
     className: "hero-cta-row"
   }, /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
@@ -361,7 +367,8 @@ function BeginnerLanding() {
     variant: "primary"
   }, "Sign up"), friendOn && /*#__PURE__*/React.createElement(Button, {
     href: "/registration_friend",
-    variant: "ghost-light"
+    variant: "ghost-light",
+    lastDay: fd.last_day
   }, "With a friend \u2014 ", fd.percent, "% off")))), /*#__PURE__*/React.createElement(Footer, null), /*#__PURE__*/React.createElement("div", {
     className: "beginner-sticky" + (stuck ? " is-on" : "")
   }, /*#__PURE__*/React.createElement("span", null, "Beginners \xB7 Thursdays 19:00"), /*#__PURE__*/React.createElement(Button, {

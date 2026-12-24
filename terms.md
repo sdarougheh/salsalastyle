@@ -1,11 +1,10 @@
 ---
 layout: page
 title: Terms and Conditions
+lede: "The terms for Salsa LA-Style classes, workshops and socials in Copenhagen: sign-up, payment, refunds and cancellations."
 ---
 
 <div class="terms-conditions">
-
-<h1>Terms and Conditions</h1>
 
 <p><strong>Last updated: December 7, 2026</strong></p>
 

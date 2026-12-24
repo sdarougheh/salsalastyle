@@ -1,6 +1,7 @@
 ---
 layout: page
-title: Registration
+title: Workshop Registration
+lede: "Sign up for our upcoming salsa workshops in Copenhagen."
 ---
 
 <script>
@@ -138,8 +139,6 @@ document.addEventListener('DOMContentLoaded', function() {
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
 
 <div class="registration-container">
-    <h1>Workshop Registration</h1>
-
     <div id="errorMessage" class="error">
         Something went wrong. Please try again.
     </div>

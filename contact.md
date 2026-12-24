@@ -1,6 +1,7 @@
 ---
 layout: page
 title: Contact
+lede: "Questions about our salsa classes in Copenhagen, or not sure which level fits? Write to Salsa LA-Style by email, Instagram or Facebook."
 ---
 
 Got a question? Not sure which class to pick? Want to try a single class before the season starts? Get in touch — we usually reply within a day.

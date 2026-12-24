@@ -1,6 +1,7 @@
 ---
 layout: page
-title: Registration
+title: Class Registration
+lede: "Sign up for our salsa classes in Copenhagen: Beginners, Improver, Intermediate 1 and Intermediate 2."
 ---
 
 <script>
@@ -276,8 +277,6 @@ document.addEventListener('DOMContentLoaded', function() {
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
 
 <div class="registration-container">
-    <h1>Class Registration</h1>
-
     <p class="pair-intro">
         {{ site.season.name }}: 6 weeks, Wednesdays and Thursdays from {{ site.season.dates }}.
         Sign up now — payment opens on {{ site.season.payment_opens_text }}.

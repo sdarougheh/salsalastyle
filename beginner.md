@@ -1,6 +1,7 @@
 ---
 layout: home
-title: "Learn Salsa — Beginners"
+title: "Beginner Salsa Classes in Copenhagen"
+seo_title: "Beginner Salsa Classes in Copenhagen | Salsa LA-Style"
 permalink: /beginner/
-lede: "No experience, no partner needed. Start salsa in January in Copenhagen — a friendly beginners class for absolute first-timers."
+lede: "Learn LA-style salsa in Copenhagen from the first step. Six-week beginners course in English, no partner or experience needed. See dates and prices."
 ---

@@ -1,6 +1,7 @@
 ---
 layout: page
 title: FAQ
+lede: "Do I need a partner? What should I wear? Can I try one class? Answers about our salsa classes in Copenhagen."
 ---
 
 {% for item in site.data.faq %}

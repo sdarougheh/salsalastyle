@@ -12,7 +12,7 @@ function HeroFullbleed() {
       <Nav />
       <div className="hero-fullbleed-body">
         <h1 className="hero-title">
-          <span className="hero-title-line" dangerouslySetInnerHTML={{ __html: c.title_line_1 || "" }} />
+          <span className="hero-title-line" dangerouslySetInnerHTML={{ __html: c.title_line_1 || "" }} />{" "}
           <span className="hero-title-line hero-title-accent" dangerouslySetInnerHTML={{ __html: c.title_line_2 || "" }} />
         </h1>
         <p className="hero-lede" dangerouslySetInnerHTML={{ __html: c.lede || "" }} />
@@ -94,7 +94,9 @@ function BeginnerLanding() {
   // Bring-a-friend discount — Beginners class only, so it is offered here and
   // nowhere else. Config lives in _config.yml (friend_discount).
   const fd = window.FRIEND_DISCOUNT || {};
-  const friendOn = !!(fd.enabled && fd.base && fd.percent);
+  // Over after fd.last_day. Everything about it carries data-last-day, so a page
+  // built earlier drops it too (see scripts/prerender.js).
+  const friendOn = !!(fd.enabled && fd.base && fd.percent && !(fd.last_day && localToday() > fd.last_day));
   // The discount comes off each person's own price, which depends on age
   // (30+ prices include VAT), so there are two per-person figures.
   const friendEach = friendOn ? Math.round((fd.base * (100 - fd.percent)) / 100) : 0;
@@ -146,7 +148,7 @@ function BeginnerLanding() {
         <Nav />
         <div className="hero-fullbleed-body">
           <h1 className="hero-title">
-            <span className="hero-title-line">{headline[0]}</span>
+            <span className="hero-title-line">{headline[0]}</span>{" "}
             <span className="hero-title-line hero-title-accent">{headline[1]}</span>
           </h1>
           <p className="hero-lede">
@@ -178,10 +180,10 @@ function BeginnerLanding() {
               </span>
             </li>
             {friendOn && (
-              <li>
+              <li data-last-day={fd.last_day}>
                 <span className="hero-facts-label">With a friend</span>
                 <span>
-                  {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together
+                  {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together by {fd.last_day_text}
                   {perClassOn && (" (" + perClass(friendEachYoung) + " / " + perClass(friendEach) + " DKK per class)")}
                 </span>
               </li>
@@ -193,7 +195,7 @@ function BeginnerLanding() {
               Sign up
             </Button>
             {friendOn && (
-              <Button href="/registration_friend" variant="ghost-light">
+              <Button href="/registration_friend" variant="ghost-light" lastDay={fd.last_day}>
                 With a friend — {fd.percent}% off
               </Button>
             )}
@@ -257,13 +259,13 @@ function BeginnerLanding() {
       </section>
 
       {friendOn && (
-        <section className="beginner-friend" id="bring-a-friend">
+        <section className="beginner-friend" id="bring-a-friend" data-last-day={fd.last_day}>
           <div className="beginner-friend-inner">
             <div className="beginner-friend-badge">−{fd.percent}%</div>
             <div className="beginner-friend-body">
               <h2 className="beginner-friend-title">Bring a friend, both save {fd.percent}%</h2>
               <p>
-                Sign up together and both of you get a {fd.percent}% discount! This is valid for the beginners class only.
+                Sign up together and both of you get a {fd.percent}% discount! This is valid for the beginners class only, if you sign up by {fd.last_day_text}.
               </p>
               <div className="hero-cta-row">
                 <Button href="/registration_friend" variant="primary">
@@ -328,7 +330,7 @@ function BeginnerLanding() {
           <div className="hero-cta-row hero-cta-center">
             <Button href={SIGNUP} variant="primary">Sign up</Button>
             {friendOn && (
-              <Button href="/registration_friend" variant="ghost-light">With a friend — {fd.percent}% off</Button>
+              <Button href="/registration_friend" variant="ghost-light" lastDay={fd.last_day}>With a friend — {fd.percent}% off</Button>
             )}
           </div>
         </div>

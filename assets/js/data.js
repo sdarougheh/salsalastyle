@@ -11,6 +11,12 @@ const KIND_COLORS = {{ site.data.kinds | jsonify }};
 
 const CLASSES = {{ site.data.classes | jsonify }};
 
+// The visitor's date as YYYY-MM-DD, to compare with the last day of an offer.
+function localToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
 // Normalize pricing rows into the shape the React component expects
 // (saveR / saveS = "Save N%" strings, so the existing template string works).
 const PRICING = ({{ site.data.pricing | jsonify }}).filter(function (p) {
@@ -19,10 +25,12 @@ const PRICING = ({{ site.data.pricing | jsonify }}).filter(function (p) {
   // homepage price table matches _includes/class_prices.html without either
   // of them needing the row edited out of _data/pricing.yml by hand.
   if (p.hide_on_home) return false;
+  if (p.pair && localToday() > {{ site.friend_discount.last_day | jsonify }}) return false;
   return !p.pair || {{ site.friend_discount.enabled | jsonify }};
 }).map(function (p) {
   return {
     pkg:     p.pkg,
+    lastDay: p.pair ? {{ site.friend_discount.last_day | jsonify }} : null,
     meta:    p.meta,
     regular: p.regular,
     student: p.student,

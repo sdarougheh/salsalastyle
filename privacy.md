@@ -1,6 +1,7 @@
 ---
 layout: page
 title: Privacy Policy
+lede: "What personal data Salsa LA-Style collects when you sign up or visit this site, why, and how to have it corrected or deleted."
 ---
 
 **Last updated: December 6, 2026**
@@ -11,7 +12,7 @@ This website is operated by:
 
 **Salsa LA Style**
 
-Email: salsalastyledk@gmail.com  
+Email: info@salsalastyle.dk  
 CVR: 46104986
 
 ## 2. What Data We Collect
@@ -129,7 +130,7 @@ You have the following rights regarding your personal data:
 - **Right to object** - You can object to our processing of your data for certain purposes
 - **Right to withdraw consent** - Where we rely on consent, you can withdraw it at any time
 
-To exercise any of these rights, please contact us at salsalastyledk@gmail.com.
+To exercise any of these rights, please contact us at info@salsalastyle.dk.
 
 We will respond to your request within one month. If your request is complex or we receive multiple requests, we may extend this period by two additional months and will inform you accordingly.
 
@@ -159,7 +160,7 @@ For significant changes, we will provide more prominent notice, such as by email
 
 If you have any questions about this privacy policy or our data practices, please contact us:
 
-**Email:** salsalastyledk@gmail.com
+**Email:** info@salsalastyle.dk
 
 ## 14. Complaints
 
