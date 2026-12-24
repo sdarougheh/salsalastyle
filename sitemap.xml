@@ -1,0 +1,23 @@
+---
+layout: null
+permalink: /sitemap.xml
+sitemap: false
+---
+{%- comment -%}
+  Pages Google should list. Left out: anything with `noindex: true` or
+  `sitemap: false`, the thank-you pages, and events that are over (dropped at
+  the next build after their date). New pages and events appear by themselves.
+{%- endcomment -%}
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- assign today = site.time | date: "%Y-%m-%d" -%}
+{%- for p in site.html_pages -%}
+  {%- if p.noindex or p.sitemap == false or p.url contains "/success" -%}{%- continue -%}{%- endif %}
+  <url><loc>{{ p.url | replace: "/index.html", "/" | prepend: site.url }}</loc></url>
+{%- endfor -%}
+{%- for e in site.events -%}
+  {%- assign day = e.date | date: "%Y-%m-%d" -%}
+  {%- if e.noindex or e.sitemap == false or day < today -%}{%- continue -%}{%- endif %}
+  <url><loc>{{ e.url | prepend: site.url }}</loc></url>
+{%- endfor %}
+</urlset>
