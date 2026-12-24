@@ -8,7 +8,7 @@ hero:
     LA-Style Salsa (on1) is a style of salsa known for its energy and elegance.
     Learn salsa with us — no experience or partner needed, and you can
     start in January!
-  photo: "assets/images/photo-class-1.png"
+  photo: "assets/images/photo-class-1.webp"
   cta_primary:
     label: "See the classes"
     href: "#schedule"
@@ -63,7 +63,7 @@ register:
   title_line_1: "Come"
   title_line_2: "dance with us."
   lede: "Pick a class, and we'll see you in January."
-  photo: "assets/images/photo-class-1.png"
+  photo: "assets/images/photo-class-1.webp"
   cta_primary:
     label: "Register now"
     href: "/registration"
