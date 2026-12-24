@@ -47,6 +47,14 @@ function HeroFullbleed() {
   }, "Events"))));
 }
 
+// An ad can pick the headline /beginner shows with ?h=<key>, so the page says
+// what the ad said. Unknown or missing keys get the default.
+const BEGINNER_HEADLINES = {
+  newyear: ["2027: the year", "you learn to dance"],
+  friends: ["Salsa is better", "with friends"],
+  winter: ["Dark January?", "Go dancing."]
+};
+
 // Dedicated landing hero for /beginner — same full-bleed look + nav + footer.
 function BeginnerLanding() {
   const photo = "/assets/images/photo-class-1.webp";
@@ -102,16 +110,8 @@ function BeginnerLanding() {
   const classYoung = single ? perClass(parseInt(single.student, 10)) : 0;
   const class30 = single ? perClass(parseInt(single.regular, 10)) : 0;
   const perClassOn = classYoung > 0 && class30 > 0;
-
-  // An ad can pick the headline it lands on with ?h=<key>, so the page says
-  // what the ad said. Unknown or missing keys get the default.
-  const HEADLINES = {
-    newyear: ["2027: the year", "you learn to dance"],
-    friends: ["Salsa is better", "with friends"],
-    winter: ["Dark January?", "Go dancing."]
-  };
   const hKey = (new URLSearchParams(window.location.search).get("h") || "").toLowerCase();
-  const headline = HEADLINES[hKey] || ["Salsa for", "beginners"];
+  const headline = BEGINNER_HEADLINES[hKey] || ["Salsa for", "beginners"];
   const SIGNUP = "/registration_beginner";
 
   // The Christmas gift offer (see /gift) is only worth showing until the 24th.
@@ -290,7 +290,8 @@ function BeginnerLanding() {
     variant: "primary"
   }, "Sign up with a friend"))))), giftOn && /*#__PURE__*/React.createElement("section", {
     className: "beginner-gift",
-    id: "gift"
+    id: "gift",
+    "data-last-day": "2026-12-24"
   }, /*#__PURE__*/React.createElement("div", {
     className: "beginner-friend-inner"
   }, /*#__PURE__*/React.createElement("svg", {
@@ -575,6 +576,7 @@ function GiftLanding() {
   }, "Give the course")));
 }
 Object.assign(window, {
+  BEGINNER_HEADLINES,
   HeroFullbleed,
   BeginnerLanding,
   GiftLanding

@@ -81,5 +81,12 @@ function App() {
     setOpen: setTweaksOpen
   })));
 }
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(/*#__PURE__*/React.createElement(App, null));
+
+// The built pages already hold this markup (scripts/prerender.js), so React takes
+// it over. An empty root (/gift, or a build without that step) is filled here.
+const rootNode = document.getElementById("root");
+if (rootNode.firstElementChild) {
+  ReactDOM.hydrateRoot(rootNode, /*#__PURE__*/React.createElement(App, null));
+} else {
+  ReactDOM.createRoot(rootNode).render(/*#__PURE__*/React.createElement(App, null));
+}

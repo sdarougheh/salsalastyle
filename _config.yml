@@ -29,6 +29,7 @@ exclude:
   - uploads
   - "Salsa LA-Style Home.html"
   - _vendor
+  - scripts
 
 # Default front matter
 defaults:
