@@ -54,6 +54,13 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      - name: Put the page text into the HTML
+        # Fills the homepage and /beginner/ with their rendered text for readers
+        # that do not run scripts. Without it the pages still work (the browser
+        # builds them), so a failure here must not stop a deploy.
+        continue-on-error: true
+        run: npm run prerender -- _site
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
 

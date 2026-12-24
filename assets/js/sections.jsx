@@ -46,7 +46,7 @@ function Events() {
         </p>
         {!hasEvents && <EventsPlaceholder c={c} />}
         {hasEvents && events.map((e, i) => (
-          <div key={i} className={`workshop-card kind-${e.kind}`}>
+          <div key={i} className={`workshop-card kind-${e.kind}`} data-last-day={e.date || undefined}>
             <div className="workshop-card-date">
               <div className="workshop-card-month">{e._month}</div>
               <div className="workshop-card-day">{e._day}</div>
@@ -201,7 +201,9 @@ function Reviews() {
   const r = window.REVIEWS || {};
   const quotes = r.quotes || [];
   // Picked once per page load, so it does not change while the visitor reads.
-  const [pick] = React.useState(() => Math.floor(Math.random() * quotes.length));
+  // The prerendered page has already picked one (scripts/prerender.js).
+  const [pick] = React.useState(() =>
+    window.SLS_REVIEW_PICK != null ? window.SLS_REVIEW_PICK : Math.floor(Math.random() * quotes.length));
   if (!r.url || !r.rating || !r.count || !quotes.length) return null;
   const q = quotes[pick];
   const stars = "★★★★★".slice(0, Math.round(parseFloat(r.rating)) || 5);

@@ -37,6 +37,14 @@ function HeroFullbleed() {
   );
 }
 
+// An ad can pick the headline /beginner shows with ?h=<key>, so the page says
+// what the ad said. Unknown or missing keys get the default.
+const BEGINNER_HEADLINES = {
+  newyear: ["2027: the year", "you learn to dance"],
+  friends: ["Salsa is better", "with friends"],
+  winter:  ["Dark January?", "Go dancing."],
+};
+
 // Dedicated landing hero for /beginner — same full-bleed look + nav + footer.
 function BeginnerLanding() {
   const photo = "/assets/images/photo-class-1.webp";
@@ -99,15 +107,8 @@ function BeginnerLanding() {
   const class30 = single ? perClass(parseInt(single.regular, 10)) : 0;
   const perClassOn = classYoung > 0 && class30 > 0;
 
-  // An ad can pick the headline it lands on with ?h=<key>, so the page says
-  // what the ad said. Unknown or missing keys get the default.
-  const HEADLINES = {
-    newyear: ["2027: the year", "you learn to dance"],
-    friends: ["Salsa is better", "with friends"],
-    winter:  ["Dark January?", "Go dancing."],
-  };
   const hKey = (new URLSearchParams(window.location.search).get("h") || "").toLowerCase();
-  const headline = HEADLINES[hKey] || ["Salsa for", "beginners"];
+  const headline = BEGINNER_HEADLINES[hKey] || ["Salsa for", "beginners"];
 
   const SIGNUP = "/registration_beginner";
 
@@ -275,7 +276,7 @@ function BeginnerLanding() {
       )}
 
       {giftOn && (
-        <section className="beginner-gift" id="gift">
+        <section className="beginner-gift" id="gift" data-last-day="2026-12-24">
           <div className="beginner-friend-inner">
             <svg className="beginner-gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="8" width="18" height="4" rx="1" />
@@ -519,4 +520,4 @@ function GiftLanding() {
   );
 }
 
-Object.assign(window, { HeroFullbleed, BeginnerLanding, GiftLanding });
+Object.assign(window, { BEGINNER_HEADLINES, HeroFullbleed, BeginnerLanding, GiftLanding });
