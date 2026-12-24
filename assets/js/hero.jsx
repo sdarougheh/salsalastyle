@@ -6,7 +6,7 @@ function HeroFullbleed() {
   return (
     <header className="hero hero-fullbleed" id="top">
       <div className="hero-photo">
-        <img src={photo} alt="Salsa class at Inflow Studio" />
+        <img src={photo} alt="Salsa class at DWM Studios" />
         <div className="hero-photo-veil" />
       </div>
       <Nav />
@@ -127,7 +127,7 @@ function BeginnerLanding() {
   }, []);
 
   const FIRST_CLASS = [
-    { t: "Walk in as you are", d: "Inflow Studio, 2nd floor. Comfortable clothes and clean sneakers are all you need." },
+    { t: "Walk in as you are", d: "DWM Studios, 2nd floor. Comfortable clothes and clean sneakers are all you need." },
     { t: "Start on your own", d: "We begin with the rhythm and the basic step, everyone together. No partner yet, nobody watching." },
     { t: "Dance with everyone", d: "Then we pair up and rotate every few minutes, so you never need to bring a partner and you meet the whole class." },
     { t: "Go home dancing", d: "After one hour you can dance the basic step to music with a partner. Next week builds on it." },
@@ -442,7 +442,7 @@ function GiftLanding() {
           <div>
             <h2 className="beginner-h2">This is what you’ll be doing</h2>
             <p className="gift-card-text">
-              A moment from one of our classes at Inflow Studio. The beginners course is taught by
+              A moment from one of our classes at DWM Studios. The beginners course is taught by
               Saman and Nuria and starts from the very first step.
             </p>
             {review && (

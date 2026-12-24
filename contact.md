@@ -19,4 +19,4 @@ CVR: 46104986<br>
 Phone: +45 21 24 63 59<br>
 Email: [info@salsalastyle.dk](mailto:info@salsalastyle.dk)
 
-Note: this is the company address. Classes take place at Inflow Studio, Heimdalsgade 35, 2200 København N.
+Note: this is the company address. Classes take place at DWM Studios, Heimdalsgade 35, 2200 København N.

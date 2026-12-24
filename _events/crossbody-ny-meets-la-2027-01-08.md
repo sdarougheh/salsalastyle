@@ -5,7 +5,7 @@ title: "100% Crossbody — NY meets LA"
 date: 2027-01-08
 start: "20:00"
 end: "23:00"
-location: "Inflow Studio · Studio A, Heimdalsgade 35, 2200 København"
+location: "DWM Studios · Studio A, Heimdalsgade 35, 2200 København"
 lede: "An evening of crossbody salsa social dancing. All welcome."
 info_url: "https://www.facebook.com/events/1994684168607473"
 # Plain-text version used for the downloadable calendar invite (.ics):
@@ -20,7 +20,7 @@ calendar_description: |
   20:00–20:30 — LA-Style Workshop (open level). Need some crossbody inspiration? Join the open-level LA-Style workshop and pick up some new patterns for the night!
   20:30–23:00 — Social dancing. 90% crossbody salsa, 10% cha-cha-cha
 
-  Studio A of Inflow Studio, centrally located with wonderful wooden dance floor
+  Studio A of DWM Studios, centrally located with wonderful wooden dance floor
 
   Entry
   80 DKK — to be paid via MobilePay either at the door or to box 2244AK (https://qr.mobilepay.dk/box/0e87a242-413a-4d41-8b99-0025af193ddc/pay-in)
@@ -38,7 +38,7 @@ Crossbody Salsa refers to all the linear variants of salsa — LA-Style (on1) an
 - **20:00 – 20:30** — LA-Style Workshop (open level). Need some crossbody inspiration? Pick up some new patterns for the night.
 - **20:30 – 23:00** — Social dancing. 90% crossbody salsa, 10% cha-cha-cha.
 
-Held in Studio A of Inflow Studio — centrally located, with a wonderful wooden dance floor.
+Held in Studio A of DWM Studios — centrally located, with a wonderful wooden dance floor.
 
 ## Entry
 

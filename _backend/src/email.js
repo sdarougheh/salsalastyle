@@ -121,7 +121,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
-    `Classes are at Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
+    `Classes are at DWM Studios, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +
     `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
   return { subject: "You're signed up — Salsa LA-Style", body };

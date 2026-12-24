@@ -11,7 +11,7 @@
 import { HttpError, escapeHtml } from "./util.js";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const LOCATION = "Inflow Studio, Heimdalsgade 35, 2nd floor, 2200 Copenhagen";
+const LOCATION = "DWM Studios, Heimdalsgade 35, 2nd floor, 2200 Copenhagen";
 
 const VTIMEZONE = [
   "BEGIN:VTIMEZONE", "TZID:Europe/Copenhagen",

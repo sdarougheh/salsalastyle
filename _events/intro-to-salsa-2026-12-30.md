@@ -6,7 +6,7 @@ kind: "beginner"
 date: 2026-12-30
 start: "19:00"
 end: "21:00"
-location: "Inflow Studio · Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
+location: "DWM Studios · Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
 lede: "Never danced salsa? Two hours, 50 DKK, no partner and no experience needed. Learn the basic step, your first turns, and dance to music before the evening is over."
 register_url: "/registration_intro"
 info_url: "https://www.facebook.com/events/1147336038167489/"
@@ -27,7 +27,7 @@ calendar_description: |
   Wednesday 30 December, 19:00 - 21:00
 
   WHERE
-  Inflow Studio, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen
+  DWM Studios, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen
 
   PRICE
   Intro price: 50 DKK (normally 200 DKK).

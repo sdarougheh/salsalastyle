@@ -6,7 +6,7 @@ kind: "improver"
 date: 2027-01-03
 start: "14:00"
 end: "16:00"
-location: "Inflow Studio · Studio B, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
+location: "DWM Studios · Studio B, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
 lede: "Already dance salsa or another partner dance? Two hours of LA-style: the main patterns and the technique that makes them work, with time to practise. Sunday 3 January."
 register_url: "/registration_workshop"
 info_url: "https://www.facebook.com/events/1191814040021294/"
@@ -26,7 +26,7 @@ calendar_description: |
   Sunday 3 January, 14:00 - 16:00 (10 minute break)
 
   WHERE
-  Inflow Studio, Studio B, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen
+  DWM Studios, Studio B, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen
 
   PRICE
   30+: 100 DKK
