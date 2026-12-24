@@ -2,7 +2,7 @@
 
 function HeroFullbleed() {
   const c = (window.COPY && window.COPY.hero) || {};
-  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.png";
+  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.webp";
   return (
     <header className="hero hero-fullbleed" id="top">
       <div className="hero-photo">
@@ -39,7 +39,7 @@ function HeroFullbleed() {
 
 // Dedicated landing hero for /beginner — same full-bleed look + nav + footer.
 function BeginnerLanding() {
-  const photo = "/assets/images/photo-class-1.png";
+  const photo = "/assets/images/photo-class-1.webp";
   const location = ((window.COPY || {}).location || {}).address || "";
   const single = (window.PRICING || []).filter(function (p) { return /single/i.test(p.pkg); })[0];
   const labels = window.PRICE_LABELS || {};

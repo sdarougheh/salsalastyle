@@ -326,7 +326,7 @@ function Requirements() { return null; }
 
 function Register() {
   const c = (window.COPY && window.COPY.register) || {};
-  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.png";
+  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.webp";
   return (
     <section className="register" id="register">
       <div className="register-bg">

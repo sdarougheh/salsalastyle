@@ -357,7 +357,7 @@ function Requirements() {
 }
 function Register() {
   const c = window.COPY && window.COPY.register || {};
-  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.png";
+  const photo = c.photo ? "/" + c.photo.replace(/^\//, "") : "/assets/images/photo-class-1.webp";
   return /*#__PURE__*/React.createElement("section", {
     className: "register",
     id: "register"
