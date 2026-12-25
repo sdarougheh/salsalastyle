@@ -112,7 +112,7 @@ def main():
                 if p["status"] != "registered":
                     flags.append(p["status"])
                 due = p["amount_due_dkk"]
-                money = "" if due is None else (f"paid {p['paid']:.0f}/{due:.0f}" if p["paid"] else f"owes {due:.0f}")
+                money = "" if due is None or p["status"] == "waitlist" else (f"paid {p['paid']:.0f}/{due:.0f}" if p["paid"] else f"owes {due:.0f}")
                 print(f"  {p['registered_at'][:10]}  {p['full_name']:<30} {', '.join(flags):<22} {money}")
     referrals()
     print()

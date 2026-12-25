@@ -6,6 +6,7 @@
 // no admin password: anything that can reach it is already on this computer.
 
 import { HttpError, json, clean, cleanMultiline, copenhagenToday, isEmail, isIsoDate } from "./util.js";
+import { queueEmail, spotOpenEmail } from "./email.js";
 import { upsertPerson, insertRegistration } from "./registrations.js";
 // Wrangler bundles .html files as text modules by default.
 import ADMIN_PAGE from "./admin_page.html";
@@ -63,11 +64,11 @@ async function overview(env, url) {
     await db
       .prepare(
         `SELECT c.code, c.label, c.weekday, c.start_time, c.price_regular, c.price_student,
-                SUM(r.status <> 'cancelled')                         AS registrations,
-                SUM(r.status <> 'cancelled' AND r.role = 'lead')     AS leads,
-                SUM(r.status <> 'cancelled' AND r.role = 'follow')   AS follows,
-                SUM(r.status <> 'cancelled' AND r.role = 'either')   AS either,
-                SUM(r.status <> 'cancelled' AND r.role IS NULL)      AS no_role,
+                SUM(r.status NOT IN ('cancelled','waitlist'))                         AS registrations,
+                SUM(r.status NOT IN ('cancelled','waitlist') AND r.role = 'lead')     AS leads,
+                SUM(r.status NOT IN ('cancelled','waitlist') AND r.role = 'follow')   AS follows,
+                SUM(r.status NOT IN ('cancelled','waitlist') AND r.role = 'either')   AS either,
+                SUM(r.status NOT IN ('cancelled','waitlist') AND r.role IS NULL)      AS no_role,
                 SUM(r.status = 'waitlist')                           AS waitlist
          FROM course c
          JOIN season s ON s.season_id = c.season_id
@@ -265,6 +266,31 @@ async function setStatus(env, body) {
   return { ok: true };
 }
 
+// Someone on the waiting list gets a place: their sign-up becomes a normal one
+// and they are mailed that it is theirs, with the payment details. Whether
+// there is room is for us to judge; the answer says how many people that makes.
+async function giveSpot(env, body) {
+  const db = env.DB;
+  const id = Number(body.registration_id);
+  if (!env.MOBILEPAY_BOX || !env.MOBILEPAY_URL || !env.SITE_URL) throw new HttpError(500, "MOBILEPAY_BOX, MOBILEPAY_URL and SITE_URL are missing in admin.wrangler.toml");
+  // Only from 'waitlist', in one step, so a double click cannot mail twice.
+  const reg = await db.prepare(`UPDATE registration SET status = 'registered' WHERE registration_id = ? AND status = 'waitlist'
+                                RETURNING person_id, course_id, amount_due_dkk, comments`).bind(id).first();
+  if (!reg) throw new HttpError(400, "Not on the waiting list");
+  const p = await db.prepare(`SELECT i.full_name, e.email FROM person_identity i
+                              LEFT JOIN person_email e ON e.person_id = i.person_id AND e.is_primary = 1 WHERE i.person_id = ?`).bind(reg.person_id).first();
+  const c = await db.prepare(`SELECT code, label, kind,
+                                     (SELECT COUNT(*) FROM registration WHERE course_id = c.course_id AND status NOT IN ('cancelled','waitlist')) AS people
+                              FROM course c WHERE course_id = ?`).bind(reg.course_id).first();
+  const mail = spotOpenEmail(env, {
+    name: p.full_name, label: c.label, amount: reg.amount_due_dkk,
+    eventUrl: c.kind === "workshop" ? `${env.SITE_URL}/events/${c.code}/` : null,
+  });
+  await queueEmail(db, { kind: "confirmation", to: p.email, subject: mail.subject, body: mail.body, personId: reg.person_id });
+  await audit(db, "give_spot", { registration_id: id });
+  return { ok: true, people: c.people, mailed: !!p.email };
+}
+
 async function courseByCode(db, code) {
   const c = await db.prepare(`SELECT course_id, code, label, price_regular, price_student FROM course WHERE code = ?`).bind(clean(code)).first();
   if (!c) throw new HttpError(400, "Unknown class");
@@ -374,6 +400,7 @@ export async function handleAdminApi(request, env, url) {
     if (path === "/mark-paid") return json(await markPaid(env, body));
     if (path === "/unmark-paid") return json(await unmarkPaid(env, body));
     if (path === "/status") return json(await setStatus(env, body));
+    if (path === "/give-spot") return json(await giveSpot(env, body));
     if (path === "/role") return json(await setRole(env, body));
     if (path === "/retry-mail") return json(await retryMail(env));
     if (path === "/edit") return json(await editRegistration(env, body));

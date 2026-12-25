@@ -878,3 +878,77 @@ test("a course takes no more people than its limit, even all at once", async (t)
   assert.equal((await one(8)).body.result, "success");
   assert.equal(await isFull(), true);
 });
+
+// ---------- Waiting list ----------
+// `npm run dev` puts the old "LA-Style Afternoon (two workshops)" on sale with
+// room for 2 people; no other test uses it. Emptied before and after.
+test("a full event takes people on a waiting list, and its next spot goes to them", async (t) => {
+  const label = "LA-Style Afternoon (two workshops)", code = "autumn-2026-afternoon-2";
+  const all = async () => (await admin("/overview?season=autumn-2026")).body.registrations.filter((r) => r.course_code === code && r.status !== "cancelled");
+  const empty = async () => { for (const r of await all()) await admin("/status", { registration_id: r.registration_id, status: "cancelled" }); };
+  const state = async () => (await (await fetch(`${BASE}/v1/full`)).json());
+  t.after(empty);
+  await empty();
+  const sign = (who, extra = {}) => post({ form: "workshop", name: `W ${who}`, email: mail(`wl.${who}`), classes: [label], role: "Lead", ...extra });
+  const wait = { waitlist: [label] };
+
+  // Room left: asking for the waiting list is answered with "a spot is open".
+  const early = await sign("early", wait);
+  assert.equal(early.status, 409);
+  assert.equal(early.body.code, "spot_open");
+
+  assert.equal((await sign("a")).body.result, "success");
+  assert.equal((await sign("b")).body.result, "success");
+  assert.ok((await state()).full.includes(label) && (await state()).waitlist.includes(label));
+
+  // Full: nobody lands on the waiting list without asking for it.
+  const refused = await sign("c");
+  assert.equal(refused.body.code, "full");
+  assert.equal((await all()).length, 2);
+
+  const sid = uuid();
+  const c = await sign("c", { ...wait, submissionId: sid });
+  assert.equal(c.body.result, "success");
+  assert.equal(c.body.amount, 0);
+  assert.deepEqual(c.body.waitlist, [label]);
+  const again = await sign("c", { ...wait, submissionId: sid });
+  assert.deepEqual([again.body.result, again.body.amount, again.body.waitlist], ["success", 0, [label]]);
+  assert.match((await sign("c", { ...wait, submissionId: uuid() })).body.error, /already on the waiting list/);
+  let mails = await mailsTo(mail("wl.c"));
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /You're on the waiting list for/);
+  assert.match(mails[0], /don't pay yet/);
+  assert.doesNotMatch(mails[0], /MobilePay|You are registered/);
+
+  // Together with an event that has room: a place there, the waiting list here.
+  const mixed = await sign("d", { ...wait, classes: [label, "Introduction to Salsa"] });
+  assert.equal(mixed.body.amount, 50);
+  assert.deepEqual(mixed.body.waitlist, [label]);
+  const both = (await mailsTo(mail("wl.d")))[0];
+  assert.match(both, /registered for:\n\n  • Introduction to Salsa/);
+  assert.match(both, /Please pay 50 DKK/);
+  assert.match(both, /also on the waiting list for:\n\n  • LA-Style Afternoon/);
+
+  // A place frees up: still full for everyone who is not on the list.
+  const a = (await all()).find((r) => r.email === mail("wl.a"));
+  await admin("/status", { registration_id: a.registration_id, status: "cancelled" });
+  assert.ok((await state()).full.includes(label));
+  assert.equal((await sign("e")).body.code, "full");
+
+  // It goes to c, who is mailed once, also after a double click.
+  const cReg = (await all()).find((r) => r.email === mail("wl.c"));
+  assert.equal(cReg.status, "waitlist");
+  const given = await admin("/give-spot", { registration_id: cReg.registration_id });
+  assert.deepEqual([given.body.people, given.body.mailed], [2, true]);
+  assert.equal((await admin("/give-spot", { registration_id: cReg.registration_id })).status, 400);
+  mails = await mailsTo(mail("wl.c"));
+  assert.equal(mails.length, 2);
+  assert.match(mails[1], /a spot opened up, and it's yours/);
+  assert.match(mails[1], /by MobilePay to Box 9629ZT/);
+  assert.equal((await all()).find((r) => r.email === mail("wl.c")).status, "registered");
+});
+
+test("a season class has no waiting list", async () => {
+  const r = await post({ name: "No List", email: mail("wl.class"), classes: ["Improver New Year 2027"], waitlist: ["Improver New Year 2027"] });
+  assert.equal(r.body.code, "spot_open");
+});

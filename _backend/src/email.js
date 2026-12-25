@@ -94,6 +94,10 @@ const giftCardFor = (lines) =>
   (lines.map((l) => GIFT_CARDS[l.code]).find(Boolean)) || "salsa-la-style-gift-card.pdf";
 
 export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false, offer = null, savedDetails = false }) {
+  const waiting = lines.filter((l) => l.waiting);
+  lines = lines.filter((l) => !l.waiting);
+  const saved = savedDetails ? `\nWe saved the date of birth and address given with this sign-up. Not you? Please reply to this email.\n` : "";
+  if (!lines.length) return waitlistEmail(env, { name, waiting, saved });
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -120,12 +124,39 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     (offer ? `\nThe price includes ${offer.percent}% off: ${offer.label}.\n` : "") +
     (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
-    (savedDetails ? `\nWe saved the date of birth and address given with this sign-up. Not you? Please reply to this email.\n` : "") +
+    saved +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
+    (waiting.length ? `You're also on the waiting list for:\n\n${waitingLines(waiting)}\n\nPlease don't pay for this yet. ${IF_A_SPOT_OPENS}\n\n` : "") +
     `Classes are at DWM Studios, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +
     `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
   return { subject: "You're signed up — Salsa LA-Style", body };
+}
+
+const IF_A_SPOT_OPENS = "If a spot opens up, we'll email you with the payment details.";
+const waitingLines = (lines) =>
+  lines.map((l) => `  • ${l.label}${l.eventUrl ? `\n    Details: ${l.eventUrl}` : ""}`).join("\n");
+
+function waitlistEmail(env, { name, waiting, saved = "" }) {
+  const body =
+    `Hi ${name.split(" ")[0] || name},\n\n` +
+    `You're on the waiting list for:\n\n${waitingLines(waiting)}\n\n` +
+    `Please don't pay yet. ${IF_A_SPOT_OPENS}\n${saved}\n` +
+    `Changed your mind, or any questions? Just reply to this email.\n\n` +
+    `Hope to see you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
+  return { subject: "You're on the waiting list — Salsa LA-Style", body };
+}
+
+// Someone on the waiting list gets a place (admin page, "Give spot").
+export function spotOpenEmail(env, { name, label, amount, eventUrl }) {
+  const body =
+    `Hi ${name.split(" ")[0] || name},\n\n` +
+    `Good news: a spot opened up, and it's yours!\n\n${waitingLines([{ label, eventUrl }])}\n\n` +
+    (amount !== 0 ? `Please pay ${amount ? `${amount} DKK` : "the price on the event page"} by MobilePay to Box ${env.MOBILEPAY_BOX}:\n${env.MOBILEPAY_URL}\n` +
+      `Your place is confirmed once we have received your payment.\n\n` : "") +
+    `Can't make it anymore? Please reply to this email, so we can give the spot to the next person.\n\n` +
+    `See you on the dance floor!\nSalsa LA-Style\n${env.SITE_URL}\n`;
+  return { subject: `A spot opened up for you: ${label}`, body };
 }
 
 export function ownerCopyEmail({ form, people, lines, totalDue, comments, referral }) {

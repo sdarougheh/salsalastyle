@@ -137,7 +137,9 @@
     var regs = d.registrations;
     var live = regs.filter(function (r) { return r.status !== "cancelled"; });
     var due = 0, paid = 0;
-    live.forEach(function (r) { due += r.amount_due_dkk || 0; paid += r.paid_dkk || 0; });
+    // Someone on the waiting list has no place, so nothing to pay.
+    var billed = function (r) { return r.status !== "cancelled" && r.status !== "waitlist"; };
+    live.filter(billed).forEach(function (r) { due += r.amount_due_dkk || 0; paid += r.paid_dkk || 0; });
     $("status").innerHTML = live.length + " registrations · " + money(paid) + " paid of " + money(due) +
       " · mail: " + (d.outbox.queued || 0) + " queued" + (d.emailEnabled ? "" : " (sending not set up yet)") +
       (d.outbox.failing ? ' · <span class="error">' + d.outbox.failing + " failing</span>" : "");
@@ -166,7 +168,7 @@
     var byPerson = {};
     regs.forEach(function (r) {
       if (!showCancelled && r.status === "cancelled") return;
-      var owes = r.status !== "cancelled" && (r.amount_due_dkk == null || r.paid_dkk < r.amount_due_dkk);
+      var owes = billed(r) && (r.amount_due_dkk == null || r.paid_dkk < r.amount_due_dkk);
       if (unpaidOnly && !owes) return;
       var hay = [r.full_name, r.email, r.course_label, r.posted_label, r.pair_ref].join(" ").toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
@@ -176,12 +178,12 @@
 
     $("people").innerHTML = Object.keys(byPerson).map(function (k) {
       var p = byPerson[k];
-      var unpaidIds = p.regs.filter(function (r) { return r.status !== "cancelled" && r.paid_dkk < (r.amount_due_dkk || 0); }).map(function (r) { return r.registration_id; });
-      var owed = p.regs.reduce(function (s, r) { return s + (r.status !== "cancelled" ? Math.max(0, (r.amount_due_dkk || 0) - r.paid_dkk) : 0); }, 0);
+      var unpaidIds = p.regs.filter(function (r) { return billed(r) && r.paid_dkk < (r.amount_due_dkk || 0); }).map(function (r) { return r.registration_id; });
+      var owed = p.regs.reduce(function (s, r) { return s + (billed(r) ? Math.max(0, (r.amount_due_dkk || 0) - r.paid_dkk) : 0); }, 0);
       var pairRef = (p.regs.find(function (r) { return r.pair_ref; }) || {}).pair_ref;
       var rows = p.regs.map(function (r) {
         var isPaid = r.amount_due_dkk != null && r.paid_dkk >= r.amount_due_dkk;
-        var tags = '<span class="tag ' + (isPaid ? "paid" : "due") + '">' + (isPaid ? "paid " : "due ") + money(r.amount_due_dkk) + "</span>";
+        var tags = r.status === "waitlist" ? "" : '<span class="tag ' + (isPaid ? "paid" : "due") + '">' + (isPaid ? "paid " : "due ") + money(r.amount_due_dkk) + "</span>";
         if (r.status !== "registered") tags += ' <span class="tag ' + esc(r.status) + '">' + esc(r.status) + "</span>";
         if (!r.course_code) tags += ' <span class="tag unmatched">unmatched</span>';
         var roleSel = '<select data-role="' + r.registration_id + '">' + ["", "lead", "follow", "either"].map(function (v) {
@@ -195,7 +197,7 @@
           '<label><input type="checkbox" data-f="young"' + (r.is_young ? " checked" : "") + "> under 30</label>" +
           'Class <select data-f="course">' + (r.course_code ? "" : '<option value="">(unmatched)</option>') + courseOpts + "</select>" +
           '<button class="primary" data-save="' + r.registration_id + '">Save</button></div>';
-        var acts = '<button data-edit="' + r.registration_id + '">Edit</button>' + (r.paid_dkk > 0 ? '<button data-unpay="' + r.registration_id + '">Undo paid</button>' :
+        var acts = (r.status === "waitlist" ? '<button class="primary" data-spot="' + r.registration_id + '">Give spot</button>' : "") + '<button data-edit="' + r.registration_id + '">Edit</button>' + (r.paid_dkk > 0 ? '<button data-unpay="' + r.registration_id + '">Undo paid</button>' :
                     r.amount_due_dkk == null ? '<button data-payamount="' + r.registration_id + '">Paid…</button>' : "") +
           '<select data-status="' + r.registration_id + '">' + ["registered", "waitlist", "cancelled", "noshow"].map(function (v) {
             return '<option value="' + v + '"' + (r.status === v ? " selected" : "") + ">" + v + "</option>";
@@ -275,6 +277,11 @@
       if (cc) body.course_code = cc;
       t.disabled = true;
       api("/edit", body).then(load).catch(function (err) { t.disabled = false; alert(err.message); });
+    } else if (t.dataset.spot) {
+      if (confirm("Give this person a spot? They get an email with the payment details.")) api("/give-spot", { registration_id: Number(t.dataset.spot) }).then(function (r) {
+        load();
+        alert("Done. That makes " + r.people + " people." + (r.mailed ? "" : " No email address on file: tell them yourself."));
+      }).catch(function (e) { alert(e.message); });
     } else if (t.dataset.unpay) {
       if (confirm("Remove the payment for this class?")) api("/unmark-paid", { registration_id: Number(t.dataset.unpay) }).then(load);
     }

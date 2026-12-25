@@ -185,7 +185,7 @@ export async function upsertPerson(db, p, { overwrite = false } = {}) {
 // This person's live sign-up for this course (not cancelled), if any.
 async function existingRegistration(db, personId, courseId, postedLabel) {
   if (!personId) return null;
-  const cols = "registration_id, amount_due_dkk, registered_at, pair_id, dedupe_key";
+  const cols = "registration_id, amount_due_dkk, registered_at, pair_id, dedupe_key, status";
   if (courseId) {
     return db
       .prepare(`SELECT ${cols} FROM registration
@@ -223,6 +223,9 @@ function alreadyRegistered(taken, { isPair, others }) {
   if (isPair) {
     text = `${listOf([...new Set(taken.map((t) => t.who))])} already ${taken.length > 1 ? "have a sign-up" : "has a sign-up"} for ` +
       `${listOf(labels)} with this email address, so nothing was saved. Please write to info@salsalastyle.dk and we will sort it out.`;
+  } else if (taken.every((t) => t.waiting)) {
+    text = `You're already on the waiting list for ${listOf(labels)}. ` +
+      (others ? `Please untick ${labels.length > 1 ? "them" : "it"} and submit again for the rest.` : "There is nothing more to do: we'll email you if a spot opens up.");
   } else if (taken.some((t) => t.receiver)) {
     // A surprise gift: stop a second payment without saying what it is.
     text = `There is already a sign-up for ${listOf(labels)} with this email address. Please don't pay anything, and write to info@salsalastyle.dk.`;
@@ -267,21 +270,24 @@ async function freeKey(db, key) {
 
 // r.capacity (optional) is checked inside the INSERT itself, so two sign-ups
 // at the same moment cannot both take the last place. Returns null when full.
+// While people are on the waiting list a place belongs to them, so it is full
+// for everyone else. r.status is 'registered' unless given ('waitlist').
 export async function insertRegistration(db, r) {
   const capacity = r.capacity ?? null;
   const row = await db
     .prepare(
       `INSERT INTO registration (person_id, course_id, registered_at, role, is_young, form, referral,
                                  pair_id, discount_label, amount_due_dkk, status, comments, dedupe_key, posted_label)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registered', ?, ?, ?
-       WHERE ? IS NULL OR (SELECT COUNT(*) FROM registration WHERE course_id = ? AND status NOT IN ('cancelled','waitlist')) < ?
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE ? IS NULL OR ((SELECT COUNT(*) FROM registration WHERE course_id = ? AND status NOT IN ('cancelled','waitlist')) < ?
+                           AND NOT EXISTS (SELECT 1 FROM registration WHERE course_id = ? AND status = 'waitlist'))
        RETURNING registration_id`
     )
     .bind(
       r.personId, r.courseId, nowIso(), r.role, r.young ? 1 : 0, r.form, r.referral || null,
-      r.pairId || null, r.discountLabel || null, r.amount, r.comments || null,
+      r.pairId || null, r.discountLabel || null, r.amount, r.status || "registered", r.comments || null,
       r.dedupeKey || "web:" + crypto.randomUUID(), r.postedLabel,
-      capacity, r.courseId, capacity
+      capacity, r.courseId, capacity, r.courseId
     )
     .first();
   if (!row) return null;
@@ -292,16 +298,24 @@ export async function insertRegistration(db, r) {
   return row.registration_id;
 }
 
-// Free places on a course, or null if it has no limit.
+// Free places on a course, or null if it has no limit. None while there is a
+// waiting list: a place that opens up goes to the people on it (admin page,
+// "Give spot"), not to whoever happens to open the form next.
 async function placesLeft(db, env, course) {
   const capacity = course ? capacityOf(env, course) : null;
   if (capacity === null) return null;
   const row = await db
-    .prepare(`SELECT COUNT(*) AS n FROM registration WHERE course_id = ? AND status NOT IN ('cancelled','waitlist')`)
+    .prepare(`SELECT COUNT(*) FILTER (WHERE status NOT IN ('cancelled','waitlist')) AS n,
+                     COUNT(*) FILTER (WHERE status = 'waitlist') AS waiting
+              FROM registration WHERE course_id = ?`)
     .bind(course.course_id)
     .first();
-  return Math.max(0, capacity - row.n);
+  return row.waiting ? 0 : Math.max(0, capacity - row.n);
 }
+
+// Every event has a waiting list once it is full. Season classes do not (yet):
+// their forms have no way to join one, and discounts would need a decision.
+const hasWaitlist = (course) => !!course && course.kind === "workshop";
 
 function fullyBooked(labels, others) {
   return new HttpError(409, `${listOf(labels)} ${labels.length > 1 ? "are" : "is"} fully booked. ` +
@@ -312,7 +326,8 @@ function fullyBooked(labels, others) {
 // GET /v1/full — the classes and workshops with no place left, by label, so
 // the forms can say so before anyone fills them in. `left` has the number of
 // places for those that are nearly full (Saman, 25 Dec 2026: 5 or fewer); the
-// rest are not mentioned, so nobody sees how many have signed up.
+// rest are not mentioned, so nobody sees how many have signed up. `waitlist`:
+// those of `full` that take people on a waiting list.
 const SHOW_PLACES_FROM = 5;
 export async function fullCourses(env) {
   const { results } = await env.DB
@@ -320,13 +335,16 @@ export async function fullCourses(env) {
     .bind(copenhagenToday(), JSON.stringify(csvList(env.COURSE_CAPACITY).map((x) => x.split("=")[0].trim())))
     .all();
   const full = [];
+  const waitlist = [];
   const left = {};
   for (const course of results) {
     const places = await placesLeft(env.DB, env, course);
-    if (places === 0) full.push(course.label);
-    else if (places !== null && places <= SHOW_PLACES_FROM) left[course.label] = places;
+    if (places === 0) {
+      full.push(course.label);
+      if (hasWaitlist(course)) waitlist.push(course.label);
+    } else if (places !== null && places <= SHOW_PLACES_FROM) left[course.label] = places;
   }
-  return { full, left };
+  return { full, left, waitlist };
 }
 
 function readPerson(raw) {
@@ -575,7 +593,7 @@ export async function handleRegistration(request, env, data) {
       row.push(e);
       if (e && !isResend(e, { submissionId, isPair, postedName: p.postedName, storedName: p.name })) {
         taken.push({ who: p.postedName || p.email, label: courses[k] ? courses[k].label : labels[k], k,
-          receiver: await onlyGiftReceiver(db, p.rec.personId) });
+          waiting: e.status === "waitlist", receiver: await onlyGiftReceiver(db, p.rec.personId) });
       }
     }
     existing.push(row);
@@ -583,13 +601,26 @@ export async function handleRegistration(request, env, data) {
   if (taken.length) throw alreadyRegistered(taken, { isPair, others: labels.length > new Set(taken.map((t) => t.k)).size });
 
   // Room for everyone in this sign-up? A resend already has its place.
+  // data.waitlist: the classes they ask to be put on the waiting list for. Only
+  // then does anyone land on it: never as a surprise instead of a place, and
+  // never the other way round (a place has to be paid for).
+  const askedToWait = new Set((!isPair && Array.isArray(data.waitlist) ? data.waitlist : []).map((c) => clean(c, 200)));
+  const waiting = labels.map((_, k) => existing.some((row) => row[k] && row[k].status === "waitlist"));
   const full = [];
+  const open = [];
   for (let k = 0; k < labels.length; k++) {
     const needed = existing.filter((row) => !row[k]).length;
-    const left = needed ? await placesLeft(db, env, courses[k]) : null;
-    if (left !== null && left < needed) full.push(courses[k].label);
+    if (!needed) continue;
+    const left = await placesLeft(db, env, courses[k]);
+    const isFull = left !== null && left < needed;
+    if (isFull && askedToWait.has(labels[k]) && hasWaitlist(courses[k])) waiting[k] = true;
+    else if (isFull) full.push(courses[k].label);
+    else if (askedToWait.has(labels[k])) open.push(courses[k] ? courses[k].label : labels[k]);
   }
   if (full.length) throw fullyBooked(full, labels.length > full.length);
+  if (open.length) {
+    throw new HttpError(409, `Good news: a spot just opened up for ${listOf(open)}. Submit again to take it.`, { code: "spot_open", classes: open });
+  }
 
   // An offer link: checked before anything is written. Never in a pair (an
   // offer replaces With a Friend); it applies only if the sign-up includes the
@@ -736,7 +767,8 @@ export async function handleRegistration(request, env, data) {
           pairId, discountLabel: price.label,
           amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, offer: offered ? offer.token : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
-          capacity: course ? capacityOf(env, course) : null,
+          capacity: course && !waiting[k] ? capacityOf(env, course) : null,
+          status: waiting[k] ? "waitlist" : "registered",
           dedupeKey: submissionId ? await freeKey(db, `web:${submissionId}:${personId}:${course ? course.course_id : normAlias(label)}`) : null,
         });
         // Someone else took the last place since the check above.
@@ -763,16 +795,17 @@ export async function handleRegistration(request, env, data) {
           .run();
       }
       if (invited) inviteApplied = true;
-      if (amount === null || amount === undefined) anyUnpriced = true;
+      if (waiting[k]) { /* nothing to pay unless they get a place */ }
+      else if (amount === null || amount === undefined) anyUnpriced = true;
       else total += Number(amount);
       const display = course ? course.label : label;
       lines.push({
-        label: display, role, amount: amount ?? null,
+        label: display, role, amount: waiting[k] ? 0 : amount ?? null, waiting: waiting[k],
         code: course && course.kind === "class" ? course.code : null,
         // A workshop's code is its event file name, so this is its page (with "Add to calendar").
         eventUrl: course && course.kind === "workshop" && env.SITE_URL ? `${env.SITE_URL}/events/${course.code}/` : null,
       });
-      ownerLines.push({ person: p.name, label: display + (course ? "" : " (UNMATCHED)"), role, amount: amount ?? null });
+      ownerLines.push({ person: p.name, label: display + (course ? "" : " (UNMATCHED)") + (waiting[k] ? " (WAITING LIST)" : ""), role, amount: amount ?? null });
     }
     grandTotal += total;
     if (isPair) totalsPerPerson.push(lines.some((l) => l.amount === null) ? null : total);
@@ -827,5 +860,5 @@ export async function handleRegistration(request, env, data) {
     await queueEmail(db, { kind: "owner_copy", to: env.NOTIFY_EMAIL, subject: copy.subject, body: copy.body });
   }
 
-  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, exVat: anyExVat, inviteApplied, offer: offerApplied, credit: totalCredit, gift: isGift };
+  return { result: "success", pairId: pairRef, amount: anyUnpriced ? null : grandTotal, payNow, exVat: anyExVat, inviteApplied, offer: offerApplied, credit: totalCredit, gift: isGift, waitlist: courses.filter((_, k) => waiting[k]).map((c) => c.label) };
 }

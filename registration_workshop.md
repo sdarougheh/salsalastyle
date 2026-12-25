@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     form: 'workshop',
                     ...person,
                     classes: selectedClasses,
+                    waitlist: Array.from(classCheckboxes).filter(cb => cb.dataset.waiting).map(cb => cb.value),
                     role: document.getElementById('role').value,
                     comments: document.getElementById('comments').value,
                     recaptchaToken: token
@@ -61,8 +62,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.log('Response text:', text);
                     const data = JSON.parse(text);
                     console.log('Parsed data:', data);
+                    if (data.code === 'full') {
+                        // Taken while they were filling in the form.
+                        SLSWaiting(data.classes, true);
+                        throw { show: 'Sorry, ' + data.classes.join(' and ') + ' just filled up. You can join the waiting list instead: submit again.' };
+                    }
+                    if (data.code === 'spot_open') SLSWaiting(data.classes, false);
                     if (data.result === 'success') {
                         SLSSignup.done();
+                        const onWaitlist = data.waitlist || [];
+                        // Only the waiting list: not a sign-up yet, so no conversion is counted.
+                        if (onWaitlist.length === selectedClasses.length) { window.location.href = 'waitlist.html'; return; }
                         // Fire GTM event on confirmed success (non-PII payload only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -77,6 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         // price list (none for a workshop without a price yet).
                         const next = new URLSearchParams();
                         if (typeof data.amount === 'number') next.set('amount', data.amount);
+                        if (onWaitlist.length) next.set('waitlist', '1');
                         window.location.href = 'success_workshop.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
                         throw { show: SLSSignup.failed(data) };
@@ -144,9 +155,9 @@ document.addEventListener('DOMContentLoaded', function() {
                   </div>
                   <div class="ws-option-choices">
                     {% if workshop.signup_options %}{% for opt in workshop.signup_options %}
-                    <label><input type="checkbox" name="class" value="{{ opt.value }}"> {{ opt.label }}</label>
+                    <label><input type="checkbox" name="class" value="{{ opt.value }}"> <span class="ws-choice">{{ opt.label }}</span></label>
                     {% endfor %}{% else %}
-                    <label><input type="checkbox" name="class" value="{{ workshop.title }}"> Sign me up</label>
+                    <label><input type="checkbox" name="class" value="{{ workshop.title }}"> <span class="ws-choice">Sign me up</span></label>
                     {% endif %}
                   </div>
                 </div>
@@ -204,8 +215,21 @@ document.addEventListener('DOMContentLoaded', function() {
     if (closes && Date.now() >= Date.parse(closes)) row.remove();
   });
 
-  // Nearly full ones say how many spots are left. Fully booked ones stay in the list but can't be ticked. The backend refuses
-  // a sign-up beyond the limit anyway, so if this check fails nothing changes.
+  // A fully booked one can still be ticked: that joins its waiting list.
+  window.SLSWaiting = function (classes, on) {
+    list.querySelectorAll('input[name="class"]').forEach(function (box) {
+      if (classes.indexOf(box.value) < 0) return;
+      var text = box.parentNode.querySelector('.ws-choice');
+      var spots = box.parentNode.querySelector('.spots-left');
+      if (spots) spots.remove();
+      if (!text.dataset.text) text.dataset.text = text.textContent;
+      if (on) box.dataset.waiting = '1'; else delete box.dataset.waiting;
+      text.textContent = on ? 'Fully booked. Put me on the waiting list (free, you pay nothing yet)' : text.dataset.text;
+    });
+  };
+
+  // Nearly full ones say how many spots are left. The backend refuses a sign-up
+  // beyond the limit anyway, so if this check fails nothing changes.
   fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
     .then(function (r) { return r.ok ? r.json() : { full: [] }; })
     .then(function (d) {
@@ -217,11 +241,8 @@ document.addEventListener('DOMContentLoaded', function() {
           note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
           box.parentNode.appendChild(note);
         }
-        if (d.full.indexOf(box.value) < 0) return;
-        box.checked = false;
-        box.disabled = true;
-        box.parentNode.lastChild.textContent = ' Fully booked';
       });
+      SLSWaiting(d.full, true);
     }).catch(function () {});
 
   if (!list.querySelector('.ws-option')) {

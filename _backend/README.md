@@ -9,6 +9,11 @@ folder, deliberately outside this public repository.
 ```
 POST /v1/registrations   all four forms (season, beginner, workshop, pair)
 GET  /v1/full            forms: which classes are full, places left if 5 or fewer (EVENT_CAPACITY, COURSE_CAPACITY)
+                            and which of the full ones take a waiting list. Events (kind 'workshop') do:
+                            the form posts `waitlist: [label]`, the sign-up is stored with status
+                            'waitlist' and owes nothing. While anyone waits, the event stays full for
+                            everyone else. Admin page, "Give spot": makes it a normal sign-up and mails
+                            the payment details. Nobody moves up by themselves.
 POST /v1/lookup          forms: is this email known? yes/no only (repeat customers)
 GET  /health
 cron */5                 send queued mail; from PAYMENT_OPENS, queue one

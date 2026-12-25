@@ -6,7 +6,7 @@
   "scripts": {
     "seed": "python3 -I scripts/seed_for_d1.py > .wrangler/seed.d1.sql",
     "db:local": "mkdir -p .wrangler && npm run seed && wrangler d1 migrations apply salsalastyle --local && wrangler d1 execute salsalastyle --local --file=.wrangler/seed.d1.sql",
-    "dev": "wrangler dev --local --port 8787 --var EVENT_CAPACITY:${LOCAL_EVENT_CAPACITY:-100000} --var COURSE_CAPACITY:${LOCAL_CAPACITY:-winter-2026-inter1=3} --var PRESALE_COURSES:spring-2027-beginners,winter-2026-inter1",
+    "dev": "wrangler dev --local --port 8787 --var EVENT_CAPACITY:${LOCAL_EVENT_CAPACITY:-100000} --var COURSE_CAPACITY:${LOCAL_CAPACITY:-winter-2026-inter1=3,autumn-2026-afternoon-2=2} --var PRESALE_COURSES:spring-2027-beginners,winter-2026-inter1,autumn-2026-afternoon-2",
     "admin": "wrangler dev -c admin.wrangler.toml --env live --ip 127.0.0.1 --port 8788",
     "test": "node --test test/*.test.mjs",
     "admin:test": "wrangler dev -c admin.wrangler.toml --local --ip 127.0.0.1 --port 8789",
