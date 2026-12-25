@@ -233,19 +233,19 @@ document.addEventListener('DOMContentLoaded', function() {
     </form>
 
     {% if fd.enabled %}
-    <p class="pair-intro" id="friendNote" data-last-day="{{ fd.last_day }}">
+    <p class="pair-intro" id="friendNote"{% if fd.last_day %} data-last-day="{{ fd.last_day }}"{% endif %}>
         Coming with someone? Sign up together on the
         <a href="/registration_friend">with-a-friend form</a> and you each get
         {{ fd.percent }}% off: {{ per_person_young }} DKK instead of {{ fd.base_young }} under 30,
-        {{ per_person }} DKK instead of {{ fd.base }} for 30+. Sign up by {{ fd.last_day_text }}.
+        {{ per_person }} DKK instead of {{ fd.base }} for 30+.{% if fd.last_day %} Sign up by {{ fd.last_day_text }}.{% endif %}
     </p>
-    <script>
+    {% if fd.last_day %}<script>
       (function () {
         var el = document.getElementById('friendNote'), d = new Date();
         var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         if (el.getAttribute('data-last-day') < today) el.hidden = true;
       })();
-    </script>
+    </script>{% endif %}
     {% endif %}
 
     <div class="back-link">

@@ -25,7 +25,8 @@ const PRICING = ({{ site.data.pricing | jsonify }}).filter(function (p) {
   // homepage price table matches _includes/class_prices.html without either
   // of them needing the row edited out of _data/pricing.yml by hand.
   if (p.hide_on_home) return false;
-  if (p.pair && localToday() > {{ site.friend_discount.last_day | jsonify }}) return false;
+  const lastDay = {{ site.friend_discount.last_day | jsonify }}; // null: no last day
+  if (p.pair && lastDay && localToday() > lastDay) return false;
   return !p.pair || {{ site.friend_discount.enabled | jsonify }};
 }).map(function (p) {
   return {

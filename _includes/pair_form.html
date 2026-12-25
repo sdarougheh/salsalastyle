@@ -15,7 +15,7 @@ a hidden presale page passes a later season:
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    {% unless ps %}
+    {% if fd.last_day and ps == nil %}
     // The offer ends on friend_discount.last_day (_config.yml). Checked here
     // because the site is only rebuilt on push; the backend checks it as well.
     const now = new Date();
@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('closedNote').hidden = false;
         return;
     }
-    {% endunless %}
+    {% endif %}
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
 
     // One id per submit: if the connection drops and they press the button
@@ -256,10 +256,10 @@ document.addEventListener('DOMContentLoaded', function() {
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
 
 <div class="registration-container">
-    <p class="signup-closed" id="closedNote" hidden>
+    {% if fd.last_day and ps == nil %}<p class="signup-closed" id="closedNote" hidden>
         Signing up with a friend closed on {{ fd.last_day_text }}. You can both still join: each of you
         signs up on the <a href="/registration_beginner">beginners form</a>.
-    </p>
+    </p>{% endif %}
 
     <div id="pairOpen">
     <div class="pair-banner">
@@ -269,8 +269,8 @@ document.addEventListener('DOMContentLoaded', function() {
             Sign up together with a friend and you each get {{ fd.percent }}% off the
             {{ season_name }} course (Thursdays 19:00, {{ season_dates }}):
             <strong>{{ per_person_young }} DKK</strong> instead of {{ fd.base_young }} if you are under 30,
-            <strong>{{ per_person }} DKK</strong> instead of {{ fd.base }} if you are 30+ (incl. VAT).{% unless ps %}
-            <strong>Sign up by {{ fd.last_day_text }}.</strong>{% endunless %}
+            <strong>{{ per_person }} DKK</strong> instead of {{ fd.base }} if you are 30+ (incl. VAT).{% if fd.last_day and ps == nil %}
+            <strong>Sign up by {{ fd.last_day_text }}.</strong>{% endif %}
         </div>
     </div>
 
