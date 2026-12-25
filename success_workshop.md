@@ -23,10 +23,13 @@ Please pay separately for multiple participants.
 To register for more courses, please return to <a href="/registration">registration</a>.
 </p>
 
+<p class="person-status" id="waitNote" hidden>You're also on the waiting list for the event that is fully booked. Please don't pay for that one yet: if a spot opens up, we'll email you.</p>
+
 <script>
 // The workshop form passes the total the server computed as ?amount=.
 (function () {
   var amount = parseInt(new URLSearchParams(window.location.search).get('amount'), 10);
+  if (new URLSearchParams(window.location.search).get('waitlist')) document.getElementById('waitNote').hidden = false;
   if (amount > 0) {
     document.getElementById('totalValue').textContent = amount + ' DKK';
     document.getElementById('totalBox').hidden = false;

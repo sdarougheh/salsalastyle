@@ -35,8 +35,8 @@ opens the same fields as the workshop form.
     </p>
 
     <p class="signup-closed" id="fullNote" hidden>
-        <strong>This evening is fully booked.</strong> Write to <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a>
-        and we'll let you know if a place opens up. Or start with our <a href="/beginner/">beginners course</a>.
+        <strong>This evening is fully booked.</strong> Join the waiting list below: it's free, and you don't pay yet.
+        If a spot opens up, we'll email you. Or start with our <a href="/beginner/">beginners course</a>.
     </p>
 
     <div id="errorMessage" class="error">
@@ -57,7 +57,7 @@ opens the same fields as the workshop form.
         </div>
 
         <p>Coming with a friend? Each of you signs up with your own name and email.</p>
-        <p>You pay by MobilePay right after signing up. By signing up, you accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>
+        <p><span id="payText">You pay by MobilePay right after signing up.</span> By signing up, you accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>
 
         <button type="submit" id="submitBtn">Sign up · 50 DKK</button>
     </form>
@@ -71,7 +71,6 @@ opens the same fields as the workshop form.
 document.addEventListener('DOMContentLoaded', function () {
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
     const EVENT_CLASS = {{ ev.title | jsonify }};
-    const BUTTON_TEXT = 'Sign up · 50 DKK';
 
     const form = document.getElementById('registrationForm');
     const submitBtn = document.getElementById('submitBtn');
@@ -87,20 +86,28 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
+    // Fully booked: the same form then puts them on the waiting list.
+    let waiting = false;
+    function setWaiting(on) {
+        waiting = on;
+        document.getElementById('fullNote').hidden = !on;
+        document.querySelector('.signup-price').hidden = on;
+        document.getElementById('payText').textContent = on ? 'Nothing to pay now.' : 'You pay by MobilePay right after signing up.';
+        submitBtn.textContent = on ? 'Join the waiting list' : 'Sign up · 50 DKK';
+    }
+
     // Fully booked, or nearly? Say so before they fill it in. The backend refuses a sign-up
     // beyond the limit anyway, so if this check fails the form just stays.
     fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
         .then(r => r.ok ? r.json() : { full: [] })
         .then(d => {
-            const left = d.left && d.left[{{ ev.title | jsonify }}];
+            const left = d.left && d.left[EVENT_CLASS];
             if (left) {
                 const note = document.getElementById('spotsLeft');
                 note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
                 note.hidden = false;
             }
-            if (!d.full.includes({{ ev.title | jsonify }})) return;
-            form.hidden = true;
-            document.getElementById('fullNote').hidden = false;
+            if (d.full.includes(EVENT_CLASS)) setWaiting(true);
         }).catch(() => {});
 
     function fail(error) {
@@ -109,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function () {
         errorMessage.style.display = 'block';
         errorMessage.scrollIntoView({ block: 'center' });
         submitBtn.disabled = false;
-        submitBtn.textContent = BUTTON_TEXT;
+        setWaiting(waiting);
     }
 
     form.addEventListener('submit', function (e) {
@@ -125,6 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     form: 'workshop',
                     ...person,
                     classes: [EVENT_CLASS],
+                    waitlist: waiting ? [EVENT_CLASS] : [],
                     role: '',
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
@@ -136,8 +144,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (response) { return response.text(); })
                 .then(function (text) {
                     const data = JSON.parse(text);
+                    if (data.code === 'full') {
+                        // Taken while they were filling in the form.
+                        document.getElementById('spotsLeft').hidden = true;
+                        setWaiting(true);
+                        throw { show: 'Sorry, the last spot was just taken. You can join the waiting list instead: press the button again.' };
+                    }
+                    if (data.code === 'spot_open') setWaiting(false);
                     if (data.result !== 'success') throw { show: SLSSignup.failed(data) };
                     SLSSignup.done();
+                    // Not a sign-up yet, so no conversion is counted.
+                    if ((data.waitlist || []).length) { window.location.href = 'waitlist.html'; return; }
                     // Analytics on confirmed success (non-PII only).
                     try {
                         window.dataLayer = window.dataLayer || [];
