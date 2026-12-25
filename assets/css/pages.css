@@ -683,11 +683,18 @@ button[type="submit"]:disabled,
 }
 
 /* Small explanatory line under a form field (e.g. the refer-a-friend code). */
-/* Sign-up forms: a repeat customer's fields are grayed out (person_fields.html). */
-.form-group input:disabled { background: rgba(0, 0, 0, 0.06); opacity: 0.6; cursor: not-allowed; }
-.form-group label.is-off { opacity: 0.55; }
-.person-status { margin: 0; font-size: 14px; }
-.person-status:not(:empty) { margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: var(--chip, #FFE8D6); }
+/* Sign-up forms: a repeat customer's fields fold away (person_fields.html). */
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s ease, opacity .2s ease, visibility 0s; }
+.fold > div { min-width: 0; min-height: 0; }
+.fold.is-folded { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .3s ease, opacity .2s ease, visibility 0s .3s; }
+.fold.is-folded > div { overflow: hidden; }
+.person-status { margin: 0; font-size: 14px; outline: none; }
+.person-status:not(:empty) { margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: #E3F1E4; color: #1F4D2B; white-space: pre-line; animation: person-status-in .3s ease; }
+@keyframes person-status-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+    .fold, .fold.is-folded { transition: none; }
+    .person-status:not(:empty) { animation: none; }
+}
 
 .form-group .hint {
   margin: 6px 0 0;

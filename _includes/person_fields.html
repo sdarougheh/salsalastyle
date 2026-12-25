@@ -10,29 +10,34 @@ submit handler:
   SLSSignup.failed(data) call on an error answer; returns the text to show
 
 Email comes first. If we already know it (POST /v1/lookup answers yes or no,
-never the details) the rest is grayed out and nothing of it is sent. The
-under-30 box stays active when we have no usable date of birth for them. If the
+never the details) the name folds away and nothing of it is sent. The
+under-30 box folds away too, unless we have no usable date of birth for them. If the
 lookup is slow or fails, the form simply asks for everything, and the backend
 applies the same rules on its own.
 {%- endcomment -%}
+        <link rel="preconnect" href="{{ site.registration_endpoint | split: '/v1/' | first }}" crossorigin>
         <div class="form-group">
             <label for="email">Email *</label>
             <input type="email" id="email" name="email" autocomplete="email" required aria-describedby="personStatus">
-            <p id="personStatus" class="person-status" role="status" aria-live="polite"></p>
+            <p id="personStatus" class="person-status" role="status" aria-live="polite" tabindex="-1"></p>
         </div>
 
-        <div class="form-group">
-            <label for="name">Full Name *</label>
-            <input type="text" id="name" name="name" autocomplete="name" required>
-        </div>
+        <!-- .fold needs exactly one child: that is what its height animates. -->
+        <div id="nameFold" class="fold"><div>
+            <div class="form-group">
+                <label for="name">Full Name *</label>
+                <input type="text" id="name" name="name" autocomplete="name" required>
+            </div>
+        </div></div>
 
-        <div class="form-group checkbox-group">
-            <label id="youngLabel">
-                <input type="checkbox" id="young" name="young" aria-describedby="youngStatus">
-                I am under 30 years old.
-            </label>
-            <p id="youngStatus" class="hint" hidden>We already have your date of birth.</p>
-        </div>
+        <div id="youngFold" class="fold"><div>
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="young" name="young">
+                    I am under 30 years old.
+                </label>
+            </div>
+        </div></div>
 
         <!-- Under-30 details. Danish VAT rules exempt dance teaching for
              participants under 30, and SKAT requires a full name, address and
@@ -103,7 +108,7 @@ applies the same rules on its own.
             // ---------- Do we know this email? ----------
             var known = null;      // the answer that is applied: { email, askDetails }
             var asked = '';        // the email we last asked about
-            var stash = null;      // what they had typed before it was grayed out
+            var stash = null;      // what they had typed before it folded away
             var timer = null;
 
             function current() { return email.value.trim().toLowerCase(); }
@@ -114,15 +119,15 @@ applies the same rules on its own.
                 known = null;
                 nameField.disabled = false;
                 nameField.value = stash.name;
+                $('nameFold').classList.remove('is-folded');
                 if (boxWasOff) {
                     young.disabled = false;
+                    $('youngFold').classList.remove('is-folded');
                     young.checked = stash.young;
                     syncYoung();
                     if (stash.young) details.forEach(function (f, i) { f.value = stash.details[i]; });
                 }
                 stash = null;
-                $('youngStatus').hidden = true;
-                $('youngLabel').classList.remove('is-off');
                 $('personStatus').textContent = '';
             }
 
@@ -133,22 +138,35 @@ applies the same rules on its own.
                 var had = document.activeElement;
                 nameField.value = '';
                 nameField.disabled = true;
+                $('nameFold').classList.add('is-folded');
                 if (!askDetails) {
                     young.checked = false;
                     young.disabled = true;
                     syncYoung();
-                    $('youngStatus').hidden = false;
-                    $('youngLabel').classList.add('is-off');
+                    $('youngFold').classList.add('is-folded');
                 }
-                $('personStatus').textContent = 'Repeat customer: we already have your details. ' +
+                $('personStatus').textContent = 'Repeat customer: we already have your info.\n' +
                     'Signing up a friend? Please use their own email address.';
-                // Never leave the cursor in a field that just went gray.
+                // Never leave the cursor in a field that just went away. It goes
+                // to the message, not to the next field: a name they are halfway
+                // through typing must not end up in the comments.
                 if (had && had !== email && (had.disabled || had.closest('[hidden]'))) {
-                    var next = Array.prototype.find.call(form.elements, function (el) {
-                        return el !== email && !el.disabled && el.offsetParent !== null;
-                    });
-                    if (next) next.focus();
+                    $('personStatus').focus({ preventScroll: true });
                 }
+            }
+
+            // The spam check takes longer than the lookup, so it runs while they
+            // are still typing. A token works once and for two minutes.
+            var token = null;
+            function getToken() {
+                if (token && Date.now() - token.at < 100000) return token.promise;
+                var mine = token = { at: Date.now(), promise: new Promise(function (resolve, reject) {
+                    grecaptcha.ready(function () {
+                        grecaptcha.execute(SITE_KEY, { action: 'lookup' }).then(resolve, reject);
+                    });
+                }) };
+                mine.promise.catch(function () { if (token === mine) token = null; });
+                return mine.promise;
             }
 
             function lookup() {
@@ -158,24 +176,25 @@ applies the same rules on its own.
                 asked = address;
                 var gaveUp = false;
                 var giveUp = setTimeout(function () { gaveUp = true; asked = ''; }, 4000);
-                grecaptcha.ready(function () {
-                    grecaptcha.execute(SITE_KEY, { action: 'lookup' }).then(function (token) {
-                        return fetch(LOOKUP_URL, { method: 'POST', body: JSON.stringify({ email: address, recaptchaToken: token }) });
-                    }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('lookup ' + r.status)); })
-                    .then(function (d) {
-                        clearTimeout(giveUp);
-                        // Too late, or they have changed the address since.
-                        if (gaveUp || address !== current()) return;
-                        if (d.known) setKnown(address, !!d.askDetails); else setUnknown();
-                    }).catch(function () { clearTimeout(giveUp); if (asked === address) asked = ''; });
-                });
+                var ready = getToken();
+                token = null;
+                ready.then(function (t) {
+                    return fetch(LOOKUP_URL, { method: 'POST', body: JSON.stringify({ email: address, recaptchaToken: t }) });
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('lookup ' + r.status)); })
+                .then(function (d) {
+                    clearTimeout(giveUp);
+                    // Too late, or they have changed the address since.
+                    if (gaveUp || address !== current()) return;
+                    if (d.known) setKnown(address, !!d.askDetails); else setUnknown();
+                }).catch(function () { clearTimeout(giveUp); if (asked === address) asked = ''; });
             }
 
             email.addEventListener('input', function () {
                 if (known && known.email !== current()) setUnknown();
                 if (asked !== current()) asked = '';
                 clearTimeout(timer);
-                timer = setTimeout(lookup, 800);
+                if (window.grecaptcha) getToken();
+                timer = setTimeout(lookup, 400);
             });
             email.addEventListener('change', lookup);
             // An address the browser filled in or kept from last time.
