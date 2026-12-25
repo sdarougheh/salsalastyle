@@ -98,6 +98,16 @@ export function pairClosed(lastDays, code, today) {
   return false;
 }
 
+// The most people a course takes: its own number in COURSE_CAPACITY
+// ("code=40,..."), else EVENT_CAPACITY for an event (workshop). null = no limit.
+export function capacityOf(env, course) {
+  for (const entry of clean(env.COURSE_CAPACITY).split(",")) {
+    const [c, n] = entry.split("=").map((x) => x.trim());
+    if (c && c === course.code && /^\d+$/.test(n || "")) return Number(n);
+  }
+  return course.kind === "workshop" && /^\d+$/.test(clean(env.EVENT_CAPACITY)) ? Number(clean(env.EVENT_CAPACITY)) : null;
+}
+
 export function nowIso() {
   return new Date().toISOString();
 }

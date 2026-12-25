@@ -33,6 +33,11 @@ opens the same fields as the workshop form.
         This evening has already taken place. Our <a href="/beginner/">beginners course</a> is the next way to start.
     </p>
 
+    <p class="signup-closed" id="fullNote" hidden>
+        <strong>This evening is fully booked.</strong> Write to <a href="mailto:info@salsalastyle.dk">info@salsalastyle.dk</a>
+        and we'll let you know if a place opens up. Or start with our <a href="/beginner/">beginners course</a>.
+    </p>
+
     <div id="errorMessage" class="error">
         Something went wrong. Please try again.
     </div>
@@ -80,6 +85,16 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('closedNote').hidden = false;
         return;
     }
+
+    // Fully booked? Say so before they fill it in. The backend refuses a sign-up
+    // beyond the limit anyway, so if this check fails the form just stays.
+    fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
+        .then(r => r.ok ? r.json() : { full: [] })
+        .then(d => {
+            if (!d.full.includes({{ ev.title | jsonify }})) return;
+            form.hidden = true;
+            document.getElementById('fullNote').hidden = false;
+        }).catch(() => {});
 
     function fail(error) {
         console.error('Error:', error);

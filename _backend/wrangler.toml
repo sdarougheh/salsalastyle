@@ -60,7 +60,15 @@ PAIR_COURSES = "newyear-2027-beginners,spring-2027-beginners"
 # Last day (Copenhagen) to sign up as a pair, per course: code=YYYY-MM-DD,
 # comma-separated; a course not listed has no last day. Mirrors
 # friend_discount.last_day in _config.yml.
-PAIR_LAST_DAYS = "newyear-2027-beginners=2026-12-29"
+PAIR_LAST_DAYS = ""
+# Most people an event (workshop) takes, unless COURSE_CAPACITY says otherwise:
+# 24 fit in the studio (Saman, 25 Dec 2026). The public forms refuse anyone
+# beyond it; a cancelled sign-up frees its place, and the admin page can still
+# add someone by hand. Season classes have no limit unless listed below.
+EVENT_CAPACITY = "24"
+# A different limit for one event, or a limit for a class: code=number,
+# comma-separated, e.g. "intro-to-salsa-2026-12-30=40" for a bigger studio.
+COURSE_CAPACITY = ""
 # Courses of a LATER season that may be booked already (by alias, like the
 # current season's). spring-2027-beginners: a hidden With a Friend gift link,
 # 18 Dec 2026. Not linked from the site; nothing else sells spring yet.

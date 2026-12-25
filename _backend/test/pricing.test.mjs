@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { priceSignup } from "../src/pricing.js";
-import { pairClosed } from "../src/util.js";
+import { capacityOf, pairClosed } from "../src/util.js";
 
 const env = { MULTI_CLASS_DISCOUNT_PCT: "10", PAIR_DISCOUNT_PCT: "20", VAT_PCT: "25" };
 const course = (id, code, kind = "class", regular = 750, student = 600) =>
@@ -72,4 +72,13 @@ test("With a Friend closes after its last day, only for the listed course", () =
   assert.equal(pairClosed(days, "newyear-2027-beginners", "2026-12-30"), true);
   assert.equal(pairClosed(days, "spring-2027-beginners", "2027-02-01"), false);
   assert.equal(pairClosed(undefined, "newyear-2027-beginners", "2027-02-01"), false);
+});
+
+test("capacity: 24 for every event, a course's own number wins, classes have none", () => {
+  const env = { EVENT_CAPACITY: "24", COURSE_CAPACITY: "big-night=40, small-class=10" };
+  assert.equal(capacityOf(env, { code: "some-event", kind: "workshop" }), 24);
+  assert.equal(capacityOf(env, { code: "big-night", kind: "workshop" }), 40);
+  assert.equal(capacityOf(env, { code: "small-class", kind: "class" }), 10);
+  assert.equal(capacityOf(env, { code: "some-class", kind: "class" }), null);
+  assert.equal(capacityOf({}, { code: "some-event", kind: "workshop" }), null);
 });

@@ -79,12 +79,10 @@ friend_discount:
   percent: 20
   base: 750                    # DKK, 30+ (incl. VAT), before the discount
   base_young: 600              # DKK, under 30, before the discount
-  # Last day to sign up as a pair (Saman, 24 Dec 2026): before the intro evening
-  # on the 30th, so people who first meet there don't pair up for the discount.
-  # The pages check it in the visitor's browser; the Worker enforces it with
-  # PAIR_LAST_DAYS in _backend/wrangler.toml. Keep the two in step.
-  last_day: "2026-12-29"
-  last_day_text: "29 December"
+  # No last day (Saman, 25 Dec 2026: rather more sign-ups than a deadline). To
+  # set one, add last_day: "YYYY-MM-DD" and last_day_text: "29 December": the
+  # pages then show it and close after it. The Worker enforces the same day with
+  # PAIR_LAST_DAYS in _backend/wrangler.toml; keep the two in step.
   class: "Beginners New Year 2027"   # value written to the registrations sheet
 
 # A later season sold ahead through a hidden page (not linked anywhere,

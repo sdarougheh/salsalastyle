@@ -560,20 +560,24 @@ test("CSV export", async () => {
 
 // Offers (migrations/0007_offers.sql): made with scripts/offer.py against the
 // local database, exactly as on the live one.
-import { execFileSync } from "node:child_process";
-function makeOffer(code, eligible, percent = 50) {
-  const sql = execFileSync("python3", ["-I", "scripts/offer.py", "--local", "--code", code, "--course", "newyear-2027-beginners",
+// Not the ...Sync versions: they freeze this process for seconds, the backend
+// drops the idle connection meanwhile, and the next request fails.
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const run = async (cmd, args) => (await promisify(execFile)(cmd, args)).stdout;
+async function makeOffer(code, eligible, percent = 50) {
+  const sql = await run("python3", ["-I", "scripts/offer.py", "--local", "--code", code, "--course", "newyear-2027-beginners",
     "--percent", String(percent), "--eligible", eligible, "--label", "Improver retake",
-    "--headline", "Test headline."], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--command", sql], { stdio: "ignore" });
+    "--headline", "Test headline."]);
+  await run("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--command", sql]);
 }
-function d1Local(sql) {
-  return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command", sql], { encoding: "utf8" }))[0].results;
+async function d1Local(sql) {
+  return JSON.parse(await run("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command", sql]))[0].results;
 }
-function tokenFor(code, email) {
-  const out = execFileSync("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command",
+async function tokenFor(code, email) {
+  const out = await run("npx", ["wrangler", "d1", "execute", "salsalastyle", "--local", "--json", "--command",
     `SELECT t.token FROM offer_token t JOIN offer o ON o.offer_id = t.offer_id JOIN person_email e ON e.person_id = t.person_id
-     WHERE o.code = '${code}' AND e.email = '${email}'`], { encoding: "utf8" });
+     WHERE o.code = '${code}' AND e.email = '${email}'`]);
   const rows = JSON.parse(out)[0].results;
   return rows.length ? rows[0].token : null;
 }
@@ -585,10 +589,10 @@ test("offer: an Improver student retakes Beginners at 50% of their own price, on
   await post({ name: "Ofelia Over", email: imp30, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Follow" } });
   await post({ name: "Yuri Young", email: impYoung, young: "Yes", dob: "2001-05-05", street: "Vej 1", postcode: "2200", city: "København N",
     classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
-  makeOffer(code, "newyear-2027-improver");
-  const t30 = tokenFor(code, imp30), tYoung = tokenFor(code, impYoung);
+  await makeOffer(code, "newyear-2027-improver");
+  const t30 = await tokenFor(code, imp30), tYoung = await tokenFor(code, impYoung);
   assert.match(t30, /^[A-Z2-9]{8}$/);
-  assert.equal(tokenFor(code, outsider), null);
+  assert.equal(await tokenFor(code, outsider), null);
 
   const info = await (await fetch(`${BASE}/v1/offer/${t30.toLowerCase()}`)).json();
   assert.equal(info.valid, true);
@@ -615,7 +619,7 @@ test("offer: an Improver student retakes Beginners at 50% of their own price, on
   const ov = (await admin("/overview")).body;
   const [reg] = regsFor(ov, imp30).filter((r) => /Beginners/.test(r.course_label));
   assert.equal(reg.discount_label, "Improver retake 50%");
-  const mails = d1Local(`SELECT body_text FROM email_outbox WHERE to_address = '${imp30}' AND kind = 'confirmation'`);
+  const mails = await d1Local(`SELECT body_text FROM email_outbox WHERE to_address = '${imp30}' AND kind = 'confirmation'`);
   assert.ok(mails.some((m) => /50% off: Improver retake/.test(m.body_text)));
 
   // Used once: the link is now spent.
@@ -629,8 +633,8 @@ test("offer: a sign-up without the offer's course pays the normal price and keep
   const code = "test-offer2-" + RUN;
   const imp = mail("offermix");
   await post({ name: "Mix Er", email: imp, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
-  makeOffer(code, "newyear-2027-improver");
-  const t = tokenFor(code, imp);
+  await makeOffer(code, "newyear-2027-improver");
+  const t = await tokenFor(code, imp);
   // Another class only: the token is ignored, the normal second-class price.
   const other = await post({ name: "Mix Er", email: imp, young: "No", offer: t, classes: ["Intermediate 1 New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead" } });
   assert.equal(other.body.amount, 675);
@@ -642,8 +646,8 @@ test("offer + another class in one sign-up: 10% on the other class, the offer on
   const code = "test-offer3-" + RUN;
   const imp = mail("offerboth");
   await post({ name: "Bo Th", email: imp, young: "No", classes: ["Improver New Year 2027"], roles: { "Improver New Year 2027": "Lead" } });
-  makeOffer(code, "newyear-2027-improver");
-  const t = tokenFor(code, imp);
+  await makeOffer(code, "newyear-2027-improver");
+  const t = await tokenFor(code, imp);
   // Improver already booked (750 stays); now Intermediate 1 + Beginners with the link.
   const r = await post({ name: "Bo Th", email: imp, young: "No", offer: t,
     classes: ["Intermediate 1 New Year 2027", "Beginners New Year 2027"], roles: { "Intermediate 1 New Year 2027": "Lead", "Beginners New Year 2027": "Lead" } });
@@ -661,9 +665,9 @@ async function lookup(email, token = BYPASS) {
 const uuid = () => crypto.randomUUID();
 const IMP = "Improver New Year 2027", IN1 = "Intermediate 1 New Year 2027", BEG = "Beginners New Year 2027";
 const ADDR = { street: "Vej 1", postcode: "2200", city: "København N" };
-const personRow = (email) => d1Local(`SELECT i.full_name, i.date_of_birth, i.street, p.postcode, p.city, p.birth_year FROM person_email e
-  JOIN person_identity i ON i.person_id = e.person_id JOIN person p ON p.person_id = e.person_id WHERE e.email = '${email}'`)[0];
-const mailsTo = (email) => d1Local(`SELECT body_text FROM email_outbox WHERE to_address = '${email}' AND kind = 'confirmation' ORDER BY email_id`).map((m) => m.body_text);
+const personRow = async (email) => (await d1Local(`SELECT i.full_name, i.date_of_birth, i.street, p.postcode, p.city, p.birth_year FROM person_email e
+  JOIN person_identity i ON i.person_id = e.person_id JOIN person p ON p.person_id = e.person_id WHERE e.email = '${email}'`))[0];
+const mailsTo = async (email) => (await d1Local(`SELECT body_text FROM email_outbox WHERE to_address = '${email}' AND kind = 'confirmation' ORDER BY email_id`)).map((m) => m.body_text);
 
 test("lookup: says yes or no only, and whether the under-30 box is still needed", async () => {
   const older = mail("lk.older"), young = mail("lk.young"), noAddr = mail("lk.noaddr");
@@ -694,7 +698,7 @@ test("lookup: the receiver of a surprise gift is not a 'repeat customer'; a seco
 test("same email, same class, another name: refused, nothing written, the first person's details untouched", async () => {
   const email = mail("carrie");
   await post({ form: "workshop", name: "Xu First", email, young: "Yes", dob: "2000-09-25", ...ADDR, classes: [WS], submissionId: uuid() });
-  const before = personRow(email);
+  const before = (await personRow(email));
   for (const submissionId of [uuid(), undefined]) {
     const r = await post({ form: "workshop", name: "Carrie Second", email, young: "Yes", dob: "2000-07-03", street: "Else 9", postcode: "2800", city: "Lyngby", classes: [WS], submissionId });
     assert.equal(r.status, 409);
@@ -703,9 +707,9 @@ test("same email, same class, another name: refused, nothing written, the first 
     assert.match(r.body.error, /their own email address/);
     assert.doesNotMatch(r.body.error, /Xu/);
   }
-  assert.deepEqual(personRow(email), before);
+  assert.deepEqual((await personRow(email)), before);
   assert.equal(regsFor((await admin("/overview")).body, email).length, 1);
-  assert.equal(mailsTo(email).length, 1);
+  assert.equal((await mailsTo(email)).length, 1);
 });
 
 test("the same submit sent again succeeds with the same amount, one row and one mail", async () => {
@@ -715,7 +719,7 @@ test("the same submit sent again succeeds with the same amount, one row and one 
   assert.equal(b.body.result, "success");
   assert.equal(b.body.amount, a.body.amount);
   assert.equal(regsFor((await admin("/overview")).body, email).length, 1);
-  assert.equal(mailsTo(email).length, 1);
+  assert.equal((await mailsTo(email)).length, 1);
   // A resend after only half was saved completes the rest.
   const c = await post({ ...body, classes: [IMP, IN1] });
   assert.equal(c.body.result, "success");
@@ -763,7 +767,7 @@ test("known email, other class, another name: kept under the known person and fl
   assert.doesNotMatch(JSON.stringify(r.body), /Vale/);
   const reg = regsFor((await admin("/overview")).body, email).find((x) => x.course_code === "newyear-2027-inter1");
   assert.match(reg.comments, /^CHECK NAME: signed up as "Bob Other"[^\n]*\nhello$/);
-  assert.match(mailsTo(email)[1], /^Hi Vale,/);
+  assert.match((await mailsTo(email))[1], /^Hi Vale,/);
   // The same person writing their name differently is not flagged.
   await post({ name: "VALE  Second-Name", email, young: "No", classes: [BEG], submissionId: uuid() });
   const beg = regsFor((await admin("/overview")).body, email).find((x) => x.course_code === "newyear-2027-beginners");
@@ -777,8 +781,8 @@ test("the date of birth on file decides the price, whatever the box says", async
   assert.equal(r.body.amount, 540); // 600 - 10%
   // Someone else cannot change it either.
   await post({ name: "", email, young: "Yes", dob: "1999-01-01", street: "Other 2", postcode: "9999", city: "X", classes: [BEG], submissionId: uuid() });
-  assert.equal(personRow(email).date_of_birth, "2001-05-05");
-  assert.equal(personRow(email).street, "Vej 1");
+  assert.equal((await personRow(email)).date_of_birth, "2001-05-05");
+  assert.equal((await personRow(email)).street, "Vej 1");
 });
 
 test("turning 30 before the course starts means the 30+ price", async () => {
@@ -794,14 +798,14 @@ test("an impossible date of birth is refused, and one already on file can be rep
   const bad = await post({ name: "Born Now", email, young: "Yes", dob: "2026-09-08", ...ADDR, classes: [IMP] });
   assert.equal(bad.status, 400);
   assert.match(bad.body.error, /date of birth/);
-  assert.equal(personRow(email), undefined);
+  assert.equal((await personRow(email)), undefined);
   await post({ name: "Born Now", email, young: "No", classes: [IMP], submissionId: uuid() });
-  d1Local(`UPDATE person_identity SET date_of_birth = '2026-09-08' WHERE person_id = (SELECT person_id FROM person_email WHERE email = '${email}')`);
+  await d1Local(`UPDATE person_identity SET date_of_birth = '2026-09-08' WHERE person_id = (SELECT person_id FROM person_email WHERE email = '${email}')`);
   assert.deepEqual((await lookup(email)).body, { known: true, askDetails: true });
   const r = await post({ name: "", email, young: "Yes", dob: "2002-09-08", ...ADDR, classes: [IN1], submissionId: uuid() });
   assert.equal(r.body.amount, 540);
-  assert.equal(personRow(email).date_of_birth, "2002-09-08");
-  assert.match(mailsTo(email)[1], /We saved the date of birth/);
+  assert.equal((await personRow(email)).date_of_birth, "2002-09-08");
+  assert.match((await mailsTo(email))[1], /We saved the date of birth/);
   assert.deepEqual((await lookup(email)).body, { known: true, askDetails: false });
 });
 
@@ -812,7 +816,7 @@ test("With a Friend: refused if one of the two is already signed up; nothing is 
   assert.equal(r.status, 409);
   assert.match(r.body.error, /^Pd Typed already has a sign-up/);
   assert.doesNotMatch(r.body.error, /Single/);
-  assert.equal(personRow(b), undefined);
+  assert.equal((await personRow(b)), undefined);
 });
 
 test("With a Friend: a resend keeps its pair; the partner's mail shows the name as typed, not the one on file", async () => {
@@ -823,16 +827,51 @@ test("With a Friend: a resend keeps its pair; the partner's mail shows the name 
   assert.equal(x.body.result, "success");
   assert.equal(y.body.pairId, x.body.pairId);
   assert.equal(y.body.amount, x.body.amount);
-  assert.match(mailsTo(a)[0], /together with Typed Name/);
-  assert.doesNotMatch(mailsTo(a)[0], /Secret/);
+  assert.match((await mailsTo(a))[0], /together with Typed Name/);
+  assert.doesNotMatch((await mailsTo(a))[0], /Secret/);
 });
 
 test("offer: holder already on the offer's course is refused and the link stays unused", async () => {
   const code = "test-offer4-" + RUN, email = mail("offerdup");
   await post({ name: "Of Dup", email, young: "No", classes: [IMP, BEG], submissionId: uuid() });
-  makeOffer(code, "newyear-2027-improver");
-  const t = tokenFor(code, email);
+  await makeOffer(code, "newyear-2027-improver");
+  const t = await tokenFor(code, email);
   if (!t) return; // offer.py leaves out people already on the course
   assert.equal((await post({ email, offer: t, classes: [BEG], submissionId: uuid() })).status, 409);
   assert.equal((await (await fetch(`${BASE}/v1/offer/${t}`)).json()).valid, true);
+});
+
+// ---------- Fully booked (COURSE_CAPACITY) ----------
+// `npm run dev` puts the old "Intermediate 1 Winter" on sale with room for 3 people, a class
+// no other test uses. The test cancels its sign-ups at the end, so it can be re-run.
+test("a course takes no more people than its limit, even all at once", async (t) => {
+  const label = "Intermediate 1 Winter";
+  const mine = async () => (await admin("/overview?season=winter-2026")).body.registrations.filter((r) => r.course_code === "winter-2026-inter1" && r.status !== "cancelled");
+  const isFull = async () => (await (await fetch(`${BASE}/v1/full`)).json()).full.includes(label);
+  t.after(async () => { for (const r of await mine()) await admin("/status", { registration_id: r.registration_id, status: "cancelled" }); });
+  for (const r of await mine()) await admin("/status", { registration_id: r.registration_id, status: "cancelled" });
+  assert.equal(await isFull(), false);
+
+  const one = (i, extra = {}) => post({ name: `Cap ${i}`, email: mail(`cap${i}`), classes: [label], ...extra });
+  const results = await Promise.all([1, 2, 3, 4, 5, 6].map((i) => one(i)));
+  assert.equal(results.filter((r) => r.body.result === "success").length, 3);
+  for (const r of results.filter((x) => x.body.result !== "success")) {
+    assert.equal(r.status, 409);
+    assert.equal(r.body.code, "full");
+    assert.match(r.body.error, /fully booked/);
+  }
+  assert.equal((await mine()).length, 3);
+  assert.equal(await isFull(), true);
+
+  // With another class: nothing is saved, and they are told what to untick.
+  const both = await one(7, { classes: [label, "Beginners Spring 2027"] });
+  assert.equal(both.body.code, "full");
+  assert.match(both.body.error, /untick it/);
+  assert.equal(regsFor((await admin("/overview?season=spring-2027")).body, mail("cap7")).length, 0);
+
+  // A cancelled sign-up frees its place.
+  await admin("/status", { registration_id: (await mine())[0].registration_id, status: "cancelled" });
+  assert.equal(await isFull(), false);
+  assert.equal((await one(8)).body.result, "success");
+  assert.equal(await isFull(), true);
 });

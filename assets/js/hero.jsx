@@ -183,7 +183,7 @@ function BeginnerLanding() {
               <li data-last-day={fd.last_day}>
                 <span className="hero-facts-label">With a friend</span>
                 <span>
-                  {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together by {fd.last_day_text}
+                  {friendEachYoung} DKK each under 30 · {friendEach} DKK each 30+ — {fd.percent}% off when two of you sign up together{fd.last_day ? " by " + fd.last_day_text : ""}
                   {perClassOn && (" (" + perClass(friendEachYoung) + " / " + perClass(friendEach) + " DKK per class)")}
                 </span>
               </li>
@@ -265,7 +265,7 @@ function BeginnerLanding() {
             <div className="beginner-friend-body">
               <h2 className="beginner-friend-title">Bring a friend, both save {fd.percent}%</h2>
               <p>
-                Sign up together and both of you get a {fd.percent}% discount! This is valid for the beginners class only, if you sign up by {fd.last_day_text}.
+                Sign up together and both of you get a {fd.percent}% discount! This is valid for the beginners class only{fd.last_day ? ", if you sign up by " + fd.last_day_text : ""}.
               </p>
               <div className="hero-cta-row">
                 <Button href="/registration_friend" variant="primary">

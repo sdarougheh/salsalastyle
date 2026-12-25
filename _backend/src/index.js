@@ -5,13 +5,14 @@
 //   GET  /v1/calendar/<course>[.ics]  "add to calendar", linked from the confirmation
 //   GET  /v1/invite/<CODE>     refer a friend: { valid, firstName } for the form
 //   GET  /v1/offer/<TOKEN>     personal offer link: { valid, firstName, percent, course } for the form
+//   GET  /v1/full              which classes/workshops are fully booked, for the forms
 //   POST /v1/lookup            is this email known? { known, askDetails } for the forms
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
-import { handleRegistration, inviteInfo, lookupEmail, offerInfo } from "./registrations.js";
+import { fullCourses, handleRegistration, inviteInfo, lookupEmail, offerInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
 import { groupPaymentReminders, paymentOpenEmail, sendQueued } from "./email.js";
 
@@ -32,6 +33,10 @@ export default {
           if (!success) throw new HttpError(429, "Too many requests");
         }
         return json(await inviteInfo(env, url.pathname.slice("/v1/invite/".length), { click: url.searchParams.get("click") === "1" }), 200, cors);
+      }
+
+      if (url.pathname === "/v1/full" && request.method === "GET") {
+        return json(await fullCourses(env), 200, { ...cors, "Cache-Control": "no-store" });
       }
 
       if (url.pathname.startsWith("/v1/offer/") && request.method === "GET") {

@@ -21,7 +21,7 @@
 //
 // Any `amount` the page sends is ignored: prices are computed here.
 
-import {
+import { capacityOf,
   HttpError, clean, cleanMultiline, normAlias, isEmail, isIsoDate, ageOn, isPlausibleDob,
   copenhagenToday, nowIso, randomRef, pairClosed,
 } from "./util.js";
@@ -265,25 +265,62 @@ async function freeKey(db, key) {
   return used ? `${key}:${crypto.randomUUID()}` : key;
 }
 
+// r.capacity (optional) is checked inside the INSERT itself, so two sign-ups
+// at the same moment cannot both take the last place. Returns null when full.
 export async function insertRegistration(db, r) {
+  const capacity = r.capacity ?? null;
   const row = await db
     .prepare(
       `INSERT INTO registration (person_id, course_id, registered_at, role, is_young, form, referral,
                                  pair_id, discount_label, amount_due_dkk, status, comments, dedupe_key, posted_label)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registered', ?, ?, ?)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registered', ?, ?, ?
+       WHERE ? IS NULL OR (SELECT COUNT(*) FROM registration WHERE course_id = ? AND status NOT IN ('cancelled','waitlist')) < ?
        RETURNING registration_id`
     )
     .bind(
       r.personId, r.courseId, nowIso(), r.role, r.young ? 1 : 0, r.form, r.referral || null,
       r.pairId || null, r.discountLabel || null, r.amount, r.comments || null,
-      r.dedupeKey || "web:" + crypto.randomUUID(), r.postedLabel
+      r.dedupeKey || "web:" + crypto.randomUUID(), r.postedLabel,
+      capacity, r.courseId, capacity
     )
     .first();
+  if (!row) return null;
   await db
     .prepare(`INSERT INTO price_quote (registration_id, amount_dkk, rule, inputs_json) VALUES (?, ?, ?, ?)`)
     .bind(row.registration_id, r.amount, r.rule, JSON.stringify(r.inputs))
     .run();
   return row.registration_id;
+}
+
+// Free places on a course, or null if it has no limit.
+async function placesLeft(db, env, course) {
+  const capacity = course ? capacityOf(env, course) : null;
+  if (capacity === null) return null;
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM registration WHERE course_id = ? AND status NOT IN ('cancelled','waitlist')`)
+    .bind(course.course_id)
+    .first();
+  return Math.max(0, capacity - row.n);
+}
+
+function fullyBooked(labels, others) {
+  return new HttpError(409, `${listOf(labels)} ${labels.length > 1 ? "are" : "is"} fully booked. ` +
+    (others ? `Please untick ${labels.length > 1 ? "them" : "it"} and submit again for the rest. ` : "") +
+    "Write to info@salsalastyle.dk and we'll let you know if a place opens up.", { code: "full", classes: labels });
+}
+
+// GET /v1/full — the classes and workshops with no place left, by label, so
+// the forms can say so before anyone fills them in. Never how many people.
+export async function fullCourses(env) {
+  const { results } = await env.DB
+    .prepare(`SELECT course_id, code, label, kind FROM course WHERE starts_on >= ? OR code IN (SELECT value FROM json_each(?))`)
+    .bind(copenhagenToday(), JSON.stringify(csvList(env.COURSE_CAPACITY).map((x) => x.split("=")[0].trim())))
+    .all();
+  const full = [];
+  for (const course of results) {
+    if ((await placesLeft(env.DB, env, course)) === 0) full.push(course.label);
+  }
+  return { full };
 }
 
 function readPerson(raw) {
@@ -539,6 +576,15 @@ export async function handleRegistration(request, env, data) {
   }
   if (taken.length) throw alreadyRegistered(taken, { isPair, others: labels.length > new Set(taken.map((t) => t.k)).size });
 
+  // Room for everyone in this sign-up? A resend already has its place.
+  const full = [];
+  for (let k = 0; k < labels.length; k++) {
+    const needed = existing.filter((row) => !row[k]).length;
+    const left = needed ? await placesLeft(db, env, courses[k]) : null;
+    if (left !== null && left < needed) full.push(courses[k].label);
+  }
+  if (full.length) throw fullyBooked(full, labels.length > full.length);
+
   // An offer link: checked before anything is written. Never in a pair (an
   // offer replaces With a Friend); it applies only if the sign-up includes the
   // offer's course, and only for the person the link was made for. Whether it
@@ -684,8 +730,16 @@ export async function handleRegistration(request, env, data) {
           pairId, discountLabel: price.label,
           amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, offer: offered ? offer.token : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
+          capacity: course ? capacityOf(env, course) : null,
           dedupeKey: submissionId ? await freeKey(db, `web:${submissionId}:${personId}:${course ? course.course_id : normAlias(label)}`) : null,
         });
+        // Someone else took the last place since the check above.
+        if (!regId) {
+          for (const c of claimed) {
+            await db.prepare(`UPDATE referral SET status = 'owed', credited_at = NULL WHERE referral_id = ?`).bind(c.referral_id).run();
+          }
+          throw fullyBooked([course.label], false);
+        }
         if (offered) {
           await db.prepare(`UPDATE offer_token SET used_registration_id = ?, used_at = datetime('now') WHERE token = ?`)
             .bind(regId, offer.token).run();
