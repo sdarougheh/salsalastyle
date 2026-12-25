@@ -683,6 +683,12 @@ button[type="submit"]:disabled,
 }
 
 /* Small explanatory line under a form field (e.g. the refer-a-friend code). */
+/* Sign-up forms: a repeat customer's fields are grayed out (person_fields.html). */
+.form-group input:disabled { background: rgba(0, 0, 0, 0.06); opacity: 0.6; cursor: not-allowed; }
+.form-group label.is-off { opacity: 0.55; }
+.person-status { margin: 0; font-size: 14px; }
+.person-status:not(:empty) { margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: var(--chip, #FFE8D6); }
+
 .form-group .hint {
   margin: 6px 0 0;
   font-size: 14px;
