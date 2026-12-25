@@ -93,7 +93,7 @@ const GIFT_CARDS = { "spring-2027-beginners": "salsa-la-style-gift-card-spring-2
 const giftCardFor = (lines) =>
   (lines.map((l) => GIFT_CARDS[l.code]).find(Boolean)) || "salsa-la-style-gift-card.pdf";
 
-export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false, offer = null }) {
+export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, partnerName = null, payNow = false, pairTotal = null, gift = false, inviteCode = null, invitedBy = null, credit = null, exVat = false, offer = null, savedDetails = false }) {
   const classLines = lines
     .map((l) => {
       const role = roleText(l.role);
@@ -120,6 +120,7 @@ export function confirmationEmail(env, { name, lines, totalDue, pairRef = null, 
     (offer ? `\nThe price includes ${offer.percent}% off: ${offer.label}.\n` : "") +
     (exVat ? `\nYou get our price without VAT, because you sign up and pay before 1 January 2027, when we start charging VAT.\n` : "") +
     (credit ? `\nThe price includes ${credit.amount} DKK credit because ${listNames(credit.friends)} joined through your invite. Thank you!\n` : "") +
+    (savedDetails ? `\nWe saved the date of birth and address given with this sign-up. Not you? Please reply to this email.\n` : "") +
     `\n${paymentParagraph(env, totalDue, { payNow, pairTotal })}\n\n` +
     `Classes are at DWM Studios, Heimdalsgade 35, 2nd floor, 2200 Copenhagen.\n` +
     `Questions? Just reply to this email.\n\n` +

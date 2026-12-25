@@ -28,6 +28,14 @@ document.addEventListener('DOMContentLoaded', function() {
     {% endunless %}
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
 
+    // One id per submit: if the connection drops and they press the button
+    // again, the backend knows it is the same sign-up, not a second one.
+    function newId() {
+        const h = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => ('0' + x.toString(16)).slice(-2)).join('');
+        return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+    }
+    let submissionId = newId();
+
     // Both people are registered in a single submission, so the two rows in the
     // sheet always share one pair id and one payment.
     const PAIR_CLASS  = {{ pair_class | jsonify }};
@@ -133,6 +141,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
+                    submissionId: submissionId,
                     recaptchaToken: token
                 };
 
@@ -145,6 +154,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(text => {
                     const data = JSON.parse(text);
                     if (data.result === 'success') {
+                        submissionId = newId();
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -174,9 +184,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         params.set('s', {{ include.presale | jsonify }});{% endif %}
                         window.location.href = '/success_friend.html?' + params.toString();
                     } else {
-                        // "The offer has ended" is shown as it is; anything else as the general error.
+                        // The backend's messages are written for the person
+                        // signing up, except "Internal error".
                         const err = new Error(data.error || 'Submission failed');
-                        err.show = /With a Friend closed/.test(err.message);
+                        err.show = !!data.error && data.error !== 'Internal error';
                         throw err;
                     }
                 })
@@ -184,6 +195,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.error('Full error:', error);
                     errorMessage.textContent = error && error.show ? error.message : 'Something went wrong. Please try again.';
                     errorMessage.style.display = 'block';
+                    errorMessage.scrollIntoView({ block: 'center' });
                     submitBtn.disabled = false;
                     submitBtn.textContent = submitLabel();
                 });

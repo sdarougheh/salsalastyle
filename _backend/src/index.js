@@ -5,12 +5,13 @@
 //   GET  /v1/calendar/<course>[.ics]  "add to calendar", linked from the confirmation
 //   GET  /v1/invite/<CODE>     refer a friend: { valid, firstName } for the form
 //   GET  /v1/offer/<TOKEN>     personal offer link: { valid, firstName, percent, course } for the form
+//   POST /v1/lookup            is this email known? { known, askDetails } for the forms
 //   GET  /health               liveness check
 //   cron                       send queued mail; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
-import { handleRegistration, inviteInfo, offerInfo } from "./registrations.js";
+import { handleRegistration, inviteInfo, lookupEmail, offerInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
 import { groupPaymentReminders, paymentOpenEmail, sendQueued } from "./email.js";
 
@@ -41,6 +42,16 @@ export default {
         return json(await offerInfo(env, url.pathname.slice("/v1/offer/".length)), 200, cors);
       }
 
+      if (url.pathname === "/v1/lookup" && request.method === "POST") {
+        // Its own, wider limit: a whole class on one Wi-Fi may be signing up.
+        // Over it, the form simply asks for everything.
+        if (env.LOOKUP_LIMITER && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+          const { success } = await env.LOOKUP_LIMITER.limit({ key: "lookup:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+          if (!success) throw new HttpError(429, "Too many requests");
+        }
+        return json(await lookupEmail(request, env, await readJson(request)), 200, { ...cors, "Cache-Control": "no-store" });
+      }
+
       if (url.pathname === "/v1/registrations" && request.method === "POST") {
         // Per-IP rate limit (wrangler.toml [[ratelimits]]); not for local tests.
         if (env.SIGNUP_LIMITER && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
@@ -59,7 +70,7 @@ export default {
       const status = err instanceof HttpError ? err.status : 500;
       if (status === 500) console.error(err && err.stack ? err.stack : err);
       // Same shape as the Apps Script's errors, which the forms already read.
-      return json({ result: "error", error: status === 500 ? "Internal error" : err.message }, status, cors);
+      return json({ result: "error", error: status === 500 ? "Internal error" : err.message, ...(status === 500 ? {} : err.extra) }, status, cors);
     }
   },
 

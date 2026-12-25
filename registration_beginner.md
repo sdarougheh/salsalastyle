@@ -26,38 +26,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // shape matches the normal registration form and the sheet stays aligned.
     const ROLE = '';
 
-    // The under-30 box is both a price claim and a tax-documentation trigger:
-    // SKAT requires a full name, address and date of birth to evidence the
-    // exemption, so those fields appear exactly when the box is ticked. They
-    // are required while visible and cleared when hidden, so an untick never
-    // leaves behind a date of birth someone typed and then thought better of
-    // - and a hidden field is never `required`, which browsers refuse to
-    // validate because they cannot focus it.
-    // A date input always hands back YYYY-MM-DD in `.value`, whatever the
-    // browser shows the person (dd/mm/yyyy here, mm/dd/yyyy for an American
-    // visitor), so what we post is never ambiguous. The cap is set here rather
-    // than in the markup so it is today's date, not the date of the last build.
-    const dobField = document.getElementById('dob');
-    dobField.max = new Date().toISOString().slice(0, 10);
-
-    const youngBox = document.getElementById('young');
-    const youngDetails = document.getElementById('youngDetails');
-    const youngFields = ['dob', 'street', 'postcode', 'city'].map(function(id) {
-        return document.getElementById(id);
-    });
-
-    function syncYoungDetails() {
-        const wanted = youngBox.checked;
-        youngDetails.hidden = !wanted;
-        youngFields.forEach(function(field) {
-            field.required = wanted;
-            if (!wanted) field.value = '';
-        });
-    }
-
-    youngBox.addEventListener('change', syncYoungDetails);
-    syncYoungDetails();
-
     document.getElementById('registrationForm').addEventListener('submit', function(e) {
         e.preventDefault();
 
@@ -72,21 +40,16 @@ document.addEventListener('DOMContentLoaded', function() {
         grecaptcha.ready(function() {
             grecaptcha.execute('6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4', {action: 'submit'}).then(function(token) {
 
+                const person = SLSSignup.fields();
                 const formData = {
                     form: 'beginner',
-                    name: document.getElementById('name').value,
-                    young: document.getElementById('young').checked ? 'Yes' : 'No',
-                    email: document.getElementById('email').value,
+                    ...person,
                     classes: [BEGINNER_CLASS],
                     role: ROLE,
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
                     offer: window.SLSOfferValid || '',
-                    dob: document.getElementById('dob').value,
-                    street: document.getElementById('street').value,
-                    postcode: document.getElementById('postcode').value,
-                    city: document.getElementById('city').value,
                     recaptchaToken: token
                 };
 
@@ -99,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(text => {
                     const data = JSON.parse(text);
                     if (data.result === 'success') {
+                        SLSSignup.done();
                         if (data.offer) { try { localStorage.removeItem('sls_offer'); } catch (e) {} }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
@@ -108,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 registration_type: 'beginner',
                                 classes: [BEGINNER_CLASS],
                                 participants: 1,
-                                young_student: document.getElementById('young').checked,
+                                young_student: person.young === 'Yes',
                                 referral: window.SLSReferral || ''
                             });
                             if (window.gtag) window.gtag('event', 'sign_up', {
@@ -123,17 +87,14 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (data.exVat) next.set('exvat', '1');    // 30+ paying before VAT starts
                         window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
-                        // A message meant for the person (e.g. an offer link used
-                        // with another email address) is shown as it is.
-                        const err = new Error(data.error || 'Submission failed');
-                        err.show = !!data.error && data.error !== 'Internal error';
-                        throw err;
+                        throw { show: SLSSignup.failed(data) };
                     }
                 })
                 .catch(function(error) {
                     console.error('Full error:', error);
-                    errorMessage.textContent = error && error.show ? error.message : 'Something went wrong. Please try again.';
+                    errorMessage.textContent = error && error.show ? error.show : 'Something went wrong. Please try again.';
                     errorMessage.style.display = 'block';
+                    errorMessage.scrollIntoView({ block: 'center' });
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Register for the beginners class';
                 });
@@ -245,56 +206,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 
     <form id="registrationForm">
-        <div class="form-group">
-            <label for="name">Full Name *</label>
-            <input type="text" id="name" name="name" required>
-        </div>
-
-        <div class="form-group">
-            <label for="email">Email *</label>
-            <input type="email" id="email" name="email" required>
-        </div>
-
-        <div class="form-group">
-            <label>
-                <input type="checkbox" id="young" name="young">
-                I am under 30 years old. (for our tax reports)
-            </label>
-        </div>
-
-        <!-- Under-30 details. Danish VAT rules exempt dance teaching for
-             participants under 30, and SKAT requires a full name, address and
-             date of birth to evidence the exemption - so these fields appear
-             only for the people the exemption applies to, and only once they
-             say so. The container deliberately carries no `display` rule of
-             its own: that is what lets the plain `hidden` attribute hide it. -->
-        <div id="youngDetails" class="young-details" hidden>
-            <p class="role-notice">
-                Danish VAT rules exempt dance teaching for participants under 30. To apply that
-                exemption we need to document your birthday and current living address.
-            </p>
-
-            <div class="form-group">
-                <label for="dob">Date of birth *</label>
-                <input type="date" id="dob" name="dob" min="1900-01-01" autocomplete="bday">
-            </div>
-
-            <div class="form-group">
-                <label for="street">Street and number *</label>
-                <input type="text" id="street" name="street" autocomplete="street-address">
-            </div>
-
-            <div class="form-group field-row">
-                <div>
-                    <label for="postcode">Postcode *</label>
-                    <input type="text" id="postcode" name="postcode" inputmode="numeric" autocomplete="postal-code">
-                </div>
-                <div>
-                    <label for="city">City *</label>
-                    <input type="text" id="city" name="city" autocomplete="address-level2">
-                </div>
-            </div>
-        </div>
+        {% include person_fields.html %}
 
         <!-- Only shown to someone who came through a friend's invite link. -->
         <div class="form-group" id="inviteGroup" hidden>

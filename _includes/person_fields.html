@@ -1,0 +1,217 @@
+{%- comment -%}
+Email, name and under-30 details: the part of the sign-up form that is the same
+on registration.md, registration_beginner.md, registration_intro.md and
+registration_workshop.md. Put it first inside the <form>. The script below runs
+right after the fields exist and defines window.SLSSignup for the form's own
+submit handler:
+
+  SLSSignup.fields()     { name, email, young, dob, street, postcode, city, submissionId } to send
+  SLSSignup.done()       call on success: the next submit is a new one
+  SLSSignup.failed(data) call on an error answer; returns the text to show
+
+Email comes first. If we already know it (POST /v1/lookup answers yes or no,
+never the details) the rest is grayed out and nothing of it is sent. The
+under-30 box stays active when we have no usable date of birth for them. If the
+lookup is slow or fails, the form simply asks for everything, and the backend
+applies the same rules on its own.
+{%- endcomment -%}
+        <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" autocomplete="email" required aria-describedby="personStatus">
+            <p id="personStatus" class="person-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="form-group">
+            <label for="name">Full Name *</label>
+            <input type="text" id="name" name="name" autocomplete="name" required>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label id="youngLabel">
+                <input type="checkbox" id="young" name="young" aria-describedby="youngStatus">
+                I am under 30 years old.
+            </label>
+            <p id="youngStatus" class="hint" hidden>We already have your date of birth.</p>
+        </div>
+
+        <!-- Under-30 details. Danish VAT rules exempt dance teaching for
+             participants under 30, and SKAT requires a full name, address and
+             date of birth to evidence the exemption - so these fields appear
+             only for the people the exemption applies to, and only once they
+             say so. The container deliberately carries no `display` rule of
+             its own: that is what lets the plain `hidden` attribute hide it. -->
+        <div id="youngDetails" class="young-details" hidden>
+            <p class="role-notice">
+                Danish VAT rules exempt dance teaching for participants under 30. To apply that
+                exemption we need to document your birthday and current living address.
+            </p>
+
+            <div class="form-group">
+                <label for="dob">Date of birth *</label>
+                <input type="date" id="dob" name="dob" autocomplete="bday">
+            </div>
+
+            <div class="form-group">
+                <label for="street">Street and number *</label>
+                <input type="text" id="street" name="street" autocomplete="street-address">
+            </div>
+
+            <div class="form-group field-row">
+                <div>
+                    <label for="postcode">Postcode *</label>
+                    <input type="text" id="postcode" name="postcode" inputmode="numeric" autocomplete="postal-code">
+                </div>
+                <div>
+                    <label for="city">City *</label>
+                    <input type="text" id="city" name="city" autocomplete="address-level2">
+                </div>
+            </div>
+        </div>
+
+        <script>
+        (function () {
+            var LOOKUP_URL = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/lookup');
+            var SITE_KEY = '6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4';
+            function $(id) { return document.getElementById(id); }
+            var email = $('email'), nameField = $('name'), young = $('young'), form = email.form;
+            var details = ['dob', 'street', 'postcode', 'city'].map($);
+
+            // A date input always hands back YYYY-MM-DD in `.value`, whatever
+            // the browser shows the person, so what we post is never ambiguous.
+            // The limits are set here so they follow today's date, not the last
+            // build's: people do pick this year by mistake.
+            function yearsAgo(n) {
+                var d = new Date();
+                return (d.getFullYear() - n) + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            $('dob').max = yearsAgo(10);
+            $('dob').min = yearsAgo(100);
+
+            // The under-30 fields appear exactly when the box is ticked. They
+            // are required while visible and cleared when hidden, so an untick
+            // never leaves behind a date of birth someone thought better of.
+            function syncYoung() {
+                $('youngDetails').hidden = !young.checked;
+                details.forEach(function (f) {
+                    f.required = young.checked;
+                    if (!young.checked) f.value = '';
+                });
+            }
+            young.addEventListener('change', syncYoung);
+            syncYoung();
+
+            // ---------- Do we know this email? ----------
+            var known = null;      // the answer that is applied: { email, askDetails }
+            var asked = '';        // the email we last asked about
+            var stash = null;      // what they had typed before it was grayed out
+            var timer = null;
+
+            function current() { return email.value.trim().toLowerCase(); }
+
+            function setUnknown() {
+                if (!known) return;
+                var boxWasOff = !known.askDetails;
+                known = null;
+                nameField.disabled = false;
+                nameField.value = stash.name;
+                if (boxWasOff) {
+                    young.disabled = false;
+                    young.checked = stash.young;
+                    syncYoung();
+                    if (stash.young) details.forEach(function (f, i) { f.value = stash.details[i]; });
+                }
+                stash = null;
+                $('youngStatus').hidden = true;
+                $('youngLabel').classList.remove('is-off');
+                $('personStatus').textContent = '';
+            }
+
+            function setKnown(address, askDetails) {
+                if (known) setUnknown();
+                stash = { name: nameField.value, young: young.checked, details: details.map(function (f) { return f.value; }) };
+                known = { email: address, askDetails: askDetails };
+                var had = document.activeElement;
+                nameField.value = '';
+                nameField.disabled = true;
+                if (!askDetails) {
+                    young.checked = false;
+                    young.disabled = true;
+                    syncYoung();
+                    $('youngStatus').hidden = false;
+                    $('youngLabel').classList.add('is-off');
+                }
+                $('personStatus').textContent = 'Repeat customer: we already have your details. ' +
+                    'Signing up a friend? Please use their own email address.';
+                // Never leave the cursor in a field that just went gray.
+                if (had && had !== email && (had.disabled || had.closest('[hidden]'))) {
+                    var next = Array.prototype.find.call(form.elements, function (el) {
+                        return el !== email && !el.disabled && el.offsetParent !== null;
+                    });
+                    if (next) next.focus();
+                }
+            }
+
+            function lookup() {
+                clearTimeout(timer);
+                var address = current();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address) || address === asked || !window.grecaptcha) return;
+                asked = address;
+                var gaveUp = false;
+                var giveUp = setTimeout(function () { gaveUp = true; asked = ''; }, 4000);
+                grecaptcha.ready(function () {
+                    grecaptcha.execute(SITE_KEY, { action: 'lookup' }).then(function (token) {
+                        return fetch(LOOKUP_URL, { method: 'POST', body: JSON.stringify({ email: address, recaptchaToken: token }) });
+                    }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('lookup ' + r.status)); })
+                    .then(function (d) {
+                        clearTimeout(giveUp);
+                        // Too late, or they have changed the address since.
+                        if (gaveUp || address !== current()) return;
+                        if (d.known) setKnown(address, !!d.askDetails); else setUnknown();
+                    }).catch(function () { clearTimeout(giveUp); if (asked === address) asked = ''; });
+                });
+            }
+
+            email.addEventListener('input', function () {
+                if (known && known.email !== current()) setUnknown();
+                if (asked !== current()) asked = '';
+                clearTimeout(timer);
+                timer = setTimeout(lookup, 800);
+            });
+            email.addEventListener('change', lookup);
+            // An address the browser filled in or kept from last time.
+            window.addEventListener('pageshow', function () { if (email.value) lookup(); });
+
+            // ---------- For the form's submit handler ----------
+            // One id per submit: if the connection drops and they press the
+            // button again, the backend knows it is the same sign-up.
+            function newId() {
+                var b = crypto.getRandomValues(new Uint8Array(16));
+                var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+                return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+            }
+            var submissionId = newId();
+
+            window.SLSSignup = {
+                newId: newId,
+                fields: function () {
+                    return {
+                        name: known ? '' : nameField.value,
+                        email: email.value,
+                        young: young.checked ? 'Yes' : 'No',
+                        dob: $('dob').value,
+                        street: $('street').value,
+                        postcode: $('postcode').value,
+                        city: $('city').value,
+                        submissionId: submissionId
+                    };
+                },
+                done: function () { submissionId = newId(); },
+                // The backend's messages are written for the person signing up,
+                // except "Internal error".
+                failed: function (data) {
+                    if (data && data.code === 'details_needed') setUnknown();
+                    return data && data.error && data.error !== 'Internal error' ? data.error : 'Something went wrong. Please try again.';
+                }
+            };
+        })();
+        </script>

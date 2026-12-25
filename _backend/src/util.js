@@ -34,9 +34,11 @@ export async function readJson(request) {
 }
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  // extra: more fields for the JSON answer, e.g. { code: "already_registered" }.
+  constructor(status, message, extra = {}) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -64,6 +66,21 @@ export function isIsoDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(s + "T00:00:00Z");
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// Age in whole years on `onDate` (both YYYY-MM-DD).
+export function ageOn(dob, onDate) {
+  const [y, m, d] = dob.split("-").map(Number);
+  const [ty, tm, td] = onDate.split("-").map(Number);
+  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+}
+
+// A date of birth a dance student can have. People do pick this year in the
+// date field (a real sign-up was "born" in 2026); such a date counts as missing.
+export function isPlausibleDob(dob, today = copenhagenToday()) {
+  if (!dob || !isIsoDate(dob)) return false;
+  const age = ageOn(dob, today);
+  return age >= 10 && age <= 100;
 }
 
 // Today's date in Copenhagen as YYYY-MM-DD, whatever the server's time zone.

@@ -84,3 +84,11 @@ REFERRAL_CAP = "4"
 name = "SIGNUP_LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# Per-IP limit on POST /v1/lookup ("do we know this email?"), so nobody can run
+# a list of addresses through it. Wider than the one above: after a class many
+# people sign up from the same Wi-Fi.
+[[ratelimits]]
+name = "LOOKUP_LIMITER"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }

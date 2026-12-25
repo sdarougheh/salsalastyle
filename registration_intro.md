@@ -43,52 +43,7 @@ opens the same fields as the workshop form.
             Just your name and email (plus a few details if you're under 30).
         </p>
 
-        <div class="form-group">
-            <label for="name">Full Name *</label>
-            <input type="text" id="name" name="name" autocomplete="name" required>
-        </div>
-
-        <div class="form-group checkbox-group">
-            <label>
-                <input type="checkbox" id="young" name="young">
-                I am under 30 years old.
-            </label>
-        </div>
-
-        <!-- Same under-30 block as registration_workshop.md: shown, and
-             required, only when the box is ticked. -->
-        <div id="youngDetails" class="young-details" hidden>
-            <p class="role-notice">
-                Danish VAT rules exempt dance teaching for participants under 30. To apply that
-                exemption we need to document your birthday and current living address.
-            </p>
-
-            <div class="form-group">
-                <label for="dob">Date of birth *</label>
-                <input type="date" id="dob" name="dob" min="1900-01-01" autocomplete="bday">
-            </div>
-
-            <div class="form-group">
-                <label for="street">Street and number *</label>
-                <input type="text" id="street" name="street" autocomplete="street-address">
-            </div>
-
-            <div class="form-group field-row">
-                <div>
-                    <label for="postcode">Postcode *</label>
-                    <input type="text" id="postcode" name="postcode" inputmode="numeric" autocomplete="postal-code">
-                </div>
-                <div>
-                    <label for="city">City *</label>
-                    <input type="text" id="city" name="city" autocomplete="address-level2">
-                </div>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label for="email">Email *</label>
-            <input type="email" id="email" name="email" autocomplete="email" required>
-        </div>
+        {% include person_fields.html %}
 
         <div class="form-group">
             <label for="comments">Comments or questions</label>
@@ -126,29 +81,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    // Under-30 details: visible and required only while the box is ticked,
-    // cleared when unticked (see registration_workshop.md).
-    const dobField = document.getElementById('dob');
-    dobField.max = today;
-    const youngBox = document.getElementById('young');
-    const youngDetails = document.getElementById('youngDetails');
-    const youngFields = ['dob', 'street', 'postcode', 'city'].map(function (id) {
-        return document.getElementById(id);
-    });
-    function syncYoungDetails() {
-        const wanted = youngBox.checked;
-        youngDetails.hidden = !wanted;
-        youngFields.forEach(function (field) {
-            field.required = wanted;
-            if (!wanted) field.value = '';
-        });
-    }
-    youngBox.addEventListener('change', syncYoungDetails);
-    syncYoungDetails();
-
     function fail(error) {
         console.error('Error:', error);
+        errorMessage.textContent = error && error.show ? error.show : 'Something went wrong. Please try again.';
         errorMessage.style.display = 'block';
+        errorMessage.scrollIntoView({ block: 'center' });
         submitBtn.disabled = false;
         submitBtn.textContent = BUTTON_TEXT;
     }
@@ -161,18 +98,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         grecaptcha.ready(function () {
             grecaptcha.execute('6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4', {action: 'submit'}).then(function (token) {
+                const person = SLSSignup.fields();
                 const formData = {
                     form: 'workshop',
-                    name: document.getElementById('name').value,
-                    young: youngBox.checked ? 'Yes' : 'No',
-                    email: document.getElementById('email').value,
+                    ...person,
                     classes: [EVENT_CLASS],
                     role: '',
                     comments: document.getElementById('comments').value,
-                    dob: dobField.value,
-                    street: document.getElementById('street').value,
-                    postcode: document.getElementById('postcode').value,
-                    city: document.getElementById('city').value,
                     referral: window.SLSReferral || '',
                     recaptchaToken: token
                 };
@@ -182,7 +114,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (response) { return response.text(); })
                 .then(function (text) {
                     const data = JSON.parse(text);
-                    if (data.result !== 'success') throw new Error(data.error || 'Submission failed');
+                    if (data.result !== 'success') throw { show: SLSSignup.failed(data) };
+                    SLSSignup.done();
                     // Analytics on confirmed success (non-PII only).
                     try {
                         window.dataLayer = window.dataLayer || [];

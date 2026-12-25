@@ -4,7 +4,7 @@ title: Privacy Policy
 lede: "What personal data Salsa LA-Style collects when you sign up or visit this site, why, and how to have it corrected or deleted."
 ---
 
-**Last updated: December 6, 2026**
+**Last updated: December 25, 2026**
 
 ## 1. Data Controller
 
@@ -17,7 +17,7 @@ CVR: 46104986
 
 ## 2. What Data We Collect
 
-When you register for our classes, we collect your name, email address, age bracket, and student status, so we can
+When you register for our classes, we collect your name, email address and age bracket, so we can
 contact you and calculate the correct VAT and price.
 
 If you tell us at registration that you are under 30, the registration form asks you for two
@@ -33,6 +33,13 @@ apply to you. Where we do not already have them, we ask for the same two by emai
   all three are part of the record we are obliged to keep. Separately, and only in aggregate, we also look at which
   parts of the Copenhagen area our students travel from so that we can choose venues and class times sensibly; that
   use relies on our legitimate interests and you can object to it without affecting the record we must keep.
+
+**If you have signed up before.** When you enter your email address in a registration form, the form asks our
+database whether we already have your details. The answer is only yes or no, and whether we still need your date of
+birth or address: your name and other details are never sent to the page or shown there. If we have them, you don't
+need to enter them again. Someone else who enters your email address cannot see or change the details we have; at most
+they can sign you up for a class, and the confirmation then goes to you. To correct your details, write to
+info@salsalastyle.dk.
 
 We store the street address separately from the rest of our records, and our own class statistics are produced from a
 copy that contains no names, email addresses, street addresses or dates of birth — only a reference number, a year of
@@ -109,7 +116,7 @@ You can manage your cookie preferences at any time through the cookie settings a
 We use the following third-party services that may process your data:
 
 - **Cloudflare** (Cloudflare, Inc.) - Receives registration forms and stores the registration database. The database is kept in Cloudflare's EU data location.
-- **Google reCAPTCHA** (Google) - Checks that a registration form was sent by a person, not a spam program
+- **Google reCAPTCHA** (Google) - Checks that a registration form is used by a person, not a spam program, both when the form looks up your email address and when you send it
 - **Brevo** (Sendinblue SAS, France) - Sends registration confirmations and payment reminders by email
 - **Gmail** (Google) - Our email inbox, for replies and questions you send us
 - **MobilePay** - Class payments

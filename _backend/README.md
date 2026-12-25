@@ -8,6 +8,7 @@ folder, deliberately outside this public repository.
 
 ```
 POST /v1/registrations   all four forms (season, beginner, workshop, pair)
+POST /v1/lookup          forms: is this email known? yes/no only (repeat customers)
 GET  /health
 cron */5                 send queued mail; from PAYMENT_OPENS, queue one
                          "payment is open" reminder per person still owing

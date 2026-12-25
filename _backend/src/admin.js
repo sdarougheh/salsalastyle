@@ -305,7 +305,7 @@ async function addRegistration(env, body) {
   const dob = clean(body.dob, 10);
   if (young && !isIsoDate(dob)) throw new HttpError(400, "Under 30 needs a date of birth");
   const course = await courseByCode(db, body.course_code);
-  const personId = await upsertPerson(db, { name, email, young, dob, street: clean(body.street, 200), postcode: clean(body.postcode, 10), city: clean(body.city, 100) });
+  const personId = await upsertPerson(db, { name, email, young, dob, street: clean(body.street, 200), postcode: clean(body.postcode, 10), city: clean(body.city, 100) }, { overwrite: true });
   const listPrice = young ? course.price_student : course.price_regular;
   const amount = body.amount !== undefined && body.amount !== "" ? amountOrNull(body.amount) : listPrice ?? null;
   const role = ["lead", "follow", "either"].includes(body.role) ? body.role : null;

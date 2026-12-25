@@ -6,16 +6,23 @@
 //   single person (season / beginner / workshop forms)
 //     { form?, name, email, young: "Yes"|"No", classes: [label, ...],
 //       roles?: { label: "Lead"|"Follow"|"Either" }, role?, comments, referral,
-//       dob?, street?, postcode?, city?, recaptchaToken }
+//       dob?, street?, postcode?, city?, submissionId?, recaptchaToken }
+//     name may be empty when the email is already known (see lookupEmail).
 //
 //   With a Friend
 //     { type: "pair", classes: [label], people: [ {name, email, young, dob,
-//       street, postcode, city, role}, {...} ], comments, referral, recaptchaToken }
+//       street, postcode, city, role}, {...} ], comments, referral, submissionId?, recaptchaToken }
+//
+// Repeat customers (25 Dec 2026): a person IS their email address. What we
+// have on file about them (name, date of birth, address) is never overwritten
+// from a form, only filled in where it is missing. One email can hold one
+// sign-up per class: another one is refused (409, code "already_registered"),
+// except when it is the same submit sent again (submissionId).
 //
 // Any `amount` the page sends is ignored: prices are computed here.
 
 import {
-  HttpError, clean, cleanMultiline, normAlias, isEmail, isIsoDate,
+  HttpError, clean, cleanMultiline, normAlias, isEmail, isIsoDate, ageOn, isPlausibleDob,
   copenhagenToday, nowIso, randomRef, pairClosed,
 } from "./util.js";
 import { priceSignup } from "./pricing.js";
@@ -29,13 +36,6 @@ const FORMS = ["season", "beginner", "friend", "workshop", "dropin", "manual"];
 function normRole(v) {
   const k = clean(v).toLowerCase();
   return Object.hasOwn(ROLE, k) ? ROLE[k] : null;
-}
-
-// Age in whole years on `onDate` (both YYYY-MM-DD).
-function ageOn(dob, onDate) {
-  const [y, m, d] = dob.split("-").map(Number);
-  const [ty, tm, td] = onDate.split("-").map(Number);
-  return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 }
 
 function isYoung(v) {
@@ -73,7 +73,7 @@ async function resolveCourse(db, env, label) {
   const today = copenhagenToday();
   return db
     .prepare(
-      `SELECT c.course_id, c.code, c.label, c.kind, c.price_regular, c.price_student, s.code AS season_code
+      `SELECT c.course_id, c.code, c.label, c.kind, c.price_regular, c.price_student, c.starts_on, c.season_id, s.code AS season_code
        FROM course_alias a
        JOIN course c ON c.course_id = a.course_id
        JOIN season s ON s.season_id = c.season_id
@@ -86,11 +86,60 @@ async function resolveCourse(db, env, label) {
     .first();
 }
 
-// Finds a person by email, or creates one. Stores the under-30 details when
-// given. Returns person_id.
-export async function upsertPerson(db, p) {
+// What we have on file for an email address, or null if we don't know it.
+async function personOnFile(db, email) {
+  const row = await db
+    .prepare(
+      `SELECT p.person_id, i.full_name, i.date_of_birth, i.street, p.postcode, p.city
+       FROM person_email e
+       JOIN person p ON p.person_id = e.person_id
+       JOIN person_identity i ON i.person_id = e.person_id
+       WHERE e.email = ? AND i.full_name <> '' LIMIT 1`
+    )
+    .bind(email)
+    .first();
+  if (!row) return null;
+  return {
+    personId: row.person_id,
+    name: row.full_name,
+    // An impossible date of birth counts as missing.
+    dob: isPlausibleDob(row.date_of_birth) ? row.date_of_birth : null,
+    addressComplete: !!(row.street && row.postcode && row.city),
+  };
+}
+
+// POST /v1/lookup { email, recaptchaToken } — for the forms: do we already
+// have this person's details? Answers yes or no only, never the details.
+//   askDetails  the under-30 box stays open: no (possible) date of birth on
+//               file, or under 30 without the address SKAT wants with it.
+// Someone we only know as the receiver of a surprise gift counts as unknown:
+// "Repeat customer" would give the gift away.
+export async function lookupEmail(request, env, data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpError(400, "Bad request");
+  if (!(await verifyRecaptcha(env, data.recaptchaToken, request))) throw new HttpError(403, "Spam detected");
+  const email = clean(data.email, 254).toLowerCase();
+  const rec = isEmail(email) ? await personOnFile(env.DB, email) : null;
+  if (!rec || (await onlyGiftReceiver(env.DB, rec.personId))) return { known: false };
+  const young = rec.dob && ageOn(rec.dob, copenhagenToday()) < 30;
+  return { known: true, askDetails: !rec.dob || (young && !rec.addressComplete) };
+}
+
+async function onlyGiftReceiver(db, personId) {
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n, SUM(CASE WHEN substr(COALESCE(comments, ''), 1, ?) = ? THEN 1 ELSE 0 END) AS gifts
+              FROM registration WHERE person_id = ?`)
+    .bind(GIFT_RECEIVER_MARK.length, GIFT_RECEIVER_MARK, personId)
+    .first();
+  return row.n > 0 && row.gifts === row.n;
+}
+
+// Finds a person by email, or creates one, and stores the under-30 details
+// (p.young with a p.dob). Returns person_id. For someone we know, only what is
+// missing is filled in: whoever types an email address into a form must not be
+// able to change that person's record. `overwrite` is for the admin page.
+export async function upsertPerson(db, p, { overwrite = false } = {}) {
   const today = copenhagenToday();
-  let row = await db.prepare(`SELECT person_id FROM person_email WHERE email = ?`).bind(p.email).first();
+  const row = await db.prepare(`SELECT person_id FROM person_email WHERE email = ?`).bind(p.email).first();
   let personId = row ? row.person_id : null;
 
   if (!personId) {
@@ -110,36 +159,110 @@ export async function upsertPerson(db, p) {
 
   // Under-30 documentation (SKAT wants name, address and date of birth).
   if (p.young && isIsoDate(p.dob)) {
-    await db.batch([
-      db.prepare(`UPDATE person_identity SET date_of_birth = ?, street = COALESCE(NULLIF(?, ''), street) WHERE person_id = ?`)
-        .bind(p.dob, p.street, personId),
-      db.prepare(
-        `UPDATE person SET birth_year = ?, postcode = COALESCE(NULLIF(?, ''), postcode), city = COALESCE(NULLIF(?, ''), city),
-                country = COALESCE(country, 'DK'), address_recorded_on = ?, updated_at = datetime('now')
-         WHERE person_id = ?`
-      ).bind(Number(p.dob.slice(0, 4)), p.postcode, p.city, today, personId),
-    ]);
+    const have = await personOnFile(db, p.email);
+    if (overwrite || !have || !have.dob) {
+      await db.batch([
+        db.prepare(`UPDATE person_identity SET date_of_birth = ? WHERE person_id = ?`).bind(p.dob, personId),
+        db.prepare(`UPDATE person SET birth_year = ? WHERE person_id = ?`).bind(Number(p.dob.slice(0, 4)), personId),
+      ]);
+    }
+    // An address is one thing: half an old one is replaced as a whole, never
+    // mixed with half a new one.
+    if (overwrite || !have || !have.addressComplete) {
+      await db.batch([
+        db.prepare(`UPDATE person_identity SET street = COALESCE(NULLIF(?, ''), street) WHERE person_id = ?`).bind(p.street, personId),
+        db.prepare(
+          `UPDATE person SET postcode = COALESCE(NULLIF(?, ''), postcode), city = COALESCE(NULLIF(?, ''), city),
+                  country = COALESCE(country, 'DK'), address_recorded_on = ?, updated_at = datetime('now')
+           WHERE person_id = ?`
+        ).bind(p.postcode, p.city, today, personId),
+      ]);
+    }
   }
   return personId;
 }
 
-// An identical live registration (same person, same course, not cancelled)
-// is not inserted twice: a double click or a second submit returns success
-// without a duplicate row.
+// This person's live sign-up for this course (not cancelled), if any.
 async function existingRegistration(db, personId, courseId, postedLabel) {
+  if (!personId) return null;
+  const cols = "registration_id, amount_due_dkk, registered_at, pair_id, dedupe_key";
   if (courseId) {
     return db
-      .prepare(`SELECT registration_id, amount_due_dkk FROM registration
+      .prepare(`SELECT ${cols} FROM registration
                 WHERE person_id = ? AND course_id = ? AND status <> 'cancelled' LIMIT 1`)
       .bind(personId, courseId)
       .first();
   }
   return db
-    .prepare(`SELECT registration_id, amount_due_dkk FROM registration
+    .prepare(`SELECT ${cols} FROM registration
               WHERE person_id = ? AND course_id IS NULL AND posted_label = ? AND status <> 'cancelled'
                 AND registered_at > datetime('now', '-1 day') LIMIT 1`)
     .bind(personId, postedLabel)
     .first();
+}
+
+// The same submit sent again (a lost connection, a double click) must end on
+// the success page, not in "already signed up". The forms send a submissionId,
+// new for every page load and after every success. A page from before 25 Dec
+// 2026 has none: then the same name within ten minutes counts as a resend.
+function isResend(existing, { submissionId, isPair, postedName, storedName }) {
+  if (isPair && !existing.pair_id) return false;
+  if (submissionId) return (existing.dedupe_key || "").startsWith(`web:${submissionId}:`);
+  const age = Date.now() - Date.parse(existing.registered_at);
+  return age < 10 * 60 * 1000 && normAlias(postedName) === normAlias(storedName);
+}
+
+const listOf = (a) => (a.length < 2 ? a[0] : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
+
+const FRIEND_HINT = "Signing up a friend? Please use their own email address. No second address? Write to info@salsalastyle.dk.";
+
+// taken: [{ who, label, receiver }] — what is already booked.
+function alreadyRegistered(taken, { isPair, others }) {
+  const labels = [...new Set(taken.map((t) => t.label))];
+  let text;
+  if (isPair) {
+    text = `${listOf([...new Set(taken.map((t) => t.who))])} already ${taken.length > 1 ? "have a sign-up" : "has a sign-up"} for ` +
+      `${listOf(labels)} with this email address, so nothing was saved. Please write to info@salsalastyle.dk and we will sort it out.`;
+  } else if (taken.some((t) => t.receiver)) {
+    // A surprise gift: stop a second payment without saying what it is.
+    text = `There is already a sign-up for ${listOf(labels)} with this email address. Please don't pay anything, and write to info@salsalastyle.dk.`;
+  } else {
+    text = `You're already signed up for ${listOf(labels)} with this email address. ` +
+      (others ? `Please untick ${labels.length > 1 ? "them" : "it"} and submit again for the rest. ` : `There is nothing more to do: your confirmation email has the payment details. `) +
+      FRIEND_HINT;
+  }
+  return new HttpError(409, text, { code: "already_registered", classes: labels });
+}
+
+// Is this another person's name? Compares first names only, so "Anders" and
+// "Anders Melchiorsen" are the same. Only used to flag a sign-up for us to
+// look at, never to refuse one.
+function otherName(posted, stored) {
+  const first = (n) => clean(n).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(" ")[0];
+  return !!posted && first(posted) !== first(stored);
+}
+
+// The person's live classes in the season(s) of the classes being booked now,
+// without those classes themselves.
+async function bookedClasses(db, personId, courses) {
+  const now = courses.filter((c) => c && c.kind === "class");
+  if (!now.length) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT c.course_id, c.code, c.label, c.kind, c.price_regular, c.price_student, c.starts_on, c.season_id
+       FROM registration r JOIN course c ON c.course_id = r.course_id
+       WHERE r.person_id = ? AND r.status = 'registered' AND c.kind = 'class'
+         AND c.season_id IN (SELECT value FROM json_each(?)) AND c.course_id NOT IN (SELECT value FROM json_each(?))`
+    )
+    .bind(personId, JSON.stringify(now.map((c) => c.season_id)), JSON.stringify(now.map((c) => c.course_id)))
+    .all();
+  return results;
+}
+
+// dedupe_key is unique for ever, also for a sign-up that was cancelled since.
+async function freeKey(db, key) {
+  const used = await db.prepare(`SELECT 1 FROM registration WHERE dedupe_key = ?`).bind(key).first();
+  return used ? `${key}:${crypto.randomUUID()}` : key;
 }
 
 export async function insertRegistration(db, r) {
@@ -153,7 +276,7 @@ export async function insertRegistration(db, r) {
     .bind(
       r.personId, r.courseId, nowIso(), r.role, r.young ? 1 : 0, r.form, r.referral || null,
       r.pairId || null, r.discountLabel || null, r.amount, r.comments || null,
-      "web:" + crypto.randomUUID(), r.postedLabel
+      r.dedupeKey || "web:" + crypto.randomUUID(), r.postedLabel
     )
     .first();
   await db
@@ -173,16 +296,36 @@ function readPerson(raw) {
     postcode: clean(raw.postcode, 10),
     city: clean(raw.city, 100),
   };
-  if (!p.name) throw new HttpError(400, "Name is required");
   // Names go into emails: no links, so the form cannot be used to send spam.
   if (/https?:|www\.|[<>]/i.test(p.name)) throw new HttpError(400, "Please give just your name");
   if (!isEmail(p.email)) throw new HttpError(400, "A valid email address is required");
-  if (p.young) {
-    // The under-30 price is VAT-free only with a date of birth on file.
-    if (!isIsoDate(p.dob)) throw new HttpError(400, "Please give your date of birth for the under-30 price");
-    // Not under 30 after all: the 30+ price (incl. VAT) applies.
-    if (ageOn(p.dob, copenhagenToday()) >= 30) p.young = false;
+  return p;
+}
+
+// Joins what the form says with what we have on file, before anything is
+// written. Adds p.rec (on file, or null) and p.youngFor(course).
+//
+// Under 30 is judged on the day the course starts, by the date of birth: the
+// one on file if we have it (whatever the box says), else the one posted. The
+// under-30 price is VAT-free only with date of birth AND address on file, so
+// someone whose address is missing is asked again, and pays 30+ without it.
+async function matchPerson(db, p) {
+  const today = copenhagenToday();
+  p.postedName = p.name;
+  p.rec = await personOnFile(db, p.email);
+  if (p.rec) p.name = p.rec.name;
+  if (!p.name) throw new HttpError(400, "Please fill in your name", { code: "details_needed" });
+  p.mismatch = !!p.rec && otherName(p.postedName, p.rec.name);
+
+  let dob = p.rec && p.rec.dob && (p.rec.addressComplete || p.young || ageOn(p.rec.dob, today) >= 30) ? p.rec.dob : null;
+  if (!dob && p.young) {
+    if (!isIsoDate(p.dob)) throw new HttpError(400, "Please give your date of birth for the under-30 price", { code: "details_needed" });
+    if (!isPlausibleDob(p.dob, today)) throw new HttpError(400, "Please check your date of birth: the year does not look right", { code: "details_needed" });
+    dob = p.dob;
   }
+  p.youngFor = (course) => !!dob && ageOn(dob, (course && course.starts_on) || today) < 30;
+  // Not under 30 after all: the date of birth and address are not kept.
+  p.young = p.young && !!dob && ageOn(dob, today) < 30 && isPlausibleDob(p.dob, today);
   return p;
 }
 
@@ -322,8 +465,12 @@ export async function handleRegistration(request, env, data) {
   // which is where the admin page shows it and where the reminder job reads it.
   const isGift = isPair && (data.gift === true || data.gift === "Yes");
   const userComments = cleanMultiline(data.comments);
-  const commentsFor = (i) =>
-    [isGift ? (i === 1 ? GIFT_RECEIVER_MARK : GIFT_GIVER_MARK) : "", userComments].filter(Boolean).join("\n");
+  const commentsFor = (i) => [
+    isGift ? (i === 1 ? GIFT_RECEIVER_MARK : GIFT_GIVER_MARK) : "",
+    people[i].mismatch ? `CHECK NAME: signed up as "${people[i].postedName}" with the email of ${people[i].name}` : "",
+    userComments,
+  ].filter(Boolean).join("\n");
+  const submissionId = /^[0-9a-f-]{36}$/i.test(clean(data.submissionId, 40)) ? clean(data.submissionId, 40).toLowerCase() : null;
   const referral = clean(data.referral, 100);
   const form = isPair ? "friend" : FORMS.includes(data.form) ? data.form : "season";
 
@@ -335,6 +482,8 @@ export async function handleRegistration(request, env, data) {
     if (people.length !== 2) throw new HttpError(400, "A pair registration needs exactly two people");
     if (people[0].email === people[1].email) throw new HttpError(400, "Please give each person their own email address");
   }
+
+  for (const p of people) await matchPerson(db, p);
 
   const courses = [];
   for (const label of labels) courses.push(await resolveCourse(db, env, label));
@@ -371,6 +520,24 @@ export async function handleRegistration(request, env, data) {
   // workshop's price in seed.sql is already the price charged on its date.
   // pricing.js does the arithmetic (basis, then one percentage per class).
   const exVatNow = payNow && !!env.VAT_FROM && copenhagenToday() < env.VAT_FROM;
+
+  // One sign-up per class and email. Checked before anything is written; a
+  // resend of the same submit goes through and changes nothing.
+  const existing = [];
+  const taken = [];
+  for (const p of people) {
+    const row = [];
+    for (let k = 0; k < labels.length; k++) {
+      const e = await existingRegistration(db, p.rec && p.rec.personId, courses[k] ? courses[k].course_id : null, labels[k]);
+      row.push(e);
+      if (e && !isResend(e, { submissionId, isPair, postedName: p.postedName, storedName: p.name })) {
+        taken.push({ who: p.postedName || p.email, label: courses[k] ? courses[k].label : labels[k], k,
+          receiver: await onlyGiftReceiver(db, p.rec.personId) });
+      }
+    }
+    existing.push(row);
+  }
+  if (taken.length) throw alreadyRegistered(taken, { isPair, others: labels.length > new Set(taken.map((t) => t.k)).size });
 
   // An offer link: checked before anything is written. Never in a pair (an
   // offer replaces With a Friend); it applies only if the sign-up includes the
@@ -412,18 +579,12 @@ export async function handleRegistration(request, env, data) {
   let pairId = null;
   let pairRef = null;
   if (isPair) {
-    // A resubmit of the same pair reuses its pair (and its P-reference).
-    const again = await db
-      .prepare(
-        `SELECT p.pair_id, p.external_ref FROM pair p
-         JOIN registration r ON r.pair_id = p.pair_id AND r.status <> 'cancelled' AND r.course_id = ?
-         JOIN person_email e ON e.person_id = r.person_id
-         WHERE e.email IN (?, ?)
-         GROUP BY p.pair_id HAVING COUNT(DISTINCT e.email) = 2 LIMIT 1`
-      )
-      .bind(courses[0].course_id, people[0].email, people[1].email)
-      .first();
-    if (again) { pairId = again.pair_id; pairRef = again.external_ref; }
+    // A resend of the same pair reuses its pair (and its P-reference).
+    const again = existing.flat().find((e) => e && e.pair_id);
+    if (again) {
+      pairId = again.pair_id;
+      pairRef = (await db.prepare(`SELECT external_ref FROM pair WHERE pair_id = ?`).bind(pairId).first()).external_ref;
+    }
   }
   if (isPair && !pairId) {
     pairRef = randomRef("P-");
@@ -454,19 +615,20 @@ export async function handleRegistration(request, env, data) {
     const p = people[i];
     const rawPerson = isPair ? data.people[i] : data;
     const personId = personIds[i];
-    const existings = [];
-    for (let k = 0; k < labels.length; k++) {
-      existings.push(await existingRegistration(db, personId, courses[k] ? courses[k].course_id : null, labels[k]));
-    }
+    const existings = existing[i];
+    // Classes they booked earlier in the same season count towards the
+    // two-class discount of the new one (their own price stays as it was).
+    const earlier = isPair ? [] : await bookedClasses(db, personId, courses);
     // The invite discount comes off the first newly booked, priced class.
     // In a pair both people get their half, whichever of them is new.
     // An offer replaces the invite discount for the whole sign-up.
     const inviteOpen = !offer && inviteOk && (isPair || isNew[i]);
     const prices = priceSignup(
-      courses.map((course, k) => ({ course, young: p.young, existing: !!existings[k] })),
+      [...courses.map((course, k) => ({ course, young: p.youngFor(course), existing: !!existings[k] })),
+        ...earlier.map((course) => ({ course, young: p.youngFor(course), existing: true }))],
       env,
       { pair: isPair, exVat: exVatNow, offer: isPair ? null : offer, inviteDkk: inviteOpen ? shareDkk : 0, inviteCode }
-    );
+    ).slice(0, courses.length);
     const personExVat = prices.some((pr) => pr.exVat);
     if (personExVat) anyExVat = true;
     const myInviteCode = await ensureInviteCode(db, personId);
@@ -518,10 +680,11 @@ export async function handleRegistration(request, env, data) {
       if (!existing) {
         inserted++;
         const regId = await insertRegistration(db, {
-          personId, courseId: course ? course.course_id : null, role, young: p.young, form, referral,
+          personId, courseId: course ? course.course_id : null, role, young: p.youngFor(course), form, referral,
           pairId, discountLabel: price.label,
           amount, rule, inputs: { ...price.inputs, invite: invited ? inviteCode : undefined, offer: offered ? offer.token : undefined, credits: claimed.length ? claimed.map((c) => c.referral_id) : undefined },
           comments: commentsFor(i), postedLabel: label,
+          dedupeKey: submissionId ? await freeKey(db, `web:${submissionId}:${personId}:${course ? course.course_id : normAlias(label)}`) : null,
         });
         if (offered) {
           await db.prepare(`UPDATE offer_token SET used_registration_id = ?, used_at = datetime('now') WHERE token = ?`)
@@ -559,7 +722,8 @@ export async function handleRegistration(request, env, data) {
       lines,
       totalDue: lines.some((l) => l.amount === null) ? null : total,
       pairRef,
-      partnerName: isPair ? people[1 - i].name : null,
+      partnerName: isPair ? people[1 - i].postedName : null,
+      savedDetails: inserted > 0 && !!p.rec && p.young && (!p.rec.dob || !p.rec.addressComplete),
       payNow,
       pairTotal,
       gift: isGift,
