@@ -204,12 +204,19 @@ document.addEventListener('DOMContentLoaded', function() {
     if (closes && Date.now() >= Date.parse(closes)) row.remove();
   });
 
-  // Fully booked ones stay in the list but can't be ticked. The backend refuses
+  // Nearly full ones say how many spots are left. Fully booked ones stay in the list but can't be ticked. The backend refuses
   // a sign-up beyond the limit anyway, so if this check fails nothing changes.
   fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
     .then(function (r) { return r.ok ? r.json() : { full: [] }; })
     .then(function (d) {
       list.querySelectorAll('input[name="class"]').forEach(function (box) {
+        var left = d.left && d.left[box.value];
+        if (left) {
+          var note = document.createElement('span');
+          note.className = 'spots-left';
+          note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
+          box.parentNode.appendChild(note);
+        }
         if (d.full.indexOf(box.value) < 0) return;
         box.checked = false;
         box.disabled = true;
