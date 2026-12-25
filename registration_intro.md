@@ -26,6 +26,7 @@ opens the same fields as the workshop form.
             <li>{{ ev.date | date: "%A %-d %B %Y" }}, {{ ev.start }}–{{ ev.end }}</li>
             <li>{{ ev.location }}</li>
             <li class="signup-price">{{ ev.price_line }}</li>
+            <li class="spots-left" id="spotsLeft" hidden></li>
         </ul>
     </div>
 
@@ -86,11 +87,17 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    // Fully booked? Say so before they fill it in. The backend refuses a sign-up
+    // Fully booked, or nearly? Say so before they fill it in. The backend refuses a sign-up
     // beyond the limit anyway, so if this check fails the form just stays.
     fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
         .then(r => r.ok ? r.json() : { full: [] })
         .then(d => {
+            const left = d.left && d.left[{{ ev.title | jsonify }}];
+            if (left) {
+                const note = document.getElementById('spotsLeft');
+                note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
+                note.hidden = false;
+            }
             if (!d.full.includes({{ ev.title | jsonify }})) return;
             form.hidden = true;
             document.getElementById('fullNote').hidden = false;

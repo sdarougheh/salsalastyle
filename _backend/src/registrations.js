@@ -310,17 +310,23 @@ function fullyBooked(labels, others) {
 }
 
 // GET /v1/full — the classes and workshops with no place left, by label, so
-// the forms can say so before anyone fills them in. Never how many people.
+// the forms can say so before anyone fills them in. `left` has the number of
+// places for those that are nearly full (Saman, 25 Dec 2026: 5 or fewer); the
+// rest are not mentioned, so nobody sees how many have signed up.
+const SHOW_PLACES_FROM = 5;
 export async function fullCourses(env) {
   const { results } = await env.DB
     .prepare(`SELECT course_id, code, label, kind FROM course WHERE starts_on >= ? OR code IN (SELECT value FROM json_each(?))`)
     .bind(copenhagenToday(), JSON.stringify(csvList(env.COURSE_CAPACITY).map((x) => x.split("=")[0].trim())))
     .all();
   const full = [];
+  const left = {};
   for (const course of results) {
-    if ((await placesLeft(env.DB, env, course)) === 0) full.push(course.label);
+    const places = await placesLeft(env.DB, env, course);
+    if (places === 0) full.push(course.label);
+    else if (places !== null && places <= SHOW_PLACES_FROM) left[course.label] = places;
   }
-  return { full };
+  return { full, left };
 }
 
 function readPerson(raw) {

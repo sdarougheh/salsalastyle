@@ -848,9 +848,11 @@ test("a course takes no more people than its limit, even all at once", async (t)
   const label = "Intermediate 1 Winter";
   const mine = async () => (await admin("/overview?season=winter-2026")).body.registrations.filter((r) => r.course_code === "winter-2026-inter1" && r.status !== "cancelled");
   const isFull = async () => (await (await fetch(`${BASE}/v1/full`)).json()).full.includes(label);
+  const placesShown = async () => (await (await fetch(`${BASE}/v1/full`)).json()).left[label];
   t.after(async () => { for (const r of await mine()) await admin("/status", { registration_id: r.registration_id, status: "cancelled" }); });
   for (const r of await mine()) await admin("/status", { registration_id: r.registration_id, status: "cancelled" });
   assert.equal(await isFull(), false);
+  assert.equal(await placesShown(), 3);
 
   const one = (i, extra = {}) => post({ name: `Cap ${i}`, email: mail(`cap${i}`), classes: [label], ...extra });
   const results = await Promise.all([1, 2, 3, 4, 5, 6].map((i) => one(i)));
@@ -862,6 +864,7 @@ test("a course takes no more people than its limit, even all at once", async (t)
   }
   assert.equal((await mine()).length, 3);
   assert.equal(await isFull(), true);
+  assert.equal(await placesShown(), undefined);
 
   // With another class: nothing is saved, and they are told what to untick.
   const both = await one(7, { classes: [label, "Beginners Spring 2027"] });
