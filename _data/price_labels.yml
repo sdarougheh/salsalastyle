@@ -1,4 +1,5 @@
 # Column labels for the two price columns in _data/pricing.yml.
 regular: "30+"
-regular_note: "incl. VAT"
+# Set to "incl. VAT" from 1 Jan 2027; empty while we charge no VAT.
+regular_note: ""
 student: "Under 30"

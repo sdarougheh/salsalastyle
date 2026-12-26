@@ -15,8 +15,8 @@ Box {{ site.mobilepay.classes.box }} (<a href="{{ site.mobilepay.classes.url }}"
 {% include payment_window.html pay=pay %}
 
 <p>
-Prices for 30+ include 25% Danish VAT. Dance teaching for participants under 30 is
-VAT-exempt, which is why we ask for the date of birth when you register.
+Prices depend on age, which is why we ask for the date of birth when you register
+for the under-30 price.
 </p>
 
 <p>
