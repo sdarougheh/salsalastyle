@@ -20,6 +20,11 @@ collections:
 # Facebook needs at least 200 px. This keeps the logo a small thumbnail.
 og_image: "/assets/images/logo-share.png"
 
+# Most people an event takes, for the event texts ("Maximum 24 participants").
+# The limit itself is EVENT_CAPACITY in _backend/wrangler.toml: change both. An
+# event with its own limit there (COURSE_CAPACITY) gets `capacity:` in its page.
+event_capacity: 24
+
 # Exclude legacy / working files from the build
 exclude:
   - Gemfile

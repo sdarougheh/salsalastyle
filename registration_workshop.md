@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function() {
   {% for workshop in workshops %}{%- assign wsdate = workshop.date | date: "%Y-%m-%d" -%}{% unless workshop.hidden %}{% if wsdate >= today %}
                 {%- capture wsdesc -%}{{ workshop.calendar_description | default: workshop.lede }}{%- endcapture -%}
                 {%- assign wsdesc = wsdesc | replace: NL, "[br]" -%}
-                <div class="ws-option" data-ws-date="{{ wsdate }}"{% if workshop.signup_closes %} data-ws-closes="{{ workshop.signup_closes }}"{% endif %}>
+                <div class="ws-option" data-ws-date="{{ wsdate }}" data-ws-end="{{ workshop.end }}"{% if workshop.signup_closes %} data-ws-closes="{{ workshop.signup_closes }}"{% endif %}>
                   <div class="ws-option-head">
                     <span class="ws-option-title">{{ workshop.title }} ({{ workshop.date | date: "%Y-%m-%d" }}){% if workshop.register_url %} — <a href="{{ workshop.url }}">details</a>{% endif %}</span>
                     <button type="button" class="cal-btn ws-cal" data-addcal aria-label="Add {{ workshop.title }} to calendar">
@@ -193,22 +193,18 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </div>
 
+{% include event_over.html %}
 <script>
 // Liquid filters past workshops out at build time, but the site is only
-// rebuilt on push — so re-check against the visitor's own "today" here, the
-// same way the homepage event cards do. Without this a workshop keeps showing
+// rebuilt on push — so re-check in the browser (event_over.html), the same way
+// the event pages do. Without this a workshop keeps showing
 // up as bookable for every day between its date and the next deploy.
 (function () {
-  const d = new Date();
-  const today = d.getFullYear() + "-" +
-    String(d.getMonth() + 1).padStart(2, "0") + "-" +
-    String(d.getDate()).padStart(2, "0");
-
   const list = document.querySelector('.checkbox-list');
   if (!list) return;
 
   list.querySelectorAll('.ws-option[data-ws-date]').forEach(function (row) {
-    if (row.getAttribute('data-ws-date') < today) row.remove();
+    if (SLSEventOver(row.getAttribute('data-ws-date'), row.getAttribute('data-ws-end'))) row.remove();
     // `signup_closes` in the event's front matter (an ISO time with offset)
     // takes a workshop off the form before its date, e.g. to change its price.
     var closes = row.getAttribute('data-ws-closes');

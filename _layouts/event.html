@@ -206,6 +206,22 @@
 
     <!-- Add-to-calendar routing (platform-aware, no dependency) -->
     <script src="{{ '/assets/js/addcal.js' | relative_url }}"></script>
+    {% include event_over.html %}
+    <script>
+    // Over: no more sign-up (or calendar) buttons, on every event page.
+    (function () {
+      if (!SLSEventOver({{ page.date | date: '%Y-%m-%d' | jsonify }}, {{ page.end | jsonify }})) return;
+      document.querySelectorAll({% if page.register_url %}'a.btn-primary[href={{ page.register_url | jsonify }}], [data-addcal]'{% else %}'[data-addcal]'{% endif %}).forEach(function (el, i) {
+        var hint = el.parentNode.querySelector('.event-hero-note');
+        if (hint) hint.remove();
+        if (i > 0) { el.remove(); return; }
+        var note = document.createElement('p');
+        note.className = 'event-full-note';
+        note.innerHTML = 'This event has already taken place. <a href="/#events">See our next events</a>';
+        el.replaceWith(note);
+      });
+    })();
+    </script>
     {% if page.signup_closes and page.register_url %}
     <script>
     // Sign-up paused (`signup_closes` in the front matter): swap every

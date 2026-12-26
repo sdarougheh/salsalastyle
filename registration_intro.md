@@ -17,6 +17,7 @@ opens the same fields as the workshop form.
 {%- endcomment -%}
 {%- assign ev = site.events | where: "ref", "intro-to-salsa-2026-12-30" | first -%}
 
+{% include event_over.html %}
 <script src="https://www.google.com/recaptcha/api.js?render=6LcOef4tAAAAAAgmxguJSyuVZx1XLUriNqRkBkE4"></script>
 
 <div class="registration-container">
@@ -43,7 +44,7 @@ opens the same fields as the workshop form.
         Something went wrong. Please try again.
     </div>
 
-    <form id="registrationForm" data-event-date="{{ ev.date | date: '%Y-%m-%d' }}">
+    <form id="registrationForm" data-event-date="{{ ev.date | date: '%Y-%m-%d' }}" data-event-end="{{ ev.end }}">
         <p class="pair-intro">
             For complete beginners: <strong>no experience needed, no partner needed</strong>.
             Just your name and email (plus a few details if you're under 30).
@@ -78,9 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // The site is only rebuilt on push, so check the date in the browser:
     // once the evening is over the form goes away.
-    const d = new Date();
-    const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (form.getAttribute('data-event-date') < today) {
+    if (SLSEventOver(form.getAttribute('data-event-date'), form.getAttribute('data-event-end'))) {
         form.hidden = true;
         document.getElementById('closedNote').hidden = false;
         return;

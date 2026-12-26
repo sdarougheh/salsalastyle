@@ -31,7 +31,6 @@ calendar_description: |
   PRICE
   30+: 100 DKK
   Under 30: 80 DKK
-  Maximum 20 participants.
 
   REGISTRATION
   Sign up on our website: https://www.salsalastyle.dk/registration_workshop
@@ -51,7 +50,7 @@ In two hours (with a break) we go through the main LA-style patterns, with a spe
 - 30+: **100 DKK**
 - Under 30: **80 DKK**
 
-Maximum 20 participants.
+Maximum {{ page.capacity | default: site.event_capacity }} participants.
 
 ## Then join the new season
 

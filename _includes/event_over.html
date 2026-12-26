@@ -1,0 +1,13 @@
+{%- comment -%}
+SLSEventOver("2026-12-30", "21:00"): is this event over? True from its end time,
+or from midnight after the day if it has no end time. Always Copenhagen time,
+whatever the visitor's clock is set to. Checked in the browser because the site
+is only rebuilt on a push. The backend refuses past events too (workshopOver).
+{%- endcomment -%}
+<script>
+window.SLSEventOver = function (date, end) {
+  if (!date) return false;
+  var now = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Copenhagen' }).slice(0, 16);
+  return now >= date + ' ' + (end || '24:00');
+};
+</script>
