@@ -221,5 +221,36 @@
     })();
     </script>
     {% endif %}
+    {% if page.register_url %}
+    <script>
+    // Fully booked: turn the register buttons into "Join the waiting list" (the
+    // form behind them takes it from there), or into a note if there is none.
+    // If the check fails the buttons just stay; the form checks again.
+    (function () {
+      var title = {{ page.title | jsonify }};
+      var buttons = document.querySelectorAll('a.btn-primary[href={{ page.register_url | jsonify }}]');
+      if (!buttons.length) return;
+      fetch({{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full'))
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (d) {
+          if ((d.full || []).indexOf(title) === -1) return;
+          var open = (d.waitlist || []).indexOf(title) !== -1;
+          buttons.forEach(function (a, i) {
+            var note = document.createElement('p');
+            note.className = 'event-full-note';
+            note.textContent = open
+              ? 'Fully booked. Join the waiting list for free, and we will email you if a spot opens up.'
+              : 'This event is fully booked.';
+            if (i > 0 && open) { a.textContent = 'Join the waiting list →'; return; }
+            var old = a.parentNode.querySelector('.event-hero-note');
+            if (old) old.remove();
+            a.parentNode.insertBefore(note, a);
+            if (open) a.textContent = 'Join the waiting list →'; else a.remove();
+          });
+        })
+        .catch(function () {});
+    })();
+    </script>
+    {% endif %}
   </body>
 </html>

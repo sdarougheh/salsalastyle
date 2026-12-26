@@ -888,6 +888,8 @@ button[type="submit"]:disabled,
 }
 .event-hero-cta .btn-primary:hover { filter: brightness(0.94); }
 .event-hero-note { margin: 12px 0 0; font-size: 14px; color: rgba(255, 248, 239, 0.75); }
+.event-full-note { flex-basis: 100%; margin: 0; font-weight: 600; }
+.event-hero-cta .event-full-note { margin: 0 0 14px; color: #FFF8EF; }
 .event-hero-media { flex: 0 0 auto; width: clamp(220px, 24vw, 290px); margin: 0; }
 .event-hero-media video {
   display: block;
