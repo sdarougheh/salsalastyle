@@ -154,6 +154,20 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+    // A "Sign up" link in the homepage schedule names its class (?class=improver,
+    // the data-short as a slug): tick it, the visitor can still change it.
+    document.addEventListener('DOMContentLoaded', function () {
+        var wanted = (new URLSearchParams(window.location.search).get('class') || '').toLowerCase();
+        if (!wanted) return;
+        document.querySelectorAll('.class-option').forEach(function (option) {
+            var slug = option.getAttribute('data-short').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            var box = option.querySelector('input[name="class"]');
+            if (slug !== wanted || box.checked) return;
+            box.checked = true;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+
     // Offers: someone who came through a personal offer link (see
     // referral.js) sees the offer, and its class is ticked for them. The token
     // is sent only once the backend has said it is valid; the backend checks

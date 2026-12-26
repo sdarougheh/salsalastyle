@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="pair-total">
             <span id="priceLabel">Price for the {{ taught }}-week course</span>
-            <strong><span id="priceYoung">{{ single.student }}</span> under 30<span class="pair-total-alt"><span id="priceRegular">{{ single.regular }}</span> for 30+ (incl. VAT)</span></strong>
+            <strong><span id="priceYoung">{{ single.student }}</span> under 30<span class="pair-total-alt"><span id="priceRegular">{{ single.regular }}</span> for 30+</span></strong>
         </div>
 
         <p>By registering, you accept our <a href="/terms" target="_blank">Terms and Conditions</a>.</p>
