@@ -16,7 +16,7 @@ lede: "The terms for Salsa LA-Style classes, workshops and socials in Copenhagen
 
 <h2>1. Class Registration and Payment</h2>
 
-<p>Registration for classes is confirmed upon receipt of full payment. Prices are listed on our website and depend on age: prices for participants aged 30 and over include 25% Danish VAT, while dance teaching for participants under 30 is VAT-exempt.</p>
+<p>Registration for classes is confirmed upon receipt of full payment. Prices are listed on our website and depend on age.</p>
 
 <h2>2. Right of Withdrawal, Refunds and Transfers</h2>
 
