@@ -78,6 +78,20 @@ test("Brevo down: recorded, not thrown, and cleared by the next good check", asy
   assert.equal(s.raw.prepare("SELECT last_error FROM email_rejection_check").get().last_error, null);
 });
 
+test("the cron runs the check only on the hour", async () => {
+  const { runCron } = await import("../src/index.js");
+  const calls = [], real = globalThis.fetch;
+  globalThis.fetch = async (u) => (calls.push(String(u)), new Response('{"events":[]}'));
+  try {
+    const none = { bind: () => none, first: async () => null, all: async () => ({ results: [] }), run: async () => ({ meta: { changes: 0 } }) };
+    const env = { BREVO_API_KEY: "k", DB: { prepare: () => none } };
+    for (const m of ["05", "30", "55"]) await runCron(env, new Date(`2026-12-26T12:${m}:00Z`));
+    assert.equal(calls.length, 0);
+    await runCron(env, new Date("2026-12-26T13:00:00Z"));
+    assert.equal(calls.length, 1);
+  } finally { globalThis.fetch = real; }
+});
+
 test("event names, in both of Brevo's spellings", () => {
   for (const e of ["hardBounces", "hard_bounce", "softBounces", "soft_bounce", "blocked", "invalid", "invalid_email", "error", "spam"]) assert.ok(rejectionText(e), e);
   for (const e of ["delivered", "requests", "opened", "loadedByProxy", "deferred", "clicks"]) assert.equal(rejectionText(e), null);

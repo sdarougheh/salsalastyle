@@ -1,5 +1,5 @@
 -- Mail that Brevo accepted but the recipient's provider rejected (or that Brevo
--- itself blocked). The cron reads Brevo's event log every 5 minutes, see
+-- itself blocked). The cron reads Brevo's event log once an hour, see
 -- src/rejections.js. `resolved_at` is set when a later mail to the same address
 -- is delivered. Rows are deleted after 90 days, like the text of sent mail.
 CREATE TABLE IF NOT EXISTS email_rejection (

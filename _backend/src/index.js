@@ -81,14 +81,15 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runCron(env));
+    ctx.waitUntil(runCron(env, new Date(event.scheduledTime)));
   },
 };
 
-export async function runCron(env) {
+export async function runCron(env, now = new Date()) {
   const queued = await queuePaymentOpenReminders(env);
   const sent = await sendQueued(env);
-  const checked = await checkRejections(env);
+  // Rejected mail: once an hour is enough (Saman, 26 Dec 2026).
+  const checked = now.getUTCMinutes() < 5 ? await checkRejections(env) : {};
   return { queued, ...sent, ...checked };
 }
 

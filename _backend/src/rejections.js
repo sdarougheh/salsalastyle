@@ -1,5 +1,5 @@
 // Rejected mail. "Sent" in email_outbox only means Brevo accepted it; whether
-// Gmail & co. took it is known to Brevo alone. Every cron run reads Brevo's
+// Gmail & co. took it is known to Brevo alone. Once an hour the cron reads Brevo's
 // event log (same API key as sending), keeps the rejections in
 // email_rejection and mails Saman once per rejection. The admin page and
 // scripts/signups.py show whoever's current address is rejected.
