@@ -260,26 +260,6 @@ body.page-body {
 
 .role-notice ul { margin: 6px 0 0; padding-left: 20px; }
 
-/* The conditional under-30 block on the registration forms. Note what is NOT
-   here: no `display` rule on .young-details itself, because the block is shown
-   and hidden with the plain `hidden` attribute and any `display` of ours would
-   override it. Inside it the notice is a paragraph of explanation rather than a
-   warning, so it drops the .role-notice bold. */
-.young-details .role-notice {
-  font-weight: 400;
-  margin-bottom: 16px;
-}
-
-.field-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.field-row > * {
-  flex: 1 1 140px;
-}
-
 button[type="submit"],
 #retryButton {
   padding: 12px 24px;
@@ -610,7 +590,7 @@ button[type="submit"]:disabled,
 .pick { position: relative; border: 2px solid var(--line, #E8DDCB); border-radius: 16px; background: #fff;
   transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .pick:hover { border-color: #CDBDA3; }
-.form-group .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0; padding: 14px 16px; min-height: 44px; cursor: pointer; font-weight: 400; }
+.pick .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0; padding: 14px 16px; min-height: 44px; cursor: pointer; font-weight: 400; }
 .pick-head input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pick-name { display: block; font-size: 18px; font-weight: 600; line-height: 1.25; }
 .pick-when { display: block; margin-top: 3px; font-size: 15px; color: var(--ink-soft, #5B4A42); }
@@ -640,6 +620,21 @@ button[type="submit"]:disabled,
 .ws-option { display: grid; gap: 8px; }
 .ws-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 0 4px 6px; font-size: 15px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The under-30 card (young_card.html). No `display` on .young-details: it is
+   shown and hidden with the plain `hidden` attribute. */
+.young-pick { margin-bottom: 22px; }
+.young-fields { padding: 2px 16px 16px; }
+.young-why { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .7); font-size: 15px; line-height: 1.45; }
+.young-fields .form-group { margin-bottom: 14px; min-width: 0; }
+.young-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
+.young-row .form-group { margin-bottom: 0; }
+.form-group input[type="text"], .form-group input[type="email"], .form-group input[type="date"],
+.form-group select, .form-group textarea { border-radius: 10px; transition: border-color .15s ease, box-shadow .15s ease; }
+.form-group input[type="date"] { min-height: 46px; }
+.young-fields .form-group input { border-color: #9CC7AC; }
+.form-group input:not([type="checkbox"]):not([type="radio"]):focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none; border-color: #2B7A4B; box-shadow: 0 0 0 3px rgba(43, 122, 75, .3); }
 
 /* Under-30 details: when "I am under 30" is ticked the fields slide open,
    so it is obvious that the form just grew. Keyed on the `hidden` attribute

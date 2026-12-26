@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function syncPerson(n) {
         const wanted = isYoung(n);
         document.getElementById('youngDetails' + n).hidden = !wanted;
+        document.getElementById('youngCard' + n).classList.toggle('is-on', wanted);
         DETAIL_FIELDS.forEach(function(id) {
             const field = document.getElementById(id + n);
             field.required = wanted;
@@ -87,6 +88,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('dob' + n).max = today;
         document.getElementById('young' + n).addEventListener('change', function() { syncPerson(n); });
         syncPerson(n);
+        window.addEventListener('pageshow', function() { syncPerson(n); });
     });
 
     document.getElementById('registrationForm').addEventListener('submit', function(e) {
@@ -314,39 +316,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="email" id="email1" name="email1" required>
             </div>
 
-            <div class="form-group checkbox-group">
-                <label>
-                    <input type="checkbox" id="young1" name="young1">
-                    Under 30 years old.
-                </label>
-            </div>
-
-            <!-- Under-30 details, as on registration.md: SKAT needs date of
-                 birth and address to evidence the VAT exemption. -->
-            <div id="youngDetails1" class="young-details" hidden>
-                <p class="role-notice">
-                    Danish VAT rules exempt dance teaching for participants under 30. To apply that
-                    exemption we need to document the birthday and current living address.
-                </p>
-                <div class="form-group">
-                    <label for="dob1">Date of birth *</label>
-                    <input type="date" id="dob1" name="dob1" min="1900-01-01">
-                </div>
-                <div class="form-group">
-                    <label for="street1">Street and number *</label>
-                    <input type="text" id="street1" name="street1">
-                </div>
-                <div class="form-group field-row">
-                    <div>
-                        <label for="postcode1">Postcode *</label>
-                        <input type="text" id="postcode1" name="postcode1" inputmode="numeric">
-                    </div>
-                    <div>
-                        <label for="city1">City *</label>
-                        <input type="text" id="city1" name="city1">
-                    </div>
-                </div>
-            </div>
+            {% include young_card.html n="1" title="I'm under 30" %}
         </fieldset>
 
         <fieldset class="pair-person">
@@ -363,39 +333,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div id="emailError" class="field-error">You and your friend need different email addresses</div>
             </div>
 
-            <div class="form-group checkbox-group">
-                <label>
-                    <input type="checkbox" id="young2" name="young2">
-                    Under 30 years old.
-                </label>
-            </div>
-
-            <!-- Under-30 details, as on registration.md: SKAT needs date of
-                 birth and address to evidence the VAT exemption. -->
-            <div id="youngDetails2" class="young-details" hidden>
-                <p class="role-notice">
-                    Danish VAT rules exempt dance teaching for participants under 30. To apply that
-                    exemption we need to document the birthday and current living address.
-                </p>
-                <div class="form-group">
-                    <label for="dob2">Date of birth *</label>
-                    <input type="date" id="dob2" name="dob2" min="1900-01-01">
-                </div>
-                <div class="form-group">
-                    <label for="street2">Street and number *</label>
-                    <input type="text" id="street2" name="street2">
-                </div>
-                <div class="form-group field-row">
-                    <div>
-                        <label for="postcode2">Postcode *</label>
-                        <input type="text" id="postcode2" name="postcode2" inputmode="numeric">
-                    </div>
-                    <div>
-                        <label for="city2">City *</label>
-                        <input type="text" id="city2" name="city2">
-                    </div>
-                </div>
-            </div>
+            {% include young_card.html n="2" title="My friend is under 30" %}
         </fieldset>
 
         <div class="form-group">

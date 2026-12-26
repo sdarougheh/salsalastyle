@@ -31,47 +31,8 @@ applies the same rules on its own.
         </div></div>
 
         <div id="youngFold" class="fold"><div>
-            <div class="form-group checkbox-group">
-                <label>
-                    <input type="checkbox" id="young" name="young">
-                    I am under 30 years old.
-                </label>
-            </div>
+            {% include young_card.html n="" title="I'm under 30" %}
         </div></div>
-
-        <!-- Under-30 details. Danish VAT rules exempt dance teaching for
-             participants under 30, and SKAT requires a full name, address and
-             date of birth to evidence the exemption - so these fields appear
-             only for the people the exemption applies to, and only once they
-             say so. The container deliberately carries no `display` rule of
-             its own: that is what lets the plain `hidden` attribute hide it. -->
-        <div id="youngDetails" class="young-details" hidden>
-            <p class="role-notice">
-                Danish VAT rules exempt dance teaching for participants under 30. To apply that
-                exemption we need to document your birthday and current living address.
-            </p>
-
-            <div class="form-group">
-                <label for="dob">Date of birth *</label>
-                <input type="date" id="dob" name="dob" autocomplete="bday">
-            </div>
-
-            <div class="form-group">
-                <label for="street">Street and number *</label>
-                <input type="text" id="street" name="street" autocomplete="street-address">
-            </div>
-
-            <div class="form-group field-row">
-                <div>
-                    <label for="postcode">Postcode *</label>
-                    <input type="text" id="postcode" name="postcode" inputmode="numeric" autocomplete="postal-code">
-                </div>
-                <div>
-                    <label for="city">City *</label>
-                    <input type="text" id="city" name="city" autocomplete="address-level2">
-                </div>
-            </div>
-        </div>
 
         <script>
         (function () {
@@ -97,6 +58,7 @@ applies the same rules on its own.
             // never leaves behind a date of birth someone thought better of.
             function syncYoung() {
                 $('youngDetails').hidden = !young.checked;
+                $('youngCard').classList.toggle('is-on', young.checked);
                 details.forEach(function (f) {
                     f.required = young.checked;
                     if (!young.checked) f.value = '';
@@ -104,6 +66,8 @@ applies the same rules on its own.
             }
             young.addEventListener('change', syncYoung);
             syncYoung();
+            // The browser's back button can bring the tick back without a change event.
+            window.addEventListener('pageshow', syncYoung);
 
             // ---------- Do we know this email? ----------
             var known = null;      // the answer that is applied: { email, askDetails }

@@ -1,0 +1,40 @@
+{%- comment -%}
+The "under 30" card: a tick box whose date of birth and address fields open
+inside it. Danish VAT rules exempt dance teaching for participants under 30, and
+SKAT requires a full name, address and date of birth to evidence the exemption,
+so the fields appear only for the people it applies to, once they say so.
+  n     suffix for the ids and names: "" on the normal forms, 1 and 2 for a pair
+  title the text on the card
+The form's own script shows and clears the fields (`hidden`) and puts `is-on` on
+the card.
+{%- endcomment -%}
+<div class="pick young-pick" id="youngCard{{ include.n }}">
+    <label class="pick-head">
+        <input type="checkbox" id="young{{ include.n }}" name="young{{ include.n }}">
+        <span class="pick-text"><span class="pick-name">{{ include.title }}</span> <span class="pick-when">We'll ask for a date of birth and address</span></span>
+        <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </label>
+    <div id="youngDetails{{ include.n }}" class="young-details" hidden>
+        <div class="young-fields">
+            <p class="young-why"><strong>Why we ask:</strong> dance classes are VAT-free in Denmark for people under 30. To use that rule, we have to document date of birth and current address.</p>
+            <div class="form-group">
+                <label for="dob{{ include.n }}">Date of birth *</label>
+                <input type="date" id="dob{{ include.n }}" name="dob{{ include.n }}"{% if include.n == "" %} autocomplete="bday"{% else %} min="1900-01-01"{% endif %}>
+            </div>
+            <div class="form-group">
+                <label for="street{{ include.n }}">Street and number *</label>
+                <input type="text" id="street{{ include.n }}" name="street{{ include.n }}"{% if include.n == "" %} autocomplete="street-address"{% endif %}>
+            </div>
+            <div class="young-row">
+                <div class="form-group">
+                    <label for="postcode{{ include.n }}">Postcode *</label>
+                    <input type="text" id="postcode{{ include.n }}" name="postcode{{ include.n }}" inputmode="numeric"{% if include.n == "" %} autocomplete="postal-code"{% endif %}>
+                </div>
+                <div class="form-group">
+                    <label for="city{{ include.n }}">City *</label>
+                    <input type="text" id="city{{ include.n }}" name="city{{ include.n }}"{% if include.n == "" %} autocomplete="address-level2"{% endif %}>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
