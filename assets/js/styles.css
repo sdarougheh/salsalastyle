@@ -1169,6 +1169,34 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   opacity: 0.8;
 }
 
+/* Small sign-up links on the class cards, in the card's own colours; pushed
+   to the bottom so they line up whatever the blurb length. */
+.sc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.sc-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+.sc-btn:hover { background: rgba(0,0,0,0.08); }
+.sc-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sc-btn-solid { background: var(--k-fg); border-color: var(--k-fg); color: var(--k-bg); }
+.sc-btn-solid:hover { background: color-mix(in oklab, var(--k-fg), #000 20%); }
+
 .schedule-footer {
   max-width: var(--maxw);
   margin: 40px auto 0;

@@ -580,6 +580,7 @@ export async function handleRegistration(request, env, data) {
   // 9 Dec 2026). Under-30 prices carry no VAT anyway. Classes only: a
   // workshop's price in seed.sql is already the price charged on its date.
   // pricing.js does the arithmetic (basis, then one percentage per class).
+  // Switched off since 26 Dec 2026 (VAT_FROM is empty): 30+ pay the full 750.
   const exVatNow = payNow && !!env.VAT_FROM && copenhagenToday() < env.VAT_FROM;
 
   // One sign-up per class and email. Checked before anything is written; a

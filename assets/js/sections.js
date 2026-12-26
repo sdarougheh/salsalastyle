@@ -86,6 +86,27 @@ function About() {
 }
 
 // ---------- Schedule ----------
+// Small sign-up links on a class card. "Sign up" opens the registration form
+// with that class ticked: ?class= is the class name as a slug, matched in
+// registration.md against each option's data-short, so a slot's `name` in
+// schedule.yml must equal that data-short. Socials have no sign-up form.
+function SlotSignup({
+  slot
+}) {
+  if (slot.kind === "social" || slot.kind === "practica") return null;
+  const slug = slot.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const beginner = slot.kind === "beginner";
+  return /*#__PURE__*/React.createElement("div", {
+    className: "sc-card-actions"
+  }, beginner && /*#__PURE__*/React.createElement("a", {
+    className: "sc-btn sc-btn-solid",
+    href: "/beginner/"
+  }, "First time dancing? Start here"), /*#__PURE__*/React.createElement("a", {
+    className: "sc-btn",
+    href: `/registration?class=${slug}`,
+    "aria-label": `Sign up for ${slot.name}`
+  }, "Sign up"));
+}
 function ScheduleCards({
   days
 }) {
@@ -117,7 +138,9 @@ function ScheduleCards({
     className: "sc-card-blurb"
   }, s.blurb), s.note && /*#__PURE__*/React.createElement("div", {
     className: "sc-card-note"
-  }, s.note)))))));
+  }, s.note), /*#__PURE__*/React.createElement(SlotSignup, {
+    slot: s
+  })))))));
 }
 function ScheduleGrid() {
   // Kept for backwards compat; new layout uses WednesdayClasses + FridaySocials below.

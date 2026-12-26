@@ -83,6 +83,24 @@ const WorkshopStrip = Events;
 function About() { return null; }
 
 // ---------- Schedule ----------
+// Small sign-up links on a class card. "Sign up" opens the registration form
+// with that class ticked: ?class= is the class name as a slug, matched in
+// registration.md against each option's data-short, so a slot's `name` in
+// schedule.yml must equal that data-short. Socials have no sign-up form.
+function SlotSignup({ slot }) {
+  if (slot.kind === "social" || slot.kind === "practica") return null;
+  const slug = slot.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const beginner = slot.kind === "beginner";
+  return (
+    <div className="sc-card-actions">
+      {beginner && (
+        <a className="sc-btn sc-btn-solid" href="/beginner/">First time dancing? Start here</a>
+      )}
+      <a className="sc-btn" href={`/registration?class=${slug}`} aria-label={`Sign up for ${slot.name}`}>Sign up</a>
+    </div>
+  );
+}
+
 function ScheduleCards({ days }) {
   const activeDays = days
     ? SCHEDULE.filter((d) => days.indexOf(d.day) !== -1 && d.slots && d.slots.length > 0)
@@ -104,6 +122,7 @@ function ScheduleCards({ days }) {
                 </div>
                 {s.blurb && <p className="sc-card-blurb">{s.blurb}</p>}
                 {s.note && <div className="sc-card-note">{s.note}</div>}
+                <SlotSignup slot={s} />
               </div>
             ))}
           </div>

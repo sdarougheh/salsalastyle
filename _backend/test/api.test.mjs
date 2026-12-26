@@ -35,11 +35,11 @@ async function admin(path, body, headers = {}) {
   return { status: res.status, body: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
 }
 
-// Before VAT_FROM (1 Jan 2027) pay-now sign-ups (Beginners only, pairs) are
-// priced without VAT for 30+: 750 -> 600, pair 600 -> 480.
-const PRE_VAT = new Date().toISOString().slice(0, 10) < "2027-01-01";
-const BEG_30 = PRE_VAT ? 600 : 750;
-const PAIR_30 = PRE_VAT ? 480 : 600;
+// 30+ pay the listed price whatever the date: VAT_FROM is empty in
+// wrangler.toml since 26 Dec 2026, so nothing is taken off before January.
+const PRE_VAT = false;
+const BEG_30 = 750;
+const PAIR_30 = 600;
 
 const regsFor = (overview, email) => overview.registrations.filter((r) => r.email === email);
 

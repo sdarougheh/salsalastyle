@@ -14,7 +14,7 @@ noindex: true
 <p>
 We've registered both of you for the Beginners class (<span id="seasonName">{{ site.season.name }}</span>), with
 {{ fd.percent }}% off each<span id="vatPrices"> — <strong>{{ per_person_young }} DKK</strong> per person under 30,
-<strong>{{ per_person }} DKK</strong> per person 30+ (incl. VAT)</span>.
+<strong>{{ per_person }} DKK</strong> per person 30+</span>.
 </p>
 
 <div class="pair-total" id="pairTotalBox" hidden>
