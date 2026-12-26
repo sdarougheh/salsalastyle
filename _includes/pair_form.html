@@ -180,6 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const params = new URLSearchParams({ amount: String(data.amount || PAIR_AMOUNT) });
                         if (data.pairId) params.set('ref', data.pairId);
                         if (data.gift) params.set('gift', '1');
+                        if (data.payNow === false) params.set('pay', 'later');   // someone is 30+: pay from 1 January
                         if (data.exVat) params.set('exvat', '1');{% if include.presale %}
                         params.set('s', {{ include.presale | jsonify }});{% endif %}
                         window.location.href = '/success_friend.html?' + params.toString();

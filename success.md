@@ -30,8 +30,8 @@ Please MobilePay the total to Box {{ site.mobilepay.classes.box }}
 </p>
 {% endcapture %}
 {%- comment -%}
-A Beginners-only sign-up pays straight away (?pay=now from the form); every
-other sign-up waits for the payment window.
+A Beginners-only sign-up by someone under 30 pays straight away (?pay=now from
+the form); every other sign-up waits for the payment window.
 {%- endcomment -%}
 <div id="payNowBox" hidden>
 <p class="payment-now-note">

@@ -46,7 +46,16 @@ Box {{ site.mobilepay.classes.box }} (<a href="{{ site.mobilepay.classes.url }}"
 Please don't pay separately: the pair price only applies when the two of you are paid for together.
 </p>
 {% endcapture %}
+{%- comment -%}
+A pair of under-30s pays straight away. If either is 30+ the form sends
+?pay=later and the pair waits for the payment window, like the other classes.
+{%- endcomment -%}
+<div id="payNowBox">
 {{ pay }}
+</div>
+<div id="payLaterBox" hidden>
+{% include payment_window.html pay=pay %}
+</div>
 
 <p id="pairRef" class="pair-ref" style="display:none">
   Please write this reference in the MobilePay comment: <strong id="pairRefValue"></strong>
@@ -57,6 +66,10 @@ Please don't pay separately: the pair price only applies when the two of you are
 // your payment to the two of you in one go.
 (function () {
   var q = new URLSearchParams(window.location.search);
+  if (q.get('pay') === 'later') {
+    document.getElementById('payNowBox').hidden = true;
+    document.getElementById('payLaterBox').hidden = false;
+  }
   // ?s=<season>: signed up through a hidden presale page for a later season
   // (site.presale in _config.yml), so name that season and its dated card.
   var PRESALE = {{ site.presale | jsonify }};
