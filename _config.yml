@@ -15,8 +15,10 @@ collections:
     output: true
     permalink: /events/:name/
 
-# Default social-share image for pages that don't set their own.
-og_image: "/assets/images/logo.png"
+# Default social-share image for pages that don't set their own. 240x240 on
+# purpose: WhatsApp shows a picture of 300 px or wider as a large one, and
+# Facebook needs at least 200 px. This keeps the logo a small thumbnail.
+og_image: "/assets/images/logo-share.png"
 
 # Exclude legacy / working files from the build
 exclude:
