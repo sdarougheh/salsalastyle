@@ -491,23 +491,12 @@ function GiftLanding() {
     className: "gift-proof",
     id: "class"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "beginner-wide gift-proof-grid"
-  }, /*#__PURE__*/React.createElement("figure", {
-    className: "gift-proof-video"
-  }, /*#__PURE__*/React.createElement("video", {
-    controls: true,
-    muted: true,
-    playsInline: true,
-    preload: "none",
-    poster: "/assets/video/intro-to-salsa-class.jpg"
-  }, /*#__PURE__*/React.createElement("source", {
-    src: "/assets/video/intro-to-salsa-class.mp4",
-    type: "video/mp4"
-  })), /*#__PURE__*/React.createElement("figcaption", null, "15 seconds from one of our classes.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
+    className: "beginner-wide"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h2", {
     className: "beginner-h2"
-  }, "This is what you\u2019ll be doing"), /*#__PURE__*/React.createElement("p", {
+  }, "You start from the very first step"), /*#__PURE__*/React.createElement("p", {
     className: "gift-card-text"
-  }, "A moment from one of our classes at DWM Studios. The beginners course is taught by Saman and Nuria and starts from the very first step."), review && /*#__PURE__*/React.createElement("blockquote", {
+  }, "The beginners course is at DWM Studios and is taught by Saman and Nuria."), review && /*#__PURE__*/React.createElement("blockquote", {
     className: "gift-review"
   }, /*#__PURE__*/React.createElement("span", {
     className: "reviews-stars",
@@ -529,7 +518,7 @@ function GiftLanding() {
     variant: "ghost",
     target: "_blank",
     arrow: false
-  }, "More videos on Instagram"))))), /*#__PURE__*/React.createElement("section", {
+  }, "See our classes on Instagram"))))), /*#__PURE__*/React.createElement("section", {
     className: "beginner-steps gift-how",
     id: "how"
   }, /*#__PURE__*/React.createElement("div", {

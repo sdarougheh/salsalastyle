@@ -16,9 +16,6 @@ hero_note: "Name and email, one minute. No partner needed."
 eyebrow: "For complete beginners"
 tagline: "Never danced salsa? Start here."
 price_line: "50 DKK for the whole evening"
-video: "/assets/video/intro-to-salsa-class.mp4"
-video_poster: "/assets/video/intro-to-salsa-class.jpg"
-video_caption: "15 seconds from one of our classes."
 # Plain-text version used for the downloadable calendar invite (.ics):
 calendar_description: |
   Never danced salsa? This evening is for you. In two hours (with a break) we take you from zero to dancing: the basic step, your first turns, and how to lead and follow. You do not need a partner or any experience. We rotate partners during the class, so you dance with everyone.

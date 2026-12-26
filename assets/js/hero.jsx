@@ -432,18 +432,11 @@ function GiftLanding() {
       </header>
 
       <section className="gift-proof" id="class">
-        <div className="beginner-wide gift-proof-grid">
-          <figure className="gift-proof-video">
-            <video controls muted playsInline preload="none" poster="/assets/video/intro-to-salsa-class.jpg">
-              <source src="/assets/video/intro-to-salsa-class.mp4" type="video/mp4" />
-            </video>
-            <figcaption>15 seconds from one of our classes.</figcaption>
-          </figure>
+        <div className="beginner-wide">
           <div>
-            <h2 className="beginner-h2">This is what you’ll be doing</h2>
+            <h2 className="beginner-h2">You start from the very first step</h2>
             <p className="gift-card-text">
-              A moment from one of our classes at DWM Studios. The beginners course is taught by
-              Saman and Nuria and starts from the very first step.
+              The beginners course is at DWM Studios and is taught by Saman and Nuria.
             </p>
             {review && (
               <blockquote className="gift-review">
@@ -459,7 +452,7 @@ function GiftLanding() {
             )}
             <div className="hero-cta-row">
               <Button href={GIVE} variant="primary">Give the course</Button>
-              <Button href={instagram} variant="ghost" target="_blank" arrow={false}>More videos on Instagram</Button>
+              <Button href={instagram} variant="ghost" target="_blank" arrow={false}>See our classes on Instagram</Button>
             </div>
           </div>
         </div>
