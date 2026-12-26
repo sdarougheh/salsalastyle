@@ -70,7 +70,7 @@ PAIR_LAST_DAYS = ""
 EVENT_CAPACITY = "24"
 # A different limit for one event, or a limit for a class: code=number,
 # comma-separated, e.g. "intro-to-salsa-2026-12-30=40" for a bigger studio.
-COURSE_CAPACITY = "intro-to-salsa-2026-12-30=32"
+COURSE_CAPACITY = "intro-to-salsa-2026-12-30=31"
 # Courses of a LATER season that may be booked already (by alias, like the
 # current season's). spring-2027-beginners: a hidden With a Friend gift link,
 # 18 Dec 2026. Not linked from the site; nothing else sells spring yet.
