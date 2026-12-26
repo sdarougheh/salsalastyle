@@ -12,7 +12,7 @@ register_url: "/registration_workshop"
 info_url: "https://www.facebook.com/events/1191814040021294/"
 # Sign-up goes offline here so the price can change to the 2027 (VAT) price on
 # 1 January. Remove or move this line once the new price is in.
-signup_closes: "2026-12-31T15:00:00+01:00"
+signup_closes: "2026-12-31T22:00:00+01:00"
 signup_closed_note: "Sign-up reopens on 1 January."
 # Plain-text version used for the downloadable calendar invite (.ics):
 calendar_description: |
