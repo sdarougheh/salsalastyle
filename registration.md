@@ -15,17 +15,21 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.class-option').forEach(function(option) {
         const box = option.querySelector('input[name="class"]');
         const role = option.querySelector('.class-role');
+        const pills = role.querySelectorAll('input');
+        function clearError() { pills.forEach(function(p) { p.setCustomValidity(''); }); }
         function sync() {
-            role.hidden = !box.checked;
-            role.required = box.checked;
-            if (!box.checked) role.value = '';
-            role.setCustomValidity('');   // a hidden, still-invalid picker would block submit
+            option.classList.toggle('is-on', box.checked);
+            role.disabled = !box.checked;   // a disabled picker is not validated
+            if (!box.checked) pills.forEach(function(p) { p.checked = false; });
+            clearError();
         }
         box.addEventListener('change', sync);
-        // The browser's own "Please select an item in the list" says nothing
-        // about what is missing.
-        role.addEventListener('invalid', function() { role.setCustomValidity('Please select lead/follow'); });
-        role.addEventListener('change', function() { role.setCustomValidity(''); });
+        pills.forEach(function(p) {
+            p.addEventListener('invalid', function() { p.setCustomValidity('Please select lead/follow'); });
+            p.addEventListener('change', clearError);
+        });
+        // The browser's back button brings ticks back without a change event.
+        window.addEventListener('pageshow', sync);
         sync();
     });
 
@@ -33,7 +37,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const roles = {};
         document.querySelectorAll('.class-option').forEach(function(option) {
             const box = option.querySelector('input[name="class"]');
-            if (box.checked) roles[box.value] = option.querySelector('.class-role').value;
+            const picked = option.querySelector('.class-role input:checked');
+            if (box.checked) roles[box.value] = picked ? picked.value : '';
         });
         return roles;
     }
@@ -69,6 +74,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Validate at least one class selected
         if (selectedClasses.length === 0) {
             classError.style.display = 'block';
+            classError.scrollIntoView({ block: 'center' });
             return;
         }
         
@@ -271,43 +277,76 @@ document.addEventListener('DOMContentLoaded', function() {
         {% include person_fields.html %}
 
         <div class="form-group">
-            <label>Which classes, and do you lead or follow in each? (you can select multiple, but don't need to register again for classes you already registered for earlier.) *</label>
-            <div class="checkbox-list">
-                <div class="class-option" data-short="Intermediate 1">
-                    <label><input type="checkbox" name="class" value="Intermediate 1 New Year 2027"> Intermediate 1 - Wednesday 19:00</label>
-                    <select class="class-role" aria-label="Lead or follow in Intermediate 1" hidden>
-                        <option value="">Lead or follow?</option>
-                        <option value="Lead">Lead</option>
-                        <option value="Follow">Follow</option>
-                        <option value="Either">Either</option>
-                    </select>
+            <label id="classesLabel">Which classes would you like? *</label>
+            <p class="pick-hint">Choose one or more. Leave out classes you have already signed up for.</p>
+            <div class="pick-list" role="group" aria-labelledby="classesLabel">
+                <div class="class-option pick" data-short="Intermediate 1">
+                    <label class="pick-head">
+                        <input type="checkbox" name="class" value="Intermediate 1 New Year 2027">
+                        <span class="pick-text"><span class="pick-name">Intermediate 1</span> <span class="pick-when">Wednesday 19:00</span></span>
+                        <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                    <div class="pick-more"><div>
+                        <fieldset class="class-role" disabled>
+                            <legend>Do you lead or follow<span class="sr-only"> in Intermediate 1</span>?</legend>
+                            <div class="role-pills">
+                                <label><input type="radio" name="role-intermediate-1" value="Lead" required> Lead</label>
+                                <label><input type="radio" name="role-intermediate-1" value="Follow" required> Follow</label>
+                                <label><input type="radio" name="role-intermediate-1" value="Either" required> Either</label>
+                            </div>
+                        </fieldset>
+                    </div></div>
                 </div>
-                <div class="class-option" data-short="Intermediate 2">
-                    <label><input type="checkbox" name="class" value="Intermediate 2 New Year 2027"> Intermediate 2 - Wednesday 20:00</label>
-                    <select class="class-role" aria-label="Lead or follow in Intermediate 2" hidden>
-                        <option value="">Lead or follow?</option>
-                        <option value="Lead">Lead</option>
-                        <option value="Follow">Follow</option>
-                        <option value="Either">Either</option>
-                    </select>
+                <div class="class-option pick" data-short="Intermediate 2">
+                    <label class="pick-head">
+                        <input type="checkbox" name="class" value="Intermediate 2 New Year 2027">
+                        <span class="pick-text"><span class="pick-name">Intermediate 2</span> <span class="pick-when">Wednesday 20:00</span></span>
+                        <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                    <div class="pick-more"><div>
+                        <fieldset class="class-role" disabled>
+                            <legend>Do you lead or follow<span class="sr-only"> in Intermediate 2</span>?</legend>
+                            <div class="role-pills">
+                                <label><input type="radio" name="role-intermediate-2" value="Lead" required> Lead</label>
+                                <label><input type="radio" name="role-intermediate-2" value="Follow" required> Follow</label>
+                                <label><input type="radio" name="role-intermediate-2" value="Either" required> Either</label>
+                            </div>
+                        </fieldset>
+                    </div></div>
                 </div>
-                <div class="class-option" data-short="Beginners">
-                    <label><input type="checkbox" name="class" value="Beginners New Year 2027"> Beginners - Thursday 19:00</label>
-                    <select class="class-role" aria-label="Lead or follow in Beginners" hidden>
-                        <option value="">Lead or follow?</option>
-                        <option value="Lead">Lead</option>
-                        <option value="Follow">Follow</option>
-                        <option value="Either">Either</option>
-                    </select>
+                <div class="class-option pick" data-short="Beginners">
+                    <label class="pick-head">
+                        <input type="checkbox" name="class" value="Beginners New Year 2027">
+                        <span class="pick-text"><span class="pick-name">Beginners</span> <span class="pick-when">Thursday 19:00</span></span>
+                        <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                    <div class="pick-more"><div>
+                        <fieldset class="class-role" disabled>
+                            <legend>Do you lead or follow<span class="sr-only"> in Beginners</span>?</legend>
+                            <div class="role-pills">
+                                <label><input type="radio" name="role-beginners" value="Lead" required> Lead</label>
+                                <label><input type="radio" name="role-beginners" value="Follow" required> Follow</label>
+                                <label><input type="radio" name="role-beginners" value="Either" required> Either</label>
+                            </div>
+                        </fieldset>
+                    </div></div>
                 </div>
-                <div class="class-option" data-short="Improver">
-                    <label><input type="checkbox" name="class" value="Improver New Year 2027"> Improver - Thursday 20:00</label>
-                    <select class="class-role" aria-label="Lead or follow in Improver" hidden>
-                        <option value="">Lead or follow?</option>
-                        <option value="Lead">Lead</option>
-                        <option value="Follow">Follow</option>
-                        <option value="Either">Either</option>
-                    </select>
+                <div class="class-option pick" data-short="Improver">
+                    <label class="pick-head">
+                        <input type="checkbox" name="class" value="Improver New Year 2027">
+                        <span class="pick-text"><span class="pick-name">Improver</span> <span class="pick-when">Thursday 20:00</span></span>
+                        <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                    <div class="pick-more"><div>
+                        <fieldset class="class-role" disabled>
+                            <legend>Do you lead or follow<span class="sr-only"> in Improver</span>?</legend>
+                            <div class="role-pills">
+                                <label><input type="radio" name="role-improver" value="Lead" required> Lead</label>
+                                <label><input type="radio" name="role-improver" value="Follow" required> Follow</label>
+                                <label><input type="radio" name="role-improver" value="Either" required> Either</label>
+                            </div>
+                        </fieldset>
+                    </div></div>
                 </div>
             </div>
             <div id="classError" class="field-error">Please select at least one class</div>

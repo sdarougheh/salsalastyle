@@ -8,6 +8,18 @@ lede: "Sign up for our upcoming salsa workshops in Copenhagen."
 document.addEventListener('DOMContentLoaded', function() {
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
     
+    // Chosen cards turn green. Also on pageshow: the browser's back button
+    // brings the ticks back without a change event.
+    const boxes = document.querySelectorAll('.pick input[name="class"]');
+    function sync() { boxes.forEach(function(box) { box.closest('.pick').classList.toggle('is-on', box.checked); }); }
+    boxes.forEach(function(box) { box.addEventListener('change', sync); });
+    window.addEventListener('pageshow', sync);
+    const roles = document.querySelectorAll('input[name="role"]');
+    roles.forEach(function(r) {
+        r.addEventListener('invalid', function() { r.setCustomValidity('Please select lead/follow'); });
+        r.addEventListener('change', function() { roles.forEach(function(x) { x.setCustomValidity(''); }); });
+    });
+
     document.getElementById('registrationForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -26,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Validate at least one class selected
         if (selectedClasses.length === 0) {
             classError.style.display = 'block';
+            classError.scrollIntoView({ block: 'center' });
             return;
         }
         
@@ -44,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ...person,
                     classes: selectedClasses,
                     waitlist: Array.from(classCheckboxes).filter(cb => cb.dataset.waiting).map(cb => cb.value),
-                    role: document.getElementById('role').value,
+                    role: document.querySelector('input[name="role"]:checked').value,
                     comments: document.getElementById('comments').value,
                     recaptchaToken: token
                 };
@@ -79,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             window.dataLayer.push({
                                 event: 'registration_workshop_submit',
                                 classes: selectedClasses,
-                                role: document.getElementById('role').value,
+                                role: document.querySelector('input[name="role"]:checked').value,
                                 young_student: person.young === 'Yes'
                             });
                         } catch (e) { /* analytics push must not block redirect */ }
@@ -124,8 +137,8 @@ document.addEventListener('DOMContentLoaded', function() {
         {% include person_fields.html %}
 
         <div class="form-group">
-            <label>Which classes? (select all that apply) *</label>
-            <div class="checkbox-list">
+            <label id="classesLabel">Which would you like to join? *</label>
+            <div class="pick-list" role="group" aria-labelledby="classesLabel">
   {%- assign NL = "
 " -%}
   {%- assign today = site.time | date: "%Y-%m-%d" -%}
@@ -134,11 +147,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 {%- capture wsdesc -%}{{ workshop.calendar_description | default: workshop.lede }}{%- endcapture -%}
                 {%- assign wsdesc = wsdesc | replace: NL, "[br]" -%}
                 <div class="ws-option" data-ws-date="{{ wsdate }}" data-ws-end="{{ workshop.end }}"{% if workshop.signup_closes %} data-ws-closes="{{ workshop.signup_closes }}"{% endif %}>
-                  <div class="ws-option-head">
-                    <span class="ws-option-title">{{ workshop.title }} ({{ workshop.date | date: "%Y-%m-%d" }}){% if workshop.register_url %} — <a href="{{ workshop.url }}">details</a>{% endif %}</span>
-                    <button type="button" class="cal-btn ws-cal" data-addcal aria-label="Add {{ workshop.title }} to calendar">
-                      <span class="ws-cal-text">Add to calendar</span><span class="cal-emoji" role="img" aria-hidden="true">📅</span>
-                    </button>
+                  {%- capture wswhen -%}{{ workshop.date | date: "%A %-d %B" }}, <span style="white-space:nowrap">{{ workshop.start }}–{{ workshop.end }}</span>{%- endcapture -%}
+                  {% if workshop.signup_options %}{% for opt in workshop.signup_options %}
+                  <div class="pick">
+                    <label class="pick-head">
+                      <input type="checkbox" name="class" value="{{ opt.value }}">
+                      <span class="pick-text"><span class="pick-name">{{ opt.label }}</span> <span class="pick-when">{{ workshop.title }}, {{ wswhen }}</span> <span class="ws-choice"></span></span>
+                      <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                  </div>
+                  {% endfor %}{% else %}
+                  <div class="pick">
+                    <label class="pick-head">
+                      <input type="checkbox" name="class" value="{{ workshop.title }}">
+                      <span class="pick-text"><span class="pick-name">{{ workshop.title }}</span> <span class="pick-when">{{ wswhen }}</span> <span class="ws-choice"></span></span>
+                      <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                    </label>
+                  </div>
+                  {% endif %}
+                  <div class="ws-links">
+                    {% if workshop.register_url %}<a href="{{ workshop.url }}">See details</a>{% endif %}
+                    <button type="button" class="ws-cal" data-addcal aria-label="Add {{ workshop.title }} to calendar">Add to calendar</button>
                     <script type="application/json" class="addcal-config">
                     {
                       "name": {{ workshop.calendar_title | default: workshop.title | jsonify }},
@@ -153,13 +182,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     </script>
                   </div>
-                  <div class="ws-option-choices">
-                    {% if workshop.signup_options %}{% for opt in workshop.signup_options %}
-                    <label><input type="checkbox" name="class" value="{{ opt.value }}"> <span class="ws-choice">{{ opt.label }}</span></label>
-                    {% endfor %}{% else %}
-                    <label><input type="checkbox" name="class" value="{{ workshop.title }}"> <span class="ws-choice">Sign me up</span></label>
-                    {% endif %}
-                  </div>
                 </div>
   {% endif %}{% endunless %}{% endfor %}
             </div>
@@ -168,15 +190,14 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
         
         <div class="form-group">
-            <label for="role">Dancing role *</label>
-            <select id="role" name="role" required
-                    oninvalid="this.setCustomValidity('Please select lead/follow')"
-                    onchange="this.setCustomValidity('')">
-                <option value="">-- Select a role --</option>
-                <option value="Lead">Lead</option>
-                <option value="Follow">Follow</option>
-                <option value="Either">Either role</option>
-            </select>
+            <fieldset class="class-role">
+                <legend>Do you lead or follow? *</legend>
+                <div class="role-pills">
+                    <label><input type="radio" name="role" value="Lead" required> Lead</label>
+                    <label><input type="radio" name="role" value="Follow" required> Follow</label>
+                    <label><input type="radio" name="role" value="Either" required> Either</label>
+                </div>
+            </fieldset>
         </div>
         
         <div class="form-group">
@@ -200,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // the event pages do. Without this a workshop keeps showing
 // up as bookable for every day between its date and the next deploy.
 (function () {
-  const list = document.querySelector('.checkbox-list');
+  const list = document.querySelector('.pick-list');
   if (!list) return;
 
   list.querySelectorAll('.ws-option[data-ws-date]').forEach(function (row) {
@@ -218,9 +239,8 @@ document.addEventListener('DOMContentLoaded', function() {
       var text = box.parentNode.querySelector('.ws-choice');
       var spots = box.parentNode.querySelector('.spots-left');
       if (spots) spots.remove();
-      if (!text.dataset.text) text.dataset.text = text.textContent;
       if (on) box.dataset.waiting = '1'; else delete box.dataset.waiting;
-      text.textContent = on ? 'Fully booked. Put me on the waiting list (free, you pay nothing yet)' : text.dataset.text;
+      text.textContent = on ? 'Fully booked. Tap to join the waiting list (free, you pay nothing yet)' : '';
     });
   };
 
@@ -235,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function() {
           var note = document.createElement('span');
           note.className = 'spots-left';
           note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
-          box.parentNode.appendChild(note);
+          box.parentNode.querySelector('.pick-text').appendChild(note);
         }
       });
       SLSWaiting(d.full, true);
