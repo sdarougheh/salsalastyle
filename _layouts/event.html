@@ -28,7 +28,7 @@
       "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
       "eventStatus": "https://schema.org/EventScheduled",
       "description": {{ page.lede | default: page.calendar_description | strip_newlines | jsonify }},
-      "image": "{{ page.image | default: site.og_image | prepend: site.url }}",
+      "image": "{{ page.image | default: '/assets/images/logo.png' | prepend: site.url }}",
       "url": "{{ page.url | prepend: site.url }}",
       "location": {
         "@type": "Place",

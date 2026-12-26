@@ -19,6 +19,8 @@
   <meta property="og:description" content="{{ meta_desc | strip_html | strip_newlines | truncate: 200 }}">
   <meta property="og:url" content="{{ page.url | replace:'index.html','' | prepend: site.url }}">
   {% if og_img %}<meta property="og:image" content="{{ og_img | prepend: site.url }}">{% endif %}
+  {% unless page.image %}<meta property="og:image:width" content="240">
+  <meta property="og:image:height" content="240">{% endunless %}
   {% comment %}Large banner when a page sets its own image; small thumbnail for the default logo.{% endcomment %}
   <meta name="twitter:card" content="{% if page.image %}summary_large_image{% else %}summary{% endif %}">
   <meta name="twitter:title" content="{% if page.title %}{{ page.title }}{% else %}{{ site.title }}{% endif %}">
