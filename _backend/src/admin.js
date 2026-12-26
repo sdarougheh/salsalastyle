@@ -43,6 +43,8 @@ const REG_SELECT = `
   SELECT r.registration_id, r.registered_at, r.role, r.is_young, r.form, r.status, r.referral,
          r.amount_due_dkk, r.comments, r.posted_label, r.pair_id, r.discount_label,
          pr.external_ref AS pair_ref,
+         (SELECT x.event || COALESCE(': ' || x.reason, '') FROM email_rejection x
+          WHERE x.email = lower(e.email) AND x.resolved_at IS NULL ORDER BY x.event_at DESC LIMIT 1) AS mail_rejected,
          c.code AS course_code, c.label AS course_label, s.code AS season_code,
          p.pseudonym, i.full_name, i.date_of_birth, e.email,
          COALESCE((SELECT SUM(a.amount_dkk) FROM payment_allocation a WHERE a.registration_id = r.registration_id), 0) AS paid_dkk
@@ -102,6 +104,8 @@ async function overview(env, url) {
       .all()
   ).results;
 
+  const rejectionCheck = await db.prepare(`SELECT checked_at, last_error FROM email_rejection_check WHERE id = 1`).first();
+
   // Refer a friend: everything for this season, owed first. The VAT part is
   // only relevant when the inviting student pays the 30+ price (25% VAT incl.).
   const referrals = (
@@ -142,7 +146,7 @@ async function overview(env, url) {
     ).results;
   } catch (e) { inviteClicks = []; }
 
-  return { season, seasons, courses, registrations, outbox, recentMail, referrals, inviteClicks, // The local admin cannot see the public Worker's secrets, so it only knows
+  return { season, seasons, courses, registrations, outbox, recentMail, rejectionCheck, referrals, inviteClicks, // The local admin cannot see the public Worker's secrets, so it only knows
     // whether mail has ever gone out.
     emailEnabled: env.BREVO_API_KEY !== undefined ? true : recentMail.some((m) => m.sent_at) ? true : false };
 }

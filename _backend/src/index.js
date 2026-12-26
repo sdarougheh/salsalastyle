@@ -8,12 +8,13 @@
 //   GET  /v1/full              which classes/workshops are fully booked, for the forms
 //   POST /v1/lookup            is this email known? { known, askDetails } for the forms
 //   GET  /health               liveness check
-//   cron                       send queued mail; queue "payment is open"
+//   cron                       send queued mail; read rejections back from Brevo; queue "payment is open"
 //                              reminders once the payment window starts
 
 import { corsHeaders, json, readJson, HttpError, copenhagenToday } from "./util.js";
 import { fullCourses, handleRegistration, inviteInfo, lookupEmail, offerInfo } from "./registrations.js";
 import { handleCalendar } from "./calendar.js";
+import { checkRejections } from "./rejections.js";
 import { groupPaymentReminders, paymentOpenEmail, sendQueued } from "./email.js";
 
 export default {
@@ -87,7 +88,8 @@ export default {
 export async function runCron(env) {
   const queued = await queuePaymentOpenReminders(env);
   const sent = await sendQueued(env);
-  return { queued, ...sent };
+  const checked = await checkRejections(env);
+  return { queued, ...sent, ...checked };
 }
 
 // From PAYMENT_OPENS on (and not before 09:00 Copenhagen time), everyone in

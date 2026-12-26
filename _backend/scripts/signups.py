@@ -114,8 +114,26 @@ def main():
                 due = p["amount_due_dkk"]
                 money = "" if due is None or p["status"] == "waitlist" else (f"paid {p['paid']:.0f}/{due:.0f}" if p["paid"] else f"owes {due:.0f}")
                 print(f"  {p['registered_at'][:10]}  {p['full_name']:<30} {', '.join(flags):<22} {money}")
+    rejections()
     referrals()
     print()
+
+
+def rejections():
+    """People whose current address rejected our mail (src/rejections.js)."""
+    check = d1("SELECT checked_at, last_error FROM email_rejection_check WHERE id = 1")
+    rows = d1("""
+        SELECT i.full_name, x.email, x.subject, x.event, x.reason, x.event_at
+        FROM email_rejection x
+        JOIN person_email e ON lower(e.email) = x.email AND e.is_primary = 1
+        LEFT JOIN person_identity i ON i.person_id = e.person_id
+        WHERE x.resolved_at IS NULL ORDER BY x.event_at DESC""")
+    c = check[0] if check else {"checked_at": None, "last_error": None}
+    print(f"\nRejected emails: {len(rows) or 'none'}  (Brevo last checked {c['checked_at'] or 'never'} UTC)")
+    if c["last_error"]:
+        print(f"  WARNING, the check is failing: {c['last_error']}")
+    for r in rows:
+        print(f"  {r['event_at'][:16]}  {r['full_name'] or '?'} <{r['email']}>  {r['event']}: {r['reason'] or '-'}  ({r['subject']})")
 
 
 def referrals():

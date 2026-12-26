@@ -18,6 +18,8 @@ POST /v1/lookup          forms: is this email known? yes/no only (repeat custome
 GET  /health
 cron */5                 send queued mail; from PAYMENT_OPENS, queue one
                          "payment is open" reminder per person still owing
+                         also reads Brevo's log for rejected mail (src/rejections.js): one alert
+                         to ALERT_EMAIL, "email rejected" in admin and in scripts/signups.py
 ```
 
 ## The admin page: on this Mac only

@@ -142,6 +142,7 @@
     live.filter(billed).forEach(function (r) { due += r.amount_due_dkk || 0; paid += r.paid_dkk || 0; });
     $("status").innerHTML = live.length + " registrations · " + money(paid) + " paid of " + money(due) +
       " · mail: " + (d.outbox.queued || 0) + " queued" + (d.emailEnabled ? "" : " (sending not set up yet)") +
+      (d.rejectionCheck && d.rejectionCheck.last_error ? " · rejection check failing" : "") +
       (d.outbox.failing ? ' · <span class="error">' + d.outbox.failing + " failing</span>" : "");
 
     $("courses").innerHTML = d.courses.map(function (c) {
@@ -173,7 +174,7 @@
       var hay = [r.full_name, r.email, r.course_label, r.posted_label, r.pair_ref].join(" ").toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var key = r.email || r.pseudonym;
-      (byPerson[key] = byPerson[key] || { name: r.full_name, email: r.email, young: r.is_young, dob: r.date_of_birth, regs: [] }).regs.push(r);
+      (byPerson[key] = byPerson[key] || { name: r.full_name, email: r.email, young: r.is_young, dob: r.date_of_birth, rejected: r.mail_rejected, regs: [] }).regs.push(r);
     });
 
     $("people").innerHTML = Object.keys(byPerson).map(function (k) {
@@ -209,6 +210,7 @@
       }).join("");
       var payBtn = unpaidIds.length ? '<button class="primary" data-pay="' + unpaidIds.join(",") + '">Mark paid · ' + money(owed) + "</button>" : "";
       return '<div class="card person"><div class="person-head"><div><strong>' + esc(p.name) + '</strong> <span class="muted">' + esc(p.email) + "</span>" +
+        (p.rejected ? ' <span class="tag unmatched" title="' + esc(p.rejected) + '">email rejected</span>' : "") +
         (p.young ? ' <span class="tag">under 30' + (p.dob ? "" : ", no DOB") + "</span>" : "") +
         (pairRef ? ' <span class="tag">pair ' + esc(pairRef) + "</span>" : "") + "</div>" + payBtn + "</div>" + rows + "</div>";
     }).join("") || '<p class="muted">Nobody matches.</p>';
