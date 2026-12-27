@@ -1,0 +1,31 @@
+{%- comment -%}
+The footer of every page that is not built by React. Same markup and classes as
+Footer in assets/js/sections.jsx, and the same texts (_data/copy.yml).
+{%- endcomment -%}
+{%- assign f = site.data.copy.footer -%}
+<footer class="footer">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <img src="{{ '/assets/images/logo.png' | relative_url }}" alt="">
+      <div class="footer-brand-text">
+        <div class="footer-brand-main">{{ f.brand_main }}</div>
+        <div class="footer-brand-sub">{{ f.brand_sub }}</div>
+      </div>
+    </div>
+    <div class="footer-cols">
+      {% for col in f.columns %}<div class="footer-col">
+        <div class="footer-col-title">{{ col.title }}</div>
+        {% for l in col.links %}<a href="{{ l.href }}">{{ l.label }}</a>
+        {% endfor %}
+      </div>
+      {% endfor %}<div class="footer-col">
+        <div class="footer-col-title">Follow</div>
+        <a href="{{ f.social.instagram }}">Instagram ↗</a>
+        <a href="{{ f.social.facebook }}">Facebook ↗</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div>{{ f.copyright }}</div>
+  </div>
+</footer>

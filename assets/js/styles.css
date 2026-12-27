@@ -16,20 +16,22 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; border: 0; background: transparent; color: inherit; }
 
 :root {
-  --bg: #FBF6EE;
+  /* The light palette and fonts of theme.jsx: change both together. The React
+     pages set them again from there; all other pages use these. */
+  --bg: #F6F1E7;
   --surface: #FFFFFF;
-  --ink: #1F1410;
-  --ink-soft: #5B4A42;
-  --line: #E8DDCB;
-  --accent: #E63946;
-  --accent-2: #F4A259;
+  --ink: #1B2420;
+  --ink-soft: #4E5E57;
+  --line: #D9D3C4;
+  --accent: #E05A2B;
+  --accent-2: #3F6E5E;
   --accent-ink: #FFFFFF;
-  --chip: #FFE8D6;
-  --hero-tint: linear-gradient(135deg, #FFB15C 0%, #E63946 60%, #7A1F22 100%);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-body: "Inter", system-ui, sans-serif;
-  --display-weight: 500;
-  --display-tracking: -0.02em;
+  --chip: #E1ECE6;
+  --hero-tint: linear-gradient(140deg, #F4A259 0%, #E05A2B 45%, #3F6E5E 100%);
+  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.035em;
   --display-italic: normal;
 
   --pad-x: clamp(24px, 5vw, 96px);

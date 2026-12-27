@@ -55,18 +55,7 @@
     }
     </script>
 
-    <header class="page-nav">
-      <a class="page-nav-brand" href="{{ '/' | relative_url }}">
-        <img src="{{ '/assets/images/logo.png' | relative_url }}" alt="">
-        <span>Salsa LA-Style</span>
-      </a>
-      <nav class="page-nav-links">
-        <a href="{{ '/' | relative_url }}">Home</a>
-        <a href="{{ '/#events' | relative_url }}">Events</a>
-        <a href="{{ '/about' | relative_url }}">About</a>
-        <a href="{{ '/registration' | relative_url }}">Register</a>
-      </nav>
-    </header>
+    {% include site_nav.html dark=page.hero %}
 
     {% if page.hero %}
     <!-- Opt-in hero (front matter `hero: true`): dark band with the facts and
@@ -194,15 +183,7 @@
       </div>
     </main>
 
-    <footer class="page-footer-simple">
-      <div>
-        <a href="{{ '/terms' | relative_url }}">Terms</a> ·
-        <a href="{{ '/privacy' | relative_url }}">Privacy</a> ·
-        <a href="{{ '/about' | relative_url }}">About</a> ·
-        <a href="{{ '/contact' | relative_url }}">Contact</a>
-      </div>
-      <div>© 2026 Salsa LA-Style Copenhagen</div>
-    </footer>
+    {% include site_footer.html %}
 
     <!-- Add-to-calendar routing (platform-aware, no dependency) -->
     <script src="{{ '/assets/js/addcal.js' | relative_url }}"></script>

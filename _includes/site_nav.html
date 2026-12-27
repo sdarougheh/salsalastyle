@@ -1,0 +1,39 @@
+{%- comment -%}
+The menu of every page that is not built by React. Same markup and classes as
+Nav in assets/js/nav.jsx, so both share the .nav rules in styles.css: change
+them together. On a phone these pages show the links themselves, because there
+is no hero with buttons to them. dark=true: on the dark band of an event page.
+{%- endcomment -%}
+{%- assign social = site.data.copy.footer.social -%}
+<header class="site-nav{% if include.dark %} is-dark{% endif %}">
+  <nav class="nav">
+    <a class="nav-logo" href="/">
+      <img src="{{ '/assets/images/logo.png' | relative_url }}" alt="">
+      <span class="nav-logo-text">
+        <span class="nav-logo-main">Salsa LA-Style</span>
+        <span class="nav-logo-sub">Copenhagen</span>
+      </span>
+    </a>
+    <div class="nav-links">
+      <a href="/#schedule">Classes</a>
+      <a href="/#events">Events</a>
+      <a href="/faq">FAQ</a>
+      <a href="/about">About</a>
+      <a href="/registration" class="nav-link-register">Register</a>
+    </div>
+    <div class="nav-socials">
+      <a class="nav-soc" href="{{ social.instagram }}" aria-label="Instagram" title="Instagram" target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+      </a>
+      <a class="nav-soc" href="{{ social.facebook }}" aria-label="Facebook" title="Facebook" target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.5 21v-8H16l.5-3H13.5V8.2c0-.9.3-1.5 1.6-1.5H17V4.1C16.5 4 15.5 4 14.5 4c-2.3 0-3.8 1.4-3.8 3.9V10H8v3h2.7v8h2.8z"/></svg>
+      </a>
+    </div>
+    <div class="nav-mobile-links">
+      <a href="/#schedule">Classes</a>
+      <a href="/#events">Events</a>
+      <a href="/about">About</a>
+      <a href="/registration">Register</a>
+    </div>
+  </nav>
+</header>
