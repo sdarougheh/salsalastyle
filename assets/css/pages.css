@@ -580,6 +580,17 @@ button[type="submit"]:disabled,
 @media (prefers-reduced-motion: reduce) { .pick, .pick * { animation: none !important; transition: none !important; } }
 .form-group .pick-hint { margin: 2px 0 0; font-size: 15px; color: var(--ink-soft); }
 .form-group > .class-role { padding: 0; }
+/* Beginners: optional, so lighter than the class cards (beginner_role.html). */
+.beginner-role[hidden] { display: none; }
+.pair-person > .beginner-role { padding: 0; margin-bottom: 6px; }
+.pair-person .beginner-role legend { padding: 0; font-size: 15px; font-weight: 600; letter-spacing: normal; text-transform: none; }
+.beginner-role p { margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.beginner-role .role-pills + p { margin: 10px 0 0; }
+.role-optional { font-weight: 400; color: var(--ink-soft); }
+.beginner-role .role-pills { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 640px) { .beginner-role .role-pills { grid-template-columns: repeat(4, 1fr); } }
+.beginner-role .role-pills label { position: relative; display: grid; place-items: center; box-sizing: border-box; margin: 0; padding: 0 12px; min-height: 44px; border: 2px solid #A9A28F; border-radius: 999px; background: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.beginner-role .role-pills label:has(input:checked) { background: #2B7A4B; border-color: #2B7A4B; color: #fff; }
 .pick .ws-choice { font-size: 15px; font-weight: 600; }
 .pick .ws-choice:not(:empty), .pick .spots-left { display: block; margin-top: 4px; }
 .ws-option { display: grid; gap: 8px; }

@@ -9,7 +9,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
     
     // Lead or follow is chosen per class: ticking a class reveals its own
-    // role picker, which is required while the class is ticked and cleared
+    // role picker, which is required (except for Beginners, where it is
+    // optional) while the class is ticked and cleared
     // when it is unticked (a hidden field is never `required`, which browsers
     // refuse to validate because they cannot focus it).
     document.querySelectorAll('.class-option').forEach(function(option) {
@@ -20,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
         function sync() {
             option.classList.toggle('is-on', box.checked);
             role.disabled = !box.checked;   // a disabled picker is not validated
-            if (!box.checked) pills.forEach(function(p) { p.checked = false; });
+            if (!box.checked) pills.forEach(function(p) { p.checked = p.defaultChecked; });   // back to none, or "Not sure yet"
             clearError();
         }
         box.addEventListener('change', sync);
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (values.every(function(v) { return v === values[0]; })) return values[0] || '';
         return Object.keys(roles).map(function(c) {
             const option = document.querySelector('input[name="class"][value="' + c + '"]').closest('.class-option');
-            return roles[c] + ' (' + option.dataset.short + ')';
+            return (roles[c] || 'No role') + ' (' + option.dataset.short + ')';
         }).join(', ');
     }
 
@@ -321,14 +322,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                     </label>
                     <div class="pick-more"><div>
-                        <fieldset class="class-role" disabled>
-                            <legend>Do you lead or follow<span class="sr-only"> in Beginners</span>?</legend>
-                            <div class="role-pills">
-                                <label><input type="radio" name="role-beginners" value="Lead" required> Lead</label>
-                                <label><input type="radio" name="role-beginners" value="Follow" required> Follow</label>
-                                <label><input type="radio" name="role-beginners" value="Either" required> Either</label>
-                            </div>
-                        </fieldset>
+                        {% include beginner_role.html name="role-beginners" legend="Lead or follow?" disabled=true %}
                     </div></div>
                 </div>
                 <div class="class-option pick" data-short="Improver">

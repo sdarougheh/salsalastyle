@@ -75,6 +75,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function submitLabel() { return giftBox.checked ? 'Give the course' : 'Register us both'; }
     function syncGift() {
         document.getElementById('giftNote').hidden = !giftBox.checked;
+        document.getElementById('role2').hidden = giftBox.checked;
         document.getElementById('giftCard').classList.toggle('is-on', giftBox.checked);
         document.getElementById('legend1').textContent = 'You';
         document.getElementById('legend2').textContent = giftBox.checked ? 'Who the gift is for' : 'Your friend';
@@ -102,14 +103,17 @@ document.addEventListener('DOMContentLoaded', function() {
         errorMessage.style.display = 'none';
         emailError.style.display = 'none';
 
-        // Dancing role is deliberately not asked. It is jargon a first-timer does
-        // not have, and we rotate partners in class anyway. The key is still sent
-        // so the payload shape matches the other registration forms.
+        // Lead or follow is optional (see beginner_role.html). For a gift we ask
+        // only the giver, who should not have to guess for the other person.
+        function roleOf(n) {
+            const picked = document.querySelector('input[name="role' + n + '"]:checked');
+            return picked && !(n === 2 && giftBox.checked) ? picked.value : '';
+        }
         const people = [1, 2].map(function (n) {
             return {
                 name:     document.getElementById('name' + n).value.trim(),
                 email:    document.getElementById('email' + n).value.trim(),
-                role:     '',
+                role:     roleOf(n),
                 young:    isYoung(n) ? 'Yes' : 'No',
                 amount:   priceFor(n) - inviteOff / 2,
                 dob:      document.getElementById('dob' + n).value,
@@ -321,6 +325,8 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
 
             {% include young_card.html n="1" title="I'm under 30" %}
+
+            {% include beginner_role.html name="role1" legend="Would you like to lead or follow?" %}
         </fieldset>
 
         <fieldset class="pair-person">
@@ -338,6 +344,8 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
 
             {% include young_card.html n="2" title="My friend is under 30" %}
+
+            {% include beginner_role.html name="role2" id="role2" legend="Would your friend like to lead or follow?" short=true %}
         </fieldset>
 
         <div class="form-group">

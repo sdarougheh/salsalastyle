@@ -1,0 +1,21 @@
+{%- comment -%}
+"Lead or follow?" for beginners: optional, only to give us
+a rough idea of the balance. First-timers do not know the words, so they are
+explained first. "Not sure yet" is preselected and sent as an empty role;
+"Either" means happy to dance both.
+  name    name of the radio buttons
+  legend  the question
+  short   true: no explanation (it already stands above, for the other person)
+  id      optional id for the fieldset
+{%- endcomment -%}
+<fieldset class="class-role beginner-role"{% if include.id %} id="{{ include.id }}"{% endif %}{% if include.disabled %} disabled{% endif %}>
+    <legend>{{ include.legend }} <span class="role-optional">(optional)</span></legend>
+    {% unless include.short %}<p>In salsa, one person leads (starts each move) and the other follows (feels the signal and completes the move). Anyone can do either; it isn't about gender.</p>{% endunless %}
+    <div class="role-pills">
+        <label><input type="radio" name="{{ include.name }}" value="Lead"> Lead</label>
+        <label><input type="radio" name="{{ include.name }}" value="Follow"> Follow</label>
+        <label><input type="radio" name="{{ include.name }}" value="Either"> Either</label>
+        <label><input type="radio" name="{{ include.name }}" value="" checked> Not sure yet</label>
+    </div>
+    {% unless include.short %}<p>No need to decide now, and you can change your mind at any time. It just gives us an idea of the group.</p>{% endunless %}
+</fieldset>

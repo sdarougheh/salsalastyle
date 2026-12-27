@@ -20,11 +20,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // The value must match what the sheet already uses for the beginners class.
     const BEGINNER_CLASS = {{ fd.class | jsonify }};
 
-    // Dancing role is deliberately not asked here. It is jargon a first-timer
-    // does not have, on a page that promises no experience is needed, and we
-    // sort roles out in class anyway. The field is still sent so the payload
-    // shape matches the normal registration form and the sheet stays aligned.
-    const ROLE = '';
+    // Lead or follow is optional here (see beginner_role.html): "Not sure yet"
+    // is preselected and sent as an empty role.
+    function chosenRole() {
+        const picked = document.querySelector('input[name="role"]:checked');
+        return picked ? picked.value : '';
+    }
 
     document.getElementById('registrationForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -45,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     form: 'beginner',
                     ...person,
                     classes: [BEGINNER_CLASS],
-                    role: ROLE,
+                    role: chosenRole(),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
@@ -207,6 +208,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <form id="registrationForm">
         {% include person_fields.html %}
+
+        <div class="form-group">
+            {% include beginner_role.html name="role" legend="Lead or follow?" %}
+        </div>
 
         <!-- Only shown to someone who came through a friend's invite link. -->
         <div class="form-group" id="inviteGroup" hidden>
