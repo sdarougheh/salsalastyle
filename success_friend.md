@@ -13,19 +13,14 @@ noindex: true
 
 <p>
 We've registered both of you for the Beginners class (<span id="seasonName">{{ site.season.name }}</span>), with
-{{ fd.percent }}% off each<span id="vatPrices"> — <strong>{{ per_person_young }} DKK</strong> per person under 30,
-<strong>{{ per_person }} DKK</strong> per person 30+</span>.
+{{ fd.percent }}% off each — <strong>{{ per_person_young }} DKK</strong> per person under 30,
+<strong>{{ per_person }} DKK</strong> per person 30+.
 </p>
 
 <div class="pair-total" id="pairTotalBox" hidden>
   <span>One payment for both of you</span>
   <strong id="pairTotalValue"></strong>
 </div>
-
-<p id="exVatNote" hidden>
-This price is without VAT: you are signing up before 1 January 2027, when we start charging VAT, so
-it is cheaper now for anyone 30 or over.
-</p>
 
 <div id="giftNote" class="gift-note" hidden>
   <svg class="gift-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8v13"/><path d="M12 8C10.5 4 6.5 3.5 6.5 6S10 8 12 8z"/><path d="M12 8c1.5-4 5.5-4.5 5.5-2S14 8 12 8z"/></svg>
@@ -79,10 +74,6 @@ A pair of under-30s pays straight away. If either is 30+ the form sends
     document.getElementById('giftCard').href = ps.card;
   }
   // The total depends on both people's ages, so the form passes it along.
-  if (q.get('exvat') === '1') {
-    document.getElementById('exVatNote').hidden = false;
-    document.getElementById('vatPrices').hidden = true;
-  }
   var amount = parseInt(q.get('amount'), 10);
   if (amount > 0) {
     document.getElementById('pairTotalValue').textContent = amount + ' DKK';
