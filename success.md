@@ -18,6 +18,8 @@ check your spam folder.
 
 <p>Your registration is only valid after payment.</p>
 
+<p class="person-status" id="waitNote" hidden>You're also on the waiting list for a class you chose. Please don't pay for that one yet: if a spot opens, we'll email you.</p>
+
 {% capture pay %}
 <p>
 Please MobilePay the total to Box {{ site.mobilepay.classes.box }}
@@ -50,6 +52,7 @@ To register for more courses, please return to <a href="/registration">registrat
     document.getElementById('payNowBox').hidden = false;
     document.getElementById('payLaterBox').hidden = true;
   }
+  if (q.get('waitlist')) document.getElementById('waitNote').hidden = false;
   var amount = parseInt(q.get('amount'), 10);
   if (amount > 0) {
     document.getElementById('totalValue').textContent = amount + ' DKK';

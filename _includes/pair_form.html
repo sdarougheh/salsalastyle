@@ -13,6 +13,7 @@ a hidden presale page passes a later season:
 {%- assign per_person = fd.base | times: keep | divided_by: 100 -%}
 {%- assign per_person_young = fd.base_young | times: keep | divided_by: 100 -%}
 
+{% include class_limits.html %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     {% if fd.last_day and ps == nil %}
@@ -72,7 +73,14 @@ document.addEventListener('DOMContentLoaded', function() {
     // "This is a gift (surprise)": you (the first box) give the course to the friend, who
     // then gets no confirmation mail. /gift links here with ?gift=1.
     const giftBox = document.getElementById('gift');
-    function submitLabel() { return giftBox.checked ? 'Give the course' : 'Register us both'; }
+    // Fewer than two free spots: the two of you join the waiting list together.
+    function waitNote() { return SLSLimits.pairNote(PAIR_CLASS); }
+    function submitLabel() { return waitNote() ? 'Join the waiting list' : giftBox.checked ? 'Give the course' : 'Register us both'; }
+    SLSLimits.onChange(function() {
+        SLSLimits.show(document.getElementById('waitNote'), waitNote());
+        const btn = document.getElementById('submitBtn');
+        if (!btn.disabled) btn.textContent = submitLabel();
+    });
     function syncGift() {
         document.getElementById('giftNote').hidden = !giftBox.checked;
         document.getElementById('role2').hidden = giftBox.checked;
@@ -141,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     type: 'pair',
                     gift: giftBox.checked,
                     classes: [PAIR_CLASS],
+                    waitlist: waitNote() ? [PAIR_CLASS] : [],
                     discount: '{{ fd.percent }}%',
                     amount: PAIR_AMOUNT,
                     currency: 'DKK',
@@ -160,8 +169,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(response => response.text())
                 .then(text => {
                     const data = JSON.parse(text);
+                    if (data.code === 'full' || data.code === 'spot_open') {
+                        // Changed while they were filling in the form.
+                        return SLSLimits.refresh().then(function() {
+                            const err = new Error(SLSLimits.changed(data));
+                            err.show = true;
+                            throw err;
+                        });
+                    }
                     if (data.result === 'success') {
                         submissionId = newId();
+                        // Only the waiting list: not a sign-up yet, so no conversion is counted.
+                        if ((data.waitlist || []).length) { window.location.href = '/waitlist.html?class=1'; return; }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -287,6 +306,9 @@ document.addEventListener('DOMContentLoaded', function() {
         person pays for the pair, straight after signing up.{% unless include.gift_only %}
         Signing up on your own instead? Use the <a href="/registration">normal registration form</a>.{% endunless %}
     </p>
+
+    <!-- Only shown while there is no room for two. -->
+    <div id="waitNote" class="wait-note" role="status" hidden><strong></strong><span></span></div>
 
     <div id="errorMessage" class="error">
         Something went wrong. Please try again.

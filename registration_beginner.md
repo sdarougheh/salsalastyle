@@ -12,6 +12,7 @@ lede: "Register for our Copenhagen beginners salsa class — no experience and n
 {%- assign taught = site.season.weeks | minus: site.season.exdates.size -%}
 {%- assign single = site.data.pricing | where_exp: "p", "p.pkg contains 'Single'" | first -%}
 
+{% include class_limits.html %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
@@ -26,6 +27,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const picked = document.querySelector('input[name="role"]:checked');
         return picked ? picked.value : '';
     }
+
+    // Full: the form joins the waiting list instead (class_limits.html).
+    function isWaiting() { return !!SLSLimits.note(BEGINNER_CLASS, chosenRole()); }
+    function submitLabel() { return isWaiting() ? 'Join the waiting list' : 'Register for the beginners class'; }
+    function syncWaiting() {
+        SLSLimits.show(document.getElementById('waitNote'), SLSLimits.note(BEGINNER_CLASS, chosenRole()));
+        const btn = document.getElementById('submitBtn');
+        if (!btn.disabled) btn.textContent = submitLabel();
+    }
+    SLSLimits.onChange(syncWaiting);
+    syncWaiting();
 
     document.getElementById('registrationForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -47,6 +59,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ...person,
                     classes: [BEGINNER_CLASS],
                     role: chosenRole(),
+                    waitlist: isWaiting() ? [BEGINNER_CLASS] : [],
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
                     invite: (document.getElementById('invite').value || '').trim().toUpperCase(),
@@ -62,9 +75,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(response => response.text())
                 .then(text => {
                     const data = JSON.parse(text);
+                    if (data.code === 'full' || data.code === 'spot_open') {
+                        // Changed while they were filling in the form.
+                        return SLSLimits.refresh().then(function() { throw { show: SLSLimits.changed(data) }; });
+                    }
                     if (data.result === 'success') {
                         SLSSignup.done();
                         if (data.offer) { try { localStorage.removeItem('sls_offer'); } catch (e) {} }
+                        // Only the waiting list: not a sign-up yet, so no conversion is counted.
+                        if ((data.waitlist || []).length) { window.location.href = 'waitlist.html?class=1'; return; }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
@@ -97,14 +116,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     errorMessage.style.display = 'block';
                     errorMessage.scrollIntoView({ block: 'center' });
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Register for the beginners class';
+                    submitBtn.textContent = submitLabel();
                 });
 
             }).catch(function(error) {
                 errorMessage.style.display = 'block';
                 console.error('Error:', error);
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Register for the beginners class';
+                submitBtn.textContent = submitLabel();
             });
         });
     });
@@ -195,6 +214,9 @@ document.addEventListener('DOMContentLoaded', function() {
             Beginners — Thursdays 19:00–20:00 ({{ site.season.name }}, {{ site.season.thursday_dates }})
         </div>
     </div>
+
+    <!-- Only shown while the class is full. -->
+    <div id="waitNote" class="wait-note" role="status" hidden><strong></strong><span></span></div>
 
     <!-- Only shown to someone who came through a personal offer link. -->
     <div id="offerNote" class="invite-note ok" style="margin: 0 0 16px" hidden>

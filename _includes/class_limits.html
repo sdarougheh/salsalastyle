@@ -1,0 +1,75 @@
+{%- comment -%}
+Class limits and the waiting list, for the class forms (registration.md,
+registration_beginner.md, pair_form.html). The rules live in the backend
+(_backend/src/capacity.js); GET /v1/full says who has to wait, and this turns
+that into the text and the button. Defines window.SLSLimits:
+
+  onChange(fn)         fn() runs once the answer is there, and after every refresh()
+  refresh()            asks again; a promise that never fails
+  note(label, role)    { title, text } if a sign-up for this class with this
+                       role ("Lead", "Follow", "Either", "") goes on the
+                       waiting list, else null
+  pairNote(label)      the same for With a Friend, which needs two places
+  full(label)          nobody can get a place right now
+  show(box, note)      fills and shows a .wait-note box, or hides it (null)
+  changed(data)        after a refused submit (code full / spot_open): the text to show
+
+If the check fails nobody is told anything, and the backend still refuses a
+sign-up there is no room for.
+{%- endcomment -%}
+<script>
+(function () {
+    var URL_FULL = {{ site.registration_endpoint | jsonify }}.replace(/\/v1\/registrations$/, '/v1/full');
+    var state = { full: [], left: {}, roles: {} };
+    var listeners = [];
+    var FREE = "it's free, you pay nothing yet, and we'll email you if a spot opens.";
+    var EITHER = ' Do you dance both roles? Choose "either" and you\'re in.';
+
+    function full(label) { return state.full.indexOf(label) >= 0; }
+
+    function note(label, role) {
+        if (full(label)) {
+            return { title: 'This class is full', text: "You can still join the waiting list. It's free, you pay nothing yet, and we'll email you if a spot opens." };
+        }
+        role = (role || '').toLowerCase();
+        var roles = state.roles[label] || {};
+        var why = roles[role];
+        if (!why) return null;
+        var other = role === 'lead' ? 'follow' : 'lead';
+        var join = 'Join the waiting list as a ' + role + ': ' + FREE;
+        if (why === 'gap') return { title: "We're waiting for more " + other + 's', text: join + EITHER };
+        // All places of this role are taken; the other role usually has some.
+        return { title: 'All ' + role + ' spots are taken',
+            text: join + (roles[other] ? EITHER : ' Can you also ' + other + '? There are still spots for ' + other + 's.') };
+    }
+
+    function pairNote(label) {
+        if (full(label)) return note(label, '');
+        if (state.left[label] !== 1) return null;
+        return { title: 'Only one spot left', text: "You need two, so join the waiting list together. It's free, you pay nothing yet, and we'll email you if there's room for both of you." };
+    }
+
+    function refresh() {
+        return fetch(URL_FULL)
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('full ' + r.status)); })
+            .then(function (d) { state = { full: d.full || [], left: d.left || {}, roles: d.roles || {} }; })
+            .catch(function () {})
+            .then(function () { listeners.forEach(function (fn) { fn(); }); });
+    }
+
+    window.SLSLimits = {
+        full: full, note: note, pairNote: pairNote, refresh: refresh,
+        onChange: function (fn) { listeners.push(fn); },
+        show: function (box, n) {
+            box.hidden = !n;
+            box.querySelector('strong').textContent = n ? n.title : '';
+            box.querySelector('span').textContent = n ? n.text : '';
+        },
+        changed: function (data) {
+            return data.code === 'spot_open' ? data.error
+                : "Sorry, there's no free spot for you any more. You can join the waiting list instead: press the button again.";
+        }
+    };
+    refresh();
+})();
+</script>

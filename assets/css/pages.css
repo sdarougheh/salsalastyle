@@ -872,4 +872,11 @@ button[type="submit"]:disabled,
 .signup-summary ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
 .signup-summary .signup-price { font-weight: 700; margin-top: 4px; }
 .spots-left { font-size: 13px; font-weight: 600; color: #B4232F; }
+/* "This class is full" etc.: this sign-up joins the waiting list (class_limits.html). */
+.wait-note { margin: 0 0 18px; padding: 12px 16px; border: 2px solid #2B7A4B; border-radius: 12px; background: #fff; font-size: 16px; line-height: 1.45; }
+.wait-note strong { display: block; margin-bottom: 2px; }
+.pick .wait-note { margin: 0 16px 16px; }
+.wait-note[hidden] { display: none; }
+/* The label on a full class; once ticked, the note says it. */
+.pick .spots-left[hidden], .pick.is-on .spots-left[data-full] { display: none; }
 .signup-closed { padding: 14px 18px; border-radius: 10px; background: var(--chip); }

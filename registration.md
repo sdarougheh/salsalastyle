@@ -4,6 +4,7 @@ title: Class Registration
 lede: "Sign up for our salsa classes in Copenhagen: Beginners, Improver, Intermediate 1 and Intermediate 2."
 ---
 
+{% include class_limits.html %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const SCRIPT_URL = {{ site.registration_endpoint | jsonify }};
@@ -23,11 +24,13 @@ document.addEventListener('DOMContentLoaded', function() {
             role.disabled = !box.checked;   // a disabled picker is not validated
             if (!box.checked) pills.forEach(function(p) { p.checked = p.defaultChecked; });   // back to none, or "Not sure yet"
             clearError();
+            syncWaiting();
         }
         box.addEventListener('change', sync);
         pills.forEach(function(p) {
             p.addEventListener('invalid', function() { p.setCustomValidity('Please select lead/follow'); });
             p.addEventListener('change', clearError);
+            p.addEventListener('change', syncWaiting);
         });
         // The browser's back button brings ticks back without a change event.
         window.addEventListener('pageshow', sync);
@@ -43,6 +46,29 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         return roles;
     }
+
+    // The ticked classes with no free spot for this person: joining those means
+    // joining their waiting list (class_limits.html).
+    function waitingClasses() {
+        const roles = selectedRoles();
+        return Object.keys(roles).filter(function(c) { return SLSLimits.note(c, roles[c]); });
+    }
+    function submitLabel() {
+        const ticked = document.querySelectorAll('input[name="class"]:checked').length;
+        return ticked && waitingClasses().length === ticked ? 'Join the waiting list' : 'Submit Registration';
+    }
+    function syncWaiting() {
+        const roles = selectedRoles();
+        document.querySelectorAll('.class-option').forEach(function(option) {
+            const c = option.querySelector('input[name="class"]').value;
+            SLSLimits.show(option.querySelector('.wait-note'), c in roles ? SLSLimits.note(c, roles[c]) : null);
+            option.querySelector('[data-full]').hidden = !SLSLimits.full(c);
+        });
+        const btn = document.getElementById('submitBtn');
+        if (!btn.disabled) btn.textContent = submitLabel();
+    }
+    SLSLimits.onChange(syncWaiting);
+    syncWaiting();
 
     // `role` is still sent as one string for the backend version that only
     // knows a single role per registration: the role itself when every class
@@ -94,6 +120,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ...person,
                     classes: selectedClasses,
                     roles: selectedRoles(),
+                    waitlist: waitingClasses(),
                     role: combinedRole(selectedRoles()),
                     comments: document.getElementById('comments').value,
                     referral: window.SLSReferral || '',
@@ -115,15 +142,22 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.log('Response text:', text);
                     const data = JSON.parse(text);
                     console.log('Parsed data:', data);
+                    if (data.code === 'full' || data.code === 'spot_open') {
+                        // Changed while they were filling in the form.
+                        return SLSLimits.refresh().then(function() { throw { show: SLSLimits.changed(data) }; });
+                    }
                     if (data.result === 'success') {
                         SLSSignup.done();
+                        const onWaitlist = data.waitlist || [];
                         if (data.offer) { try { localStorage.removeItem('sls_offer'); } catch (e) {} }
+                        // Only the waiting list: not a sign-up yet, so no conversion is counted.
+                        if (onWaitlist.length === selectedClasses.length) { window.location.href = 'waitlist.html?class=1'; return; }
                         // Fire analytics events on confirmed success (non-PII only).
                         try {
                             window.dataLayer = window.dataLayer || [];
                             window.dataLayer.push({
                                 event: 'registration_submit',
-                                classes: selectedClasses,
+                                classes: selectedClasses.filter(function(c) { return onWaitlist.indexOf(c) < 0; }),
                                 role: combinedRole(selectedRoles()),
                                 young_student: person.young === 'Yes',
                                 referral: window.SLSReferral || ''
@@ -138,6 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (typeof data.amount === 'number') next.set('amount', data.amount);
                         if (data.payNow) next.set('pay', 'now');   // Beginners only: pay straight away
                         if (data.exVat) next.set('exvat', '1');    // 30+ paying before VAT starts
+                        if (onWaitlist.length) next.set('waitlist', '1');
                         window.location.href = 'success.html' + (next.toString() ? '?' + next.toString() : '');
                     } else {
                         throw { show: SLSSignup.failed(data) };
@@ -149,14 +184,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     errorMessage.style.display = 'block';
                     errorMessage.scrollIntoView({ block: 'center' });
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Submit Registration';
+                    submitBtn.textContent = submitLabel();
                 });
                 
             }).catch(function(error) {
                 errorMessage.style.display = 'block';
                 console.error('Error:', error);
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit Registration';
+                submitBtn.textContent = submitLabel();
             });
         });
     });
@@ -284,7 +319,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="class-option pick" data-short="Intermediate 1">
                     <label class="pick-head">
                         <input type="checkbox" name="class" value="Intermediate 1 New Year 2027">
-                        <span class="pick-text"><span class="pick-name">Intermediate 1</span> <span class="pick-when">Wednesday 19:00</span></span>
+                        <span class="pick-text"><span class="pick-name">Intermediate 1</span> <span class="pick-when">Wednesday 19:00</span> <span class="spots-left" data-full hidden>This class is full</span></span>
                         <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                     </label>
                     <div class="pick-more"><div>
@@ -296,12 +331,13 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <label><input type="radio" name="role-intermediate-1" value="Either" required> Either</label>
                             </div>
                         </fieldset>
+                        <div class="wait-note" role="status" hidden><strong></strong><span></span></div>
                     </div></div>
                 </div>
                 <div class="class-option pick" data-short="Intermediate 2">
                     <label class="pick-head">
                         <input type="checkbox" name="class" value="Intermediate 2 New Year 2027">
-                        <span class="pick-text"><span class="pick-name">Intermediate 2</span> <span class="pick-when">Wednesday 20:00</span></span>
+                        <span class="pick-text"><span class="pick-name">Intermediate 2</span> <span class="pick-when">Wednesday 20:00</span> <span class="spots-left" data-full hidden>This class is full</span></span>
                         <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                     </label>
                     <div class="pick-more"><div>
@@ -313,22 +349,24 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <label><input type="radio" name="role-intermediate-2" value="Either" required> Either</label>
                             </div>
                         </fieldset>
+                        <div class="wait-note" role="status" hidden><strong></strong><span></span></div>
                     </div></div>
                 </div>
                 <div class="class-option pick" data-short="Beginners">
                     <label class="pick-head">
                         <input type="checkbox" name="class" value="Beginners New Year 2027">
-                        <span class="pick-text"><span class="pick-name">Beginners</span> <span class="pick-when">Thursday 19:00</span></span>
+                        <span class="pick-text"><span class="pick-name">Beginners</span> <span class="pick-when">Thursday 19:00</span> <span class="spots-left" data-full hidden>This class is full</span></span>
                         <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                     </label>
                     <div class="pick-more"><div>
                         {% include beginner_role.html name="role-beginners" legend="Lead or follow?" disabled=true %}
+                        <div class="wait-note" role="status" hidden><strong></strong><span></span></div>
                     </div></div>
                 </div>
                 <div class="class-option pick" data-short="Improver">
                     <label class="pick-head">
                         <input type="checkbox" name="class" value="Improver New Year 2027">
-                        <span class="pick-text"><span class="pick-name">Improver</span> <span class="pick-when">Thursday 20:00</span></span>
+                        <span class="pick-text"><span class="pick-name">Improver</span> <span class="pick-when">Thursday 20:00</span> <span class="spots-left" data-full hidden>This class is full</span></span>
                         <span class="pick-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
                     </label>
                     <div class="pick-more"><div>
@@ -340,6 +378,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <label><input type="radio" name="role-improver" value="Either" required> Either</label>
                             </div>
                         </fieldset>
+                        <div class="wait-note" role="status" hidden><strong></strong><span></span></div>
                     </div></div>
                 </div>
             </div>
