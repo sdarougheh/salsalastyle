@@ -34,7 +34,7 @@ lede: "Add all of our events to your calendar — it updates automatically as we
     <li class="sub-event">
       <a href="{{ e.url | relative_url }}">
         <span class="sub-event-date">{{ e.date | date: "%a %-d %b" }}</span>
-        <span class="sub-event-title">{{ e.title }}</span>
+        <span class="sub-event-title">{% if e.sold_out %}SOLD OUT - {% endif %}{{ e.title }}</span>
         <span class="sub-event-meta">{% if e.start %}{{ e.start }}{% if e.end %}–{{ e.end }}{% endif %} · {% endif %}{{ e.location }}</span>
       </a>
     </li>

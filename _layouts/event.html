@@ -64,7 +64,7 @@
       <div class="event-hero-inner">
         <div class="event-hero-copy">
           {% if page.eyebrow %}<div class="event-hero-eyebrow">{{ page.eyebrow }}</div>{% endif %}
-          <h1 class="event-hero-title">{{ page.hero_title | default: page.title }}</h1>
+          <h1 class="event-hero-title">{% if page.sold_out %}SOLD OUT - {% endif %}{{ page.hero_title | default: page.title }}</h1>
           {% if page.tagline %}<p class="event-hero-tagline">{{ page.tagline }}</p>{% endif %}
           <ul class="event-hero-facts">
             <li><span class="event-hero-label">When</span><span>{{ page.date | date: "%A %-d %B" }}{% if page.start %}, {{ page.start }}{% if page.end %}–{{ page.end }}{% endif %}{% endif %}</span></li>
@@ -96,7 +96,7 @@
       <div class="event-eyebrow" {% if k %}style="color: {{ k.dot }}"{% endif %}>
         {% if page.eyebrow %}{{ page.eyebrow }}{% elsif page.type == 'social' %}Social{% else %}Workshop{% endif %}
       </div>
-      <h1 class="page-title">{{ page.title }}</h1>
+      <h1 class="page-title">{% if page.sold_out %}SOLD OUT - {% endif %}{{ page.title }}</h1>
       {% if page.tagline %}<p class="event-tagline">{{ page.tagline }}</p>{% endif %}
 
       <div class="event-meta">
@@ -213,6 +213,24 @@
         var note = document.createElement('p');
         note.className = 'event-signup-paused';
         note.textContent = {{ page.signup_closed_note | default: "Sign-up is closed." | jsonify }};
+        a.replaceWith(note);
+      });
+    })();
+    </script>
+    {% endif %}
+    {% if page.sold_out and page.register_url %}
+    <script>
+    // Sold out and no waiting list (`sold_out` in the front matter): a note
+    // in place of the first register button, the others go.
+    (function () {
+      document.querySelectorAll('a.btn-primary[href={{ page.register_url | jsonify }}]').forEach(function (a, i) {
+        if (a.isConnected === false) return;
+        var hint = a.parentNode.querySelector('.event-hero-note');
+        if (hint) hint.remove();
+        if (i > 0) { a.remove(); return; }
+        var note = document.createElement('p');
+        note.className = 'event-full-note';
+        note.textContent = 'Sold out. There are no places left for this evening.';
         a.replaceWith(note);
       });
     })();

@@ -12,6 +12,10 @@ register_url: "/registration_intro"
 info_url: "https://www.facebook.com/events/1147336038167489/"
 register_label: "Sign up · 50 DKK"
 hero: true
+# Sold out, and no waiting list (30 Dec 2026): "SOLD OUT - " before the title,
+# no sign-up buttons, no form. The backend refuses it too: NO_WAITLIST_COURSES
+# in _backend/wrangler.toml.
+sold_out: true
 hero_note: "Name and email, one minute. No partner needed."
 eyebrow: "For complete beginners"
 tagline: "Never danced salsa? Start here."

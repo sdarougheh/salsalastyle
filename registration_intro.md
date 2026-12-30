@@ -22,7 +22,7 @@ opens the same fields as the workshop form.
 
 <div class="registration-container">
     <div class="signup-summary">
-        <h2>{{ ev.title }}</h2>
+        <h2>{% if ev.sold_out %}SOLD OUT - {% endif %}{{ ev.title }}</h2>
         <ul>
             <li>{{ ev.date | date: "%A %-d %B %Y" }}, {{ ev.start }}–{{ ev.end }}</li>
             <li>{{ ev.location }}</li>
@@ -33,6 +33,11 @@ opens the same fields as the workshop form.
 
     <p class="signup-closed" id="closedNote" hidden>
         This evening has already taken place. Our <a href="/beginner/">beginners course</a> is the next way to start.
+    </p>
+
+    <p class="signup-closed" id="soldOutNote" hidden>
+        <strong>This evening is sold out.</strong> There are no places left, and the waiting list is closed.
+        Our <a href="/beginner/">beginners course</a> is the next way to start.
     </p>
 
     <p class="signup-closed" id="fullNote" hidden>
@@ -85,6 +90,17 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
+    // Sold out with no waiting list (`sold_out` on the event, or the backend
+    // says so): no form at all.
+    function soldOut() {
+        form.hidden = true;
+        document.getElementById('fullNote').hidden = true;
+        document.getElementById('spotsLeft').hidden = true;
+        document.querySelector('.signup-price').hidden = true;
+        document.getElementById('soldOutNote').hidden = false;
+    }
+    if ({{ ev.sold_out | default: false | jsonify }}) { soldOut(); return; }
+
     // Fully booked: the same form then puts them on the waiting list.
     let waiting = false;
     function setWaiting(on) {
@@ -106,7 +122,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 note.textContent = 'Only ' + left + (left === 1 ? ' spot' : ' spots') + ' left';
                 note.hidden = false;
             }
-            if (d.full.includes(EVENT_CLASS)) setWaiting(true);
+            if (!d.full.includes(EVENT_CLASS)) return;
+            if ((d.waitlist || []).includes(EVENT_CLASS)) setWaiting(true); else soldOut();
         }).catch(() => {});
 
     function fail(error) {
@@ -143,6 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (response) { return response.text(); })
                 .then(function (text) {
                     const data = JSON.parse(text);
+                    if (data.code === 'full' && data.noWaitlist) { soldOut(); throw { show: 'Sorry, this evening is sold out.' }; }
                     if (data.code === 'full') {
                         // Taken while they were filling in the form.
                         document.getElementById('spotsLeft').hidden = true;
