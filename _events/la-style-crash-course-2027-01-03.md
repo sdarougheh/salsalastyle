@@ -10,10 +10,9 @@ location: "DWM Studios · Studio B, Heimdalsgade 35, 2nd Floor, 2200 Copenhagen"
 lede: "Already dance salsa or another partner dance? Two hours of LA-style: the main patterns and the technique that makes them work, with time to practise. Sunday 3 January."
 register_url: "/registration_workshop"
 info_url: "https://www.facebook.com/events/1191814040021294/"
-# Sign-up goes offline here so the price can change to the 2027 (VAT) price on
-# 1 January. Remove or move this line once the new price is in.
-signup_closes: "2026-12-31T22:00:00+01:00"
-signup_closed_note: "Sign-up reopens on 1 January."
+# Sign-up stays open until the course starts (same price, 100 / 80 DKK).
+signup_closes: "2027-01-03T14:00:00+01:00"
+signup_closed_note: "Sign-up is closed: the course has started."
 # Plain-text version used for the downloadable calendar invite (.ics):
 calendar_description: |
   Already dance Cuban salsa, or another partner dance? Then this crash course is for you. It is also for you if you want to switch roles (you lead but have never followed, or the other way around), or if you haven't danced LA-style for a while and want a refresher.
