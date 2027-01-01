@@ -25,6 +25,8 @@ function Nav() {
   }, "Classes"), /*#__PURE__*/React.createElement("a", {
     href: "/#events"
   }, "Events"), /*#__PURE__*/React.createElement("a", {
+    href: "/how-we-teach/"
+  }, "How we teach"), /*#__PURE__*/React.createElement("a", {
     href: "/faq"
   }, "FAQ"), /*#__PURE__*/React.createElement("a", {
     href: "/about"
