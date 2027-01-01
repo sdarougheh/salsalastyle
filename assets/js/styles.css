@@ -1338,6 +1338,7 @@ button { font: inherit; cursor: pointer; border: 0; background: transparent; col
   color: var(--accent);
   border-bottom: 1px solid currentColor;
 }
+.levels-strip-btn { margin-top: 18px; }
 .levels-strip-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

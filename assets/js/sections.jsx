@@ -266,6 +266,7 @@ function LevelsStrip() {
       <div className="levels-strip-intro">
         <div className="levels-strip-label">{c.title || "Which class is for you?"}</div>
         <p className="levels-strip-lede" dangerouslySetInnerHTML={{ __html: c.lede || "" }} />
+        <Button href="/how-we-teach/" variant="ghost" className="levels-strip-btn">How our classes work</Button>
       </div>
       <div className="levels-strip-row">
         {LEVELS.map((l) => (
