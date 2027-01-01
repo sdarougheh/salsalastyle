@@ -22,6 +22,10 @@ memorize the pattern, so it works in class but not on the dance floor. We teach
 the technique behind each move instead: exactly how to lead it, and how to
 follow it without knowing what comes next.
 
+We often teach several versions of a combination side by side. The follower
+cannot know which one is coming, so nobody can just memorize a pattern: the
+leader has to lead it clearly, and the follower follows what is actually led.
+
 When you learn to lead and follow a move properly, you are not getting better at
 one class routine. You are getting better at social dancing, with any partner
 and to any song.
