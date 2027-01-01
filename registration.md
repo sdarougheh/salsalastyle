@@ -296,7 +296,6 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="registration-container">
     <p class="pair-intro">
         {{ site.season.name }}: 6 weeks, Wednesdays and Thursdays from {{ site.season.dates }}.
-        Sign up now — payment opens on {{ site.season.payment_opens_text }}.
     </p>
 
     <!-- Only shown to someone who came through a personal offer link. -->
