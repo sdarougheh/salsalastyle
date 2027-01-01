@@ -26,9 +26,6 @@ When you learn to lead and follow a move properly, you are not getting better at
 one class routine. You are getting better at social dancing, with any partner
 and to any song.
 
-Salsa is a partner dance, so every class is mainly partner work. Each level adds
-its own focus on top of that.
-
 ## Repeating a level is normal
 
 It is normal to take a level more than once. Most students take Improvers for
