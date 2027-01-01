@@ -291,7 +291,7 @@ function LevelsStrip() {
     href: "/how-we-teach/",
     variant: "ghost",
     className: "levels-strip-btn"
-  }, "How our classes work")), /*#__PURE__*/React.createElement("div", {
+  }, "How we teach")), /*#__PURE__*/React.createElement("div", {
     className: "levels-strip-row"
   }, LEVELS.map(l => /*#__PURE__*/React.createElement("div", {
     key: l.name,

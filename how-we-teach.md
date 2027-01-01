@@ -1,7 +1,7 @@
 ---
 layout: page
-title: "How our classes work"
-seo_title: "How our salsa classes work · Salsa LA-Style Copenhagen"
+title: "How we teach"
+seo_title: "How we teach salsa · Salsa LA-Style Copenhagen"
 permalink: /how-we-teach/
 lede: "Small salsa classes in Copenhagen with a lot of individual feedback and an open, relaxed atmosphere. We teach technique, not patterns, so you improve at social dancing."
 ---
