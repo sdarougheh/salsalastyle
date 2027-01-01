@@ -3,7 +3,7 @@ layout: page
 title: "How our classes work"
 seo_title: "How our salsa classes work · Salsa LA-Style Copenhagen"
 permalink: /how-we-teach/
-lede: "Small salsa classes in Copenhagen with a lot of individual feedback and an open, relaxed atmosphere. What we teach in Beginners, Improvers, Intermediate 1 and Intermediate 2."
+lede: "Small salsa classes in Copenhagen with a lot of individual feedback and an open, relaxed atmosphere. We teach technique, not patterns, so you improve at social dancing."
 ---
 
 Our classes are kept small on purpose. In a small group the teachers see every
@@ -15,8 +15,21 @@ expects you to get something right the first time, and people get to know each
 other quickly. What we care about is your own growth as a dancer, at your own
 pace.
 
+## We teach technique, not patterns
+
+Many salsa classes teach a new pattern every week. The risk is that followers
+memorize the pattern, so it works in class but not on the dance floor. We teach
+the technique behind each move instead: exactly how to lead it, and how to
+follow it without knowing what comes next.
+
+When you learn to lead and follow a move properly, you are not getting better at
+one class routine. You are getting better at social dancing, with any partner
+and to any song.
+
 Salsa is a partner dance, so every class is mainly partner work. Each level adds
 its own focus on top of that.
+
+## Repeating a level is normal
 
 It is normal to take a level more than once. Most students take Improvers for
 several seasons, and the same goes for Intermediate 1. Repeating a level is not
