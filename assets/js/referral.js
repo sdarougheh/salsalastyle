@@ -37,12 +37,30 @@
   //    so the visit is still tied to the print campaign — but never let that
   //    generic fallback clobber a specific card id we already captured.
   var incoming = source || (medium && !readStore() ? medium : null);
+  // Keep which campaign it was: "meta:beginners_jan2027", not just "meta".
+  if (incoming && campaign) {
+    var name = campaign.replace(/[^\w.-]+/g, "_").slice(0, 60);
+    if (name) incoming += ":" + name;
+  }
   // Unpaid Google visits (search results, Maps, the Business Profile) carry no
   // tag, only the referring address. Like the medium fallback, this never
   // replaces a source we already know. Gmail, Calendar etc. don't count.
   if (!incoming && !readStore() &&
       /^(https?:\/\/((www|maps)\.)?google\.[a-z]{2,3}(\.[a-z]{2})?(\/|$)|android-app:\/\/com\.google\.android\.googlequicksearchbox)/i.test(document.referrer || "")) {
     incoming = "google-search";
+  }
+  // Facebook and Instagram visits without a tag: ordinary posts, groups, events
+  // and messages (our ads and the Instagram profile link carry utm tags). Known
+  // by the referring address or, as the apps often hide that, by the app's own
+  // browser or the fbclid Meta adds to links. Only the platform is recorded,
+  // never the fbclid. Never replaces a source we already know.
+  if (!incoming && !readStore()) {
+    var from = document.referrer || "";
+    var agent = navigator.userAgent || "";
+    if (/^(https?:\/\/([a-z0-9-]+\.)*instagram\.com(\/|$)|android-app:\/\/com\.instagram\.)/i.test(from)) incoming = "instagram";
+    else if (/^(https?:\/\/([a-z0-9-]+\.)*(facebook\.com|messenger\.com|fb\.com|fb\.me)(\/|$)|android-app:\/\/com\.facebook\.)/i.test(from)) incoming = "facebook";
+    else if (/\bInstagram\b/.test(agent)) incoming = "instagram";
+    else if (/\bFB(AN|AV|_IAB)\b/.test(agent) || param("fbclid")) incoming = "facebook";
   }
 
   if (incoming) {
